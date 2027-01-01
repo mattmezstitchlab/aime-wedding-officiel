@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CircleHelp, Loader2, LogOut, MessageSquarePlus } from 'lucide-react';
+import { CircleHelp, ChevronDown, Loader2, LogOut, MessageSquarePlus, X } from 'lucide-react';
+import { ProfileAvatar } from '../components/ui/ProfileAvatar';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch, useWorkspace } from '../contexts/WorkspaceContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -13,7 +14,7 @@ const UniversalDialLazy = React.lazy(() =>
 
 export function CadranPage() {
   const navigate = useNavigate();
-  const { user, session, signOut } = useAuth();
+  const { user, session, signOut, loading:authLoading } = useAuth();
   const { launch } = useLaunch();
   const { enterPersonalWorkspace, enterLocalDemo } = useWorkspace();
 
@@ -28,6 +29,42 @@ export function CadranPage() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const infoRef = useRef<HTMLDialogElement>(null);
+  const initialAuthResolved=useRef(false);
+  const personalRequest=useRef(0);
+  useEffect(()=>{
+    if(authLoading||initialAuthResolved.current)return;
+    initialAuthResolved.current=true;
+    if(user&&new URLSearchParams(window.location.search).get('view')!=='public')setView('personal');
+  },[authLoading,user?.id]);
+  const accountRef = useRef<HTMLDetailsElement>(null);
+  const [accountProfile,setAccountProfile] = useState<{id:string;name:string}|null>(null);
+  const [accountName,setAccountName]=useState('');
+  const [accountBusy,setAccountBusy]=useState(false);
+  const [accountMessage,setAccountMessage]=useState('');
+  const accountIsMine=Boolean(user&&accountProfile?.id===user.id);
+  const currentName=accountIsMine?(accountProfile?.name||'Mon profil'):(user?.email?.split('@')[0]||'Mon profil');
+
+  useEffect(()=>{
+    setAccountProfile(null);setAccountName('');setAccountMessage('');
+    if(accountRef.current)accountRef.current.open=false;
+  },[user?.id]);
+  useEffect(()=>{
+    const outside=(e:PointerEvent)=>{if(accountRef.current?.open&&!accountRef.current.contains(e.target as Node))accountRef.current.open=false;};
+    document.addEventListener('pointerdown',outside);
+    return ()=>document.removeEventListener('pointerdown',outside);
+  },[]);
+  const saveAccountName=async(e:React.FormEvent)=>{
+    e.preventDefault();
+    if(!user||!session?.access_token||!accountIsMine||accountBusy||!accountName.trim())return;
+    const owner=user.id;
+    setAccountBusy(true);setAccountMessage('');
+    try{
+      const data=await apiFetch('/api/personal-profile',{method:'PUT',headers:{Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({display_name:accountName.trim()})},{retries:0}) as {profile?:{user_id:string;display_name:string}};
+      if(data.profile?.user_id!==owner)throw new Error('Profil indisponible.');
+      setAccountProfile({id:owner,name:data.profile.display_name});setAccountMessage('Nom enregistré.');
+    }catch(e){setAccountMessage(e instanceof Error?e.message:'Enregistrement impossible.');}
+    finally{setAccountBusy(false);}
+  };
 
   useEffect(() => {
     document.title = 'AIME® — Cadran indépendant (public / personnel)';
@@ -41,6 +78,7 @@ export function CadranPage() {
   // Bascule en vue publique : charger exclusivement le bac à sable local fictif public avant de monter UniversalDial.
   useEffect(() => {
     if (!user || view === 'public') {
+      personalRequest.current++;
       setPersonalReady(false);
       setPersonalSlug(null);
       setPublicSandboxReady(false);
@@ -56,17 +94,21 @@ export function CadranPage() {
   // État connecté : charger uniquement l’espace appartenant à l’utilisateur renvoyé par le serveur (jamais un slug de l’URL).
   const loadPersonal = useCallback(async () => {
     if (!session?.access_token || !user?.id) return;
+    const request=++personalRequest.current;
     setPersonalErr(null);
     setPersonalReady(false);
     try {
       const res = (await apiFetch('/api/personal-profile', {
         headers: { Authorization: `Bearer ${session.access_token}` },
-      }, { retries: 0 })) as { personalWorkspaceSlug?: string };
+      }, { retries: 0 })) as { personalWorkspaceSlug?: string; profile?: {user_id:string;display_name:string} };
+      if(request!==personalRequest.current)return;
       if (!res.personalWorkspaceSlug) throw new Error('Espace personnel introuvable.');
+      if(res.profile?.user_id===user.id){setAccountProfile({id:user.id,name:res.profile.display_name});setAccountName(res.profile.display_name);}
       setPersonalSlug(res.personalWorkspaceSlug);
       enterPersonalWorkspace(res.personalWorkspaceSlug);
       setPersonalReady(true);
     } catch (e) {
+      if(request!==personalRequest.current)return;
       setPersonalErr(e instanceof Error ? e.message : 'Données personnelles indisponibles.');
       setPersonalReady(false);
     }
@@ -76,6 +118,7 @@ export function CadranPage() {
     if (user && session?.access_token && view === 'personal') {
       void loadPersonal();
     }
+    return ()=>{personalRequest.current++;};
   }, [user?.id, session?.access_token, view, loadPersonal]);
 
   const showPublicView = !user || view === 'public';
@@ -111,9 +154,22 @@ export function CadranPage() {
             </button>
             <button type="button" onClick={() => infoRef.current?.showModal()} className="rounded-full p-2 text-[#d5d3dd] hover:bg-[#222129]" aria-label="Guide Rosace et informations" aria-haspopup="dialog"><CircleHelp size={18}/></button>
             {user ? (
-              <button type="button" onClick={() => { if (!dirty || window.confirm('Quitter sans appliquer le brouillon local ?')) void signOut().then(() => { enterLocalDemo(); setView('public'); }); }} className="inline-flex items-center gap-1 rounded-full bg-[#222129] px-3 py-1.5 text-[12px] font-medium text-[#d5d3dd]" aria-label="Déconnexion">
-                <LogOut size={14} /> <span className="hidden sm:inline">Déconnexion</span>
-              </button>
+              <details ref={accountRef} className="aime-account-menu" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();if(accountRef.current){accountRef.current.open=false;accountRef.current.querySelector('summary')?.focus();}}}}>
+                <summary aria-label="Mon profil" title="Mon profil" data-testid="account-profile-toggle"><ProfileAvatar name={currentName}/><span className="hidden sm:inline">{currentName}</span><ChevronDown size={13} aria-hidden="true"/></summary>
+                <div className="aime-account-card" data-testid="account-profile-card">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3"><ProfileAvatar name={currentName}/><div className="min-w-0"><strong className="block break-words text-[17px] font-semibold">{currentName}</strong><span className="block break-all text-[12px] text-[#c5c2cf]">{user.email}</span></div></div>
+                    <button type="button" onClick={()=>{if(accountRef.current){accountRef.current.open=false;accountRef.current.querySelector('summary')?.focus();}}} aria-label="Fermer mon profil"><X size={17}/></button>
+                  </div>
+                  {accountIsMine ? <form onSubmit={saveAccountName} className="flex flex-col gap-2">
+                    <div><label htmlFor="account-display-name">Nom affiché</label><input id="account-display-name" value={accountName} onChange={e=>{setAccountName(e.target.value);setAccountMessage('');}} maxLength={80} required autoComplete="name" disabled={accountBusy}/></div>
+                    <button type="submit" className="aime-account-primary" disabled={accountBusy||!accountName.trim()||accountName.trim()===accountProfile?.name}>{accountBusy?'En cours…':'Enregistrer'}</button>
+                    {accountMessage&&<p role="status">{accountMessage}</p>}
+                  </form> : <button type="button" className="aime-account-primary" onClick={()=>{if(view==='public'&&(!dirty||window.confirm('Changer d’espace sans appliquer le brouillon local ?')))setView('personal');else if(view==='personal')void loadPersonal();}}> {personalErr?'Réessayer':'Mon espace personnel'}</button>}
+                  <button type="button" className="aime-account-subtle" onClick={()=>{if(!dirty||window.confirm('Quitter sans appliquer le brouillon local ?'))navigate('/espace-personnel?next=/cadran');}}>Paramètres du compte</button>
+                  <button type="button" className="aime-account-subtle" aria-label="Déconnexion" onClick={() => { if (!dirty || window.confirm('Quitter sans appliquer le brouillon local ?')) void signOut().then(() => { enterLocalDemo(); setView('public'); }); }}><LogOut size={14}/> Déconnexion</button>
+                </div>
+              </details>
             ) : (
               <button type="button" onClick={() => { if (!dirty || window.confirm('Quitter sans appliquer le brouillon local ?')) navigate('/espace-personnel?next=/cadran'); }} className="rounded-full bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#131217] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a6cfff]" data-testid="cadran-login-btn">Me connecter</button>
             )}
@@ -171,7 +227,7 @@ export function CadranPage() {
           <button type="button" className="rounded-full bg-white/10 px-3 py-1 text-[20px]" aria-label="Fermer le guide" onClick={() => infoRef.current?.close()}>×</button>
         </div>
         <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-[#d5d3dd]">
-          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. « Détails et actions » ouvre le panneau latéral sans déplacer la rosace. Sur les écrans étroits, le panneau est placé sous le cadran.</p>
+          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. Les actions principales se trouvent au centre ; le bouton d’information ou « Ouvrir » affiche le panneau latéral sans déplacer la rosace. La flèche sous le centre remonte d’un niveau. Sur les écrans étroits, le panneau est placé sous le cadran.</p>
           <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » ouvre les détails à côté de la rosace. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
           <p><strong className="text-white">Jour J</strong> · Les horaires du programme réel remplacent les outils. Choisissez une phase, puis un instrument, une table et un invité. Le marqueur reste à l’heure de la phase. Les arrivées sont pointées en mémoire de session uniquement ; le placement et le RSVP sont enregistrés via le bureau existant.</p>
           <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour fermer le panneau puis remonter d’un niveau. Le fil d’Ariane en haut permet de revenir à chaque niveau. Le dock donne accès au cadran, à la synthèse et aux instruments utiles.</p>

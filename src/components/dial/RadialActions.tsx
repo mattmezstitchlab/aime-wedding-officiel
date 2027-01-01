@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { Info } from 'lucide-react';
+import { DepthBack } from './DepthBack';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { getPersonalToken, isLocalDemoMode, LOCAL_DEMO_WEDDING_SLUG } from '../../lib/localDemoStore';
 import { euro, numFr, toolLabel } from '../../lib/dialModel';
@@ -12,8 +14,8 @@ export function actionScopeMatches(scope: ActionScope, workspaceSlug: string, wo
 
 // Seuls les trois instruments implémentés ici enregistrent des actions.
 // La démo utilise exclusivement le store en mémoire du bureau existant.
-export function RadialActions({ tool, scope, blocked, onSimulate, onOpenTool }: {
-  tool: number; scope: ActionScope; blocked: boolean; onSimulate: () => void; onOpenTool: () => void;
+export function RadialActions({ tool, scope, blocked, onSimulate, onOpenTool, onBack }: {
+  tool: number; scope: ActionScope; blocked: boolean; onSimulate: () => void; onOpenTool: () => void; onBack: () => void;
 }) {
   const { workspace, workspaceSlug, mode, dataSource, contacts, budgetItems, loading, error: workspaceError,
     addContact, updateContact, addBudgetItem } = useWorkspace();
@@ -90,12 +92,13 @@ export function RadialActions({ tool, scope, blocked, onSimulate, onOpenTool }: 
       <div className="ud-key" data-testid="dial-core-key">{label}</div>
       <div className={`ud-big ${metric.length > 11 ? 'ud-tiny' : metric.length > 7 ? 'ud-tight' : ''}`} data-testid="dial-core-big">{sameScope() ? metric : '—'}</div>
       <div className="ud-unit">{sameScope() ? detail : 'Chargement de l’espace'}</div>
-      {blocked ? <button className="ud-pill ud-mini" type="button" onClick={onSimulate}>Voir le brouillon</button> :
+      <div className="ud-core-actions">{blocked ? <button className="ud-pill ud-mini" type="button" onClick={onSimulate}>Voir le brouillon</button> :
         <button className="ud-pill ud-dark ud-mini" type="button" onClick={start} disabled={!ready || (tool === 2 && !people.length)}>
           {tool === 1 ? '+ Invité' : tool === 2 ? 'Placer un invité' : '+ Poste prévu'}
         </button>}
-      {feedback ? <span role="status" className="ud-action-feedback">{feedback}</span> :
-        <button type="button" className="ud-central-link" onClick={onOpenTool}>Détails et actions</button>}
+      {!blocked&&<button type="button" className="ud-core-secondary" aria-label={`Ouvrir ${label}`} title={`Ouvrir ${label}`} onClick={onOpenTool}><Info size={16}/></button>}</div>
+      {feedback&&<span role="status" className="ud-action-feedback">{feedback}</span>}
+      <DepthBack onClick={onBack}/>
     </>
   );
 
@@ -131,7 +134,7 @@ export function RadialActions({ tool, scope, blocked, onSimulate, onOpenTool }: 
         {busy ? 'En cours…' : step === 'person' || (step === 'name' && tool === 3) ? 'Suivant' : tool === 2 ? 'Enregistrer' : 'Ajouter'}
       </button>
       {error && <span className="ud-action-error" role="alert" title={error}>{error}</span>}
-      <button className="ud-central-link" type="button" onClick={cancel} disabled={busy}>Annuler</button>
+      <DepthBack onClick={cancel} label="Annuler la saisie" disabled={busy}/>
     </form>
   );
 }

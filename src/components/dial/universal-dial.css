@@ -1434,3 +1434,33 @@ html.a11y-reduce-motion .un-dial *::after {
 .un-dial.ud-unified .unified-overview button.spatial-link{color:#a6dfff}
 .un-dial.ud-unified .unified-overview button.spatial-primary{background:#fff;color:#17161c;padding:11px 12px;border-radius:999px}
 @media(max-width:600px){.un-dial.ud-unified .un-dial-body,.un-dial.ud-unified.ud-has-context .un-dial-body{padding-top:120px;padding-bottom:82px}.un-dial.ud-unified .unified-overview button.spatial-card{padding:14px}}
+
+/* V9 — le fil d'Ariane respire, une flèche unique dans le cœur. */
+.un-dial.ud-unified .ud-context-nav{top:65px;gap:7px}
+.un-dial.ud-unified .ud-context-nav .ud-depth-trail{min-height:30px;gap:7px}
+.un-dial.ud-unified .ud-depth-trail button{background:transparent;color:#b9b6c4;padding:5px 7px;border-radius:8px}
+.un-dial.ud-unified .ud-depth-trail button[aria-current=location]{background:#25242c;color:#f5f4f8}
+.un-dial.ud-unified .ud-depth-trail button:hover{background:#34333e;color:white}
+.un-dial.ud-unified .ud-context-nav .ud-depth-crumbs{gap:5px}
+.un-dial.ud-unified .un-dial-body,.un-dial.ud-unified.ud-has-context .un-dial-body{padding-top:104px;padding-bottom:104px}
+.un-dial.ud-heritage .un-dial-core button.ud-depth-back,
+.un-dial.ud-heritage .un-dial-core button.ud-core-secondary{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:clamp(28px,6.6cqw,38px);height:clamp(28px,6.6cqw,38px);border:1px solid #464450;border-radius:50%;background:#222129;color:#f5f4f8;padding:0}
+.un-dial.ud-heritage .un-dial-core button.ud-depth-back{margin-top:clamp(3px,.8cqw,6px);align-self:center;background:transparent}
+.un-dial.ud-heritage .un-dial-core button:is(.ud-depth-back,.ud-core-secondary):hover{background:#35333e;border-color:#a6cfff}
+.un-dial.ud-heritage .ud-core-actions{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;margin-top:2px}
+.un-dial.ud-heritage .ud-core-avatar{width:clamp(28px,8cqw,48px);height:clamp(28px,8cqw,48px);font-size:clamp(10px,2.8cqw,17px)}
+.un-dial.ud-heritage .ud-depth-guest{gap:clamp(2px,.7cqw,5px);width:94%}
+.un-dial.ud-heritage .ud-depth-guest .ud-unit{font-size:clamp(10px,2.35cqw,14px)}
+.un-dial.ud-heritage .ud-guest-form{width:84%}
+.un-dial.ud-heritage .ud-guest-fields{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:5px;width:100%}
+.un-dial.ud-heritage .ud-guest-fields label{min-width:0;font-size:clamp(9px,2.2cqw,12px);color:#c4c3ce;text-align:left}
+.un-dial.ud-heritage .ud-guest-fields :is(input,select){margin-top:3px;padding-inline:6px}
+@media(max-width:600px){.un-dial.ud-unified .ud-context-nav{top:96px}.un-dial.ud-unified .un-dial-body,.un-dial.ud-unified.ud-has-context .un-dial-body{padding-top:132px;padding-bottom:82px}}
+@media(max-width:459px){.un-dial.ud-heritage .ud-depth-guest .ud-core-avatar{width:26px;height:26px;font-size:10px}.un-dial.ud-heritage .ud-depth-guest button.ud-pill{font-size:10px}.un-dial.ud-heritage .ud-guest-fields :is(input,select){font-size:12px}.un-dial.ud-heritage .ud-depth-guest .ud-local-label{display:block;font-size:8px}}
+@media(max-width:459px){
+  .un-dial.ud-heritage .ud-depth-guest{gap:2px}
+  .un-dial.ud-heritage .ud-depth-guest .ud-depth-name{font-size:clamp(12px,4.4cqw,20px);line-height:1.04}
+  .un-dial.ud-heritage .ud-depth-guest .ud-unit{font-size:9px}
+  .un-dial.ud-heritage .ud-depth-guest .ud-local-label{display:none}
+  .un-dial.ud-heritage .un-dial-core button.ud-depth-back{margin-top:1px}
+}

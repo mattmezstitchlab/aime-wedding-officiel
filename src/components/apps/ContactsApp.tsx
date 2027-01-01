@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download, ExternalLink, Mail, Plus, Search, Send, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, ExternalLink, Mail, Plus, Search, Send, Trash2, UserPlus, X } from 'lucide-react';
+import { ProfileAvatar } from '../ui/ProfileAvatar';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { Contact } from '../../types';
 import { attendanceLabel, downloadCsv, frDate } from '../../lib/format';
@@ -117,9 +118,14 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
 
   return (
     <div data-app-context="contacts" className="space-y-5">
-      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => setFocusedId(undefined)}>← Tous les invités</button>}
+      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => setFocusedId(undefined)} aria-label="Retour à tous les invités"><ArrowLeft size={16}/> <span>Invités</span></button>}
       {/* Summary */}
-      {focusedId === undefined && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {focusedId === undefined && panel && <div className="aime-guest-filters">
+        <select aria-label="Filtrer les invités" value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>
+          <option value="all">Tous · {contacts.length}</option><option value="confirmed">Confirmés · {counts.confirmed}</option><option value="pending">En attente · {counts.pending}</option><option value="declined">Absents · {counts.declined}</option>
+        </select>
+      </div>}
+      {focusedId === undefined && !panel && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { id: 'confirmed', label: 'Confirmés', value: counts.confirmed, sub: `${counts.seats} personnes avec accompagnants`, color: 'text-emerald-600', bg: 'bg-emerald-50' },
           { id: 'pending', label: 'En attente', value: counts.pending, sub: 'À relancer en un clic', color: 'text-amber-600', bg: 'bg-amber-50' },
@@ -207,8 +213,8 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
       {/* Contacts list */}
       <div className={focusedId === undefined ? "aime-collection-grid" : "space-y-2.5"}>
         {filtered.map((c) => focusedId === undefined ? (
-          <button key={c.id} type="button" className="aime-collection-tile" onClick={()=>{setFocusedId(c.id);reportContext(c.name,`contact-${c.id}`,attendanceLabel(c.attendance),'contacts');}}>
-            <span className="aime-tile-icon">{c.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()}</span>
+          <button key={c.id} type="button" className="aime-collection-tile aime-guest-tile" onClick={()=>{setFocusedId(c.id);reportContext(c.name,`contact-${c.id}`,attendanceLabel(c.attendance),'contacts');}}>
+            <ProfileAvatar name={c.name}/>
             <strong>{c.name}</strong><small>{c.group_name || c.role} · Table {c.table_number || 1}</small>
             <span className="aime-tile-status" data-status={c.attendance}><i/>{attendanceLabel(c.attendance)}</span>
           </button>
@@ -221,7 +227,7 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-[180px] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[14px] font-semibold text-[#1d1d1f]">{c.name}</p>
+                  <ProfileAvatar name={c.name}/><p className="text-[15px] font-semibold text-[#1d1d1f]">{c.name}</p>
                   <span className="rounded-full bg-[#f5f5f7] px-2 py-0.5 text-[10.5px] font-medium text-[#6e6e73]">{c.group_name}</span>
                   {c.plus_one && <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10.5px] font-medium text-purple-700">+1 accompagnant</span>}
                 </div>
@@ -237,7 +243,9 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex rounded-full bg-[#f5f5f7] p-0.5" role="group" aria-label={`Statut de ${c.name}`}>
+                {panel ? <label className="aime-contact-response"><span>Réponse</span><select aria-label={`Statut de ${c.name}`} value={c.attendance} onChange={e=>updateContact(c.id,{attendance:e.target.value as Contact['attendance']}).catch(()=>undefined)}>
+                <option value="confirmed">Confirmé</option><option value="pending">En attente</option><option value="declined">Décliné</option>
+                </select></label> : <div className="flex rounded-full bg-[#f5f5f7] p-0.5" role="group" aria-label={`Statut de ${c.name}`}>
                   {([
                     ['confirmed', 'Présent'],
                     ['pending', 'Attente'],
@@ -258,7 +266,7 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
                       {lbl}
                     </button>
                   ))}
-                </div>
+                </div>}
                 <button type="button" onClick={() => openEdit(c)} className="rounded-full bg-[#f5f5f7] px-3 py-1.5 text-[11.5px] font-medium text-[#0071e3] hover:bg-blue-50">
                   Modifier
                 </button>

@@ -1,0 +1,23 @@
+.aime-profile-avatar {
+  --avatar-ink:#a6dfff; --avatar-bg:#293643;
+  display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center;
+  width:46px; height:46px; aspect-ratio:1; border-radius:50%;
+  color:var(--avatar-ink); background:var(--avatar-bg); border:1px solid color-mix(in srgb,var(--avatar-ink) 35%,transparent);
+  font-family:Outfit,sans-serif; font-size:15px; font-weight:550; line-height:1; letter-spacing:.02em;
+}
+.aime-profile-avatar[data-tone="1"]{--avatar-ink:#c6b6ff;--avatar-bg:#36304a}
+.aime-profile-avatar[data-tone="2"]{--avatar-ink:#f6b8db;--avatar-bg:#432d40}
+.aime-account-menu{position:relative;z-index:30}
+.aime-account-menu summary{list-style:none;display:flex;align-items:center;gap:7px;cursor:pointer;padding:2px 6px 2px 2px;border-radius:999px;border:1px solid #393842;max-width:180px}
+.aime-account-menu summary::-webkit-details-marker{display:none}
+.aime-account-menu summary .aime-profile-avatar{width:30px;height:30px;font-size:11px}
+.aime-account-menu summary span:not(.aime-profile-avatar){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.aime-account-menu summary:focus-visible{outline:2px solid #a6cfff;outline-offset:3px}
+.aime-account-card{position:absolute;right:0;top:calc(100% + 12px);width:min(310px,calc(100vw - 32px));max-height:calc(100dvh - 100px);overflow:auto;background:#201f26;color:#f5f4f8;border:1px solid #3e3d48;border-radius:20px;padding:18px;box-shadow:0 12px 40px #0006;display:flex;flex-direction:column;gap:13px;font-size:13px}
+.aime-account-card .aime-profile-avatar{width:58px;height:58px;font-size:20px}
+.aime-account-card input{width:100%;border:1px solid #53505f;border-radius:12px;background:#131217;color:#fff;padding:9px 10px;font:inherit}
+.aime-account-card label{display:block;color:#c5c2cf;font-size:12px;margin-bottom:5px}
+.aime-account-card .aime-account-primary{background:white;color:#131217;border-radius:999px;padding:9px 13px;font-weight:600;align-self:start}
+.aime-account-card .aime-account-primary:disabled{opacity:.5}
+.aime-account-card .aime-account-subtle{display:inline-flex;align-items:center;gap:6px;color:#c5c2cf;font-size:12px;text-align:left;align-self:start}
+.aime-account-card .aime-account-subtle:hover{color:white}

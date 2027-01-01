@@ -35,6 +35,7 @@ import {
 } from '../../lib/dialModel';
 import { RadialActions, actionScopeMatches, type ActionScope } from './RadialActions';
 import { GuestDepthCore } from './RadialDepthCore';
+import { DepthBack } from './DepthBack';
 import { buildDepthNodes, phaseTools, stepLabel, tableOf, tableLabel, groupOf, categoryOf, type DepthStep } from './radialDepthModel';
 import { SpatialOverview } from '../SpatialDesktop';
 import { Accessibility, CircleDot } from 'lucide-react';
@@ -1033,7 +1034,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     </>
   );
   const renderDepthCore = (): React.ReactNode => {
-    const back = <button type="button" className="ud-central-link" onClick={depthParentsBack}>← Retour</button>;
+    const back = <DepthBack onClick={depthParentsBack}/>;
     const time = depthPhase ? hm(depthPhase.t) : undefined;
     const label = depthLeaf ? stepLabel(depthLeaf, depthData) : '';
     const metric = (key:string,big:string,unit:string,action?:React.ReactNode) => <>
@@ -1055,9 +1056,9 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     if(depthLeaf.kind==='phase')return metric('Phase · '+label,time||'—',`${depthNodes.length} instruments utiles`,back);
     if(depthLeaf.kind==='tool'){
       const index=depthLeaf.index;
-      if(actionScope&&index>=1&&index<=3)return <RadialActions key={workspaceSlug+':'+index} scope={actionScope} tool={index} blocked={isDirty} onSimulate={enterSim} onOpenTool={()=>openSelectedTool(index)}/>;
+      if(actionScope&&index>=1&&index<=3)return <RadialActions key={workspaceSlug+':'+index} scope={actionScope} tool={index} blocked={isDirty} onSimulate={enterSim} onOpenTool={()=>openSelectedTool(index)} onBack={depthParentsBack}/>;
       const m=index===0?{big:numFr(actualPhases.length),unit:'moments du programme réel'}:previewMetric(index);
-      return metric(label,m.big,m.unit,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(index)}>{DIAL_TOOLS[index].appId?'Détails et actions':'Simuler'}</button>{back}</>);
+      return metric(label,m.big,m.unit,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(index)}>{DIAL_TOOLS[index].appId?'Ouvrir':'Simuler'}</button>{back}</>);
     }
     if(depthLeaf.kind==='table'||depthLeaf.kind==='group'){
       const people=depthData.contacts.filter(c=>depthLeaf.kind==='table'?tableOf(c)===depthLeaf.number:groupOf(c)===depthLeaf.name);
@@ -1067,7 +1068,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     }
     if(depthLeaf.kind==='guest'&&actionScope){
       const guest=depthData.contacts.find(c=>c.id===depthLeaf.id);
-      return guest?<GuestDepthCore key={workspaceSlug+':'+guest.id} guest={guest} scope={actionScope} blocked={isDirty} arrived={arrivals.has(guest.id)} onToggleArrival={()=>toggleArrival(guest.id)} onMove={n=>changeGuestTable(guest.id,n)} onBack={depthParentsBack} onDetails={()=>openApp('contacts')} time={time}/>:metric('Invité','—','Fiche indisponible',back);
+      return guest?<GuestDepthCore key={workspaceSlug+':'+guest.id} guest={guest} scope={actionScope} blocked={isDirty} arrived={arrivals.has(guest.id)} onToggleArrival={()=>toggleArrival(guest.id)} onMove={n=>changeGuestTable(guest.id,n)} onBack={depthParentsBack} onDetails={()=>openApp('contacts')} time={time}/>:metric('Invité','—','Invité indisponible',back);
     }
     if(depthLeaf.kind==='budgetCategory'){
       const items=depthData.budget.filter(b=>categoryOf(b)===depthLeaf.name);
@@ -1075,17 +1076,17 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     }
     if(depthLeaf.kind==='budgetItem'){
       const item=depthData.budget.find(b=>b.id===depthLeaf.id);
-      return metric(label,item?euro(Number(item.planned||0)):'—',item?`${euro(Number(item.committed||0))} engagé · ${euro(Number(item.paid||0))} réglé`:'Poste indisponible',<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(3)}>Détails et actions</button>{back}</>);
+      return metric(label,item?euro(Number(item.planned||0)):'—',item?`${euro(Number(item.committed||0))} engagé · ${euro(Number(item.paid||0))} réglé`:'Poste indisponible',<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(3)}>Ouvrir</button>{back}</>);
     }
     if(depthLeaf.kind==='vendorCategory'||depthLeaf.kind==='taskCategory')return metric(label,numFr(depthNodes.length),depthLeaf.kind==='vendorCategory'?'prestataires':'tâches',back);
     if(depthLeaf.kind==='vendor'){
       const v=depthData.vendors.find(c=>c.id===depthLeaf.id);
       const status=v?({shortlist:'Présélection',contacted:'Contacté',booked:'Réservé'})[v.status]:'Indisponible';
-      return metric(label,v?euro(Number(v.quoted_amount||0)):'—',status,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(5)}>Détails et actions</button>{back}</>);
+      return metric(label,v?euro(Number(v.quoted_amount||0)):'—',status,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(5)}>Ouvrir</button>{back}</>);
     }
     if(depthLeaf.kind==='task'){
       const t=depthData.tasks.find(c=>c.id===depthLeaf.id);
-      return <><div className="ud-key">Tâche</div><div className="ud-depth-name">{label}</div><div className="ud-unit">{t?({todo:'À faire',doing:'En cours',done:'Terminée'})[t.status]:'Indisponible'}{t?.due_date?' · '+frDate(t.due_date):''}</div><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(7)}>Détails et actions</button>{back}</>;
+      return <><div className="ud-key">Tâche</div><div className="ud-depth-name">{label}</div><div className="ud-unit">{t?({todo:'À faire',doing:'En cours',done:'Terminée'})[t.status]:'Indisponible'}{t?.due_date?' · '+frDate(t.due_date):''}</div><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(7)}>Ouvrir</button>{back}</>;
     }
     return <><div className="ud-key">Souvenir</div><div className="ud-depth-name">{label}</div><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(10)}>Ouvrir l’album</button>{back}</>;
   };
@@ -2125,8 +2126,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
           <div className={unified ? 'ud-context-nav' : ''} hidden={unified && overview}>
           {hasContext && <nav className="ud-depth-trail" aria-label="Navigation radiale" data-testid="depth-trail">
             <button type="button" aria-label="Retour à la racine" onClick={depthRoot}><DialIcon name="layout-grid" size={14}/></button>
-            {depthPath.length>0&&<button type="button" aria-label="Niveau précédent" onClick={depthParentsBack}><DialIcon name="chevron-left" size={14}/></button>}
-            <div className="ud-depth-crumbs">{depthPath.map((step,i)=><React.Fragment key={i}><span aria-hidden="true">›</span><button type="button" title={stepLabel(step,depthData)} onClick={()=>{closePanel();const next=depthPath.slice(0,i+1);setDepthPath(next);setDepthPage(0);setListOpen(false);const tool=next.find((x):x is Extract<DepthStep,{kind:'tool'}>=>x.kind==='tool');setSelectedTool(tool?.index??-1);}}>{step.kind==='phase'&&depthPhase?hm(depthPhase.t)+' · ':''}{stepLabel(step,depthData)}</button></React.Fragment>)}</div>
+            <div className="ud-depth-crumbs">{depthPath.map((step,i)=><React.Fragment key={i}><span aria-hidden="true">›</span><button type="button" aria-current={i===depthPath.length-1?"location":undefined} title={stepLabel(step,depthData)} onClick={()=>{closePanel();const next=depthPath.slice(0,i+1);setDepthPath(next);setDepthPage(0);setListOpen(false);const tool=next.find((x):x is Extract<DepthStep,{kind:'tool'}>=>x.kind==='tool');setSelectedTool(tool?.index??-1);}}>{step.kind==='phase'&&depthPhase?hm(depthPhase.t)+' · ':''}{stepLabel(step,depthData)}</button></React.Fragment>)}</div>
             {pageCount>1&&<div className="ud-depth-pages"><button type="button" disabled={activePage===0} aria-label="Page précédente" onClick={()=>setDepthPage(activePage-1)}>‹</button><span>{activePage+1}/{pageCount}</span><button type="button" disabled={activePage>=pageCount-1} aria-label="Page suivante" onClick={()=>setDepthPage(activePage+1)}>›</button></div>}
           </nav>}
           {!sideOpen && ((isDirty && dialMode !== 'simuler') || coherenceBlock || successMsg || localNotice) && (

@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useWorkspace, apiFetch } from '../contexts/WorkspaceContext';
 import { fieldClass, labelClass } from '../components/ui/Modal';
 import { useNavigate } from 'react-router-dom';
+import { ProfileAvatar } from '../components/ui/ProfileAvatar';
 
 interface ProfilePayload {
   profile: {
@@ -281,12 +282,12 @@ export function PersonalSpacePage() {
           ) : user ? (
             <div data-testid="personal-account-space">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-5 py-4">
-                <div>
-                  <p className="flex items-center gap-2 text-[14.5px] font-semibold text-emerald-900"><CheckCircle2 size={18} /> Session active : {user.email}</p>
+                <div className="flex items-center gap-3 min-w-0"><ProfileAvatar name={displayName||user.email?.split('@')[0]}/><div className="min-w-0">
+                  <p className="text-[17px] font-semibold break-words text-[#1d1d1f]">{displayName||'Mon profil'}</p><p className="break-all text-[12px] text-[#424245]">{user.email}</p>
                   <p className="mt-1 text-[12px] font-medium text-emerald-800" data-testid="email-verified-badge">
                     {profileData?.user?.emailVerified || user.email_confirmed_at ? 'E-mail vérifié par Supabase Auth' : 'E-mail non encore confirmé'}
                   </p>
-                </div>
+                </div></div>
                 <button
                   type="button"
                   onClick={() => { void signOut().then(() => { enterLocalDemo(); setProfileData(null); setOtpSent(false); setInfo('Vous êtes déconnecté.'); }); }}
@@ -358,6 +359,7 @@ export function PersonalSpacePage() {
             </div>
           ) : (
             <div className="max-w-lg" data-testid="passwordless-only-panel">
+              <div className="mb-5 flex items-center gap-3 rounded-2xl border border-black/10 p-4"><ProfileAvatar name={email.includes('@')?email.split('@')[0]:''}/><div><h2 className="text-[18px] font-semibold text-[#1d1d1f]">Mon profil AIME®</h2><p className="text-[13px] text-[#6e6e73]">Un e-mail, un accès personnel.</p></div></div>
               {!otpSent ? (
                 <form onSubmit={sendMagic} className="space-y-4" data-testid="magic-email-form">
                   <div>
