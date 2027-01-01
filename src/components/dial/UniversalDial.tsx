@@ -1625,7 +1625,7 @@ export function UniversalDial({ openApp, theme = 'classic' }: UniversalDialProps
                   <linearGradient id={gradSilk} x2=".8" y2="1">
                     <stop stopColor="#fff" /><stop offset=".2" stopColor="#bd778b" /><stop offset=".4" stopColor="#976226" /><stop offset=".6" stopColor="#fff" /><stop offset=".8" stopColor="#58828c" /><stop offset="1" stopColor="#b3658c" />
                   </linearGradient>
-                  <linearGradient id={gradHeritage} gradientUnits="userSpaceOnUse" x1="185" y1="12" x2="15" y2="188">
+                  <linearGradient id={gradHeritage} x1="100%" y1="0%" x2="0%" y2="100%">
                     <stop stopColor="#61e9c8" /><stop offset=".28" stopColor="#50bfff" /><stop offset=".52" stopColor="#8b72ff" /><stop offset=".76" stopColor="#f16cb9" /><stop offset="1" stopColor="#ffbf57" />
                   </linearGradient>
                   <linearGradient id={gradCrystal} x2="0.35" y2="1">
@@ -1647,7 +1647,7 @@ export function UniversalDial({ openApp, theme = 'classic' }: UniversalDialProps
                 <g className="un-dial-weave" stroke={`url(#${gradSilk})`} fill="none" strokeWidth=".92" style={{ transform: `rotate(${ringAngle * 0.44}deg)` }}>
                   {heritage ? (
                     <g transform="scale(2.35955) translate(-100 -100)" stroke={`url(#${gradHeritage})`} strokeWidth="1.2">
-                      {HERITAGE_WOVEN_RING.map(([cx, cy, r, opacity], i) => <circle key={i} cx={cx} cy={cy} r={r} opacity={opacity} />)}
+                      {HERITAGE_WOVEN_RING.map(([cx, cy, r, opacity], i) => <circle key={i} cx={cx} cy={cy} r={r} opacity={opacity} transform={`rotate(${i * 12} ${cx} ${cy})`} />)}
                     </g>
                   ) : Array.from({ length: 40 }, (_, i) => <circle key={i} r="165" cx="45" transform={`rotate(${i * 9})`} />)}
                 </g>
