@@ -313,6 +313,36 @@ async function runAll() {
   check(r.statusCode === 200 && r.body.deleted === true, 'Utilisateur authentifié peut toujours supprimer son compte pendant le verrou');
 
   world.restore();
+
+  // Cloudflare Pages : les liens directs et retours Magic Link gardent leur URL.
+  const { onRequest } = await import('../functions/_middleware.js');
+  const appPaths = ['/bureau', '/admin', '/connexion', '/espace-personnel?next=/cadran',
+    '/cadran', '/cadran/', '/conditions', '/confidentialite', '/disponibilites'];
+  for (const route of appPaths) {
+    let fetchedPath = '';
+    const res = await onRequest({
+      request: new Request('https://aime-launch.pages.dev' + route),
+      env: { ASSETS: { fetch: async req => {
+        fetchedPath = new URL(req.url).pathname;
+        return new Response('<html>shell</html>', { headers: { 'Content-Type': 'text/html' } });
+      } } },
+      next: () => { throw new Error('Route SPA mal routée'); },
+    });
+    check(res.status === 200 && !res.headers.get('Location') && fetchedPath === '/'
+        && await res.text() === '<html>shell</html>', 'Route SPA directe conservée : ' + route);
+    if (/^\/(admin|connexion|espace-personnel|cadran)/.test(route)) {
+      check(res.headers.get('Cache-Control') === 'private, no-store', 'Cache privé : ' + route);
+    }
+  }
+  for (const [route, method] of [['/api/auth-otp', 'POST'], ['/api/personal-profile', 'GET'],
+    ['/videos/hero-1.mp4', 'GET'], ['/assets/index.js', 'GET'], ['/', 'GET'], ['/admin', 'POST']]) {
+    const res = await onRequest({
+      request: new Request('https://aime-launch.pages.dev' + route, { method }),
+      env: { ASSETS: { fetch: () => { throw new Error('Interception incorrecte'); } } },
+      next: () => new Response('next'),
+    });
+    check(await res.text() === 'next', 'Route API/asset inchangée : ' + method + ' ' + route);
+  }
   console.log(`\nBILAN SERVEUR SÉCURITÉ (scripts/verify-server-security.mjs): ${pass} VALIDÉ local | ${fail} échecs`);
   if (fail > 0) process.exit(1);
 }
