@@ -30,7 +30,9 @@ export const timeAgo = (iso?: string) => {
 
 export const daysUntil = (iso?: string) => {
   if (!iso) return null;
-  return Math.ceil((new Date(`${iso}T12:00:00`).getTime() - Date.now()) / 86400000);
+  const event = new Date(`${iso.slice(0,10)}T12:00:00`);
+  const today = new Date(); today.setHours(12,0,0,0);
+  return Number.isNaN(event.getTime()) ? null : Math.round((event.getTime() - today.getTime()) / 86400000);
 };
 
 export const dateOffset = (iso: string, days: number) => {

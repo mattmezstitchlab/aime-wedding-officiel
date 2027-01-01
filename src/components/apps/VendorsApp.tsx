@@ -196,11 +196,17 @@ export function VendorsApp({ initialTab = 'list', focusId }: { initialTab?: 'lis
           </div>
 
           <PanelDetails title="Lien avec le budget"><div className="rounded-2xl bg-blue-50/70 px-4 py-3 text-[12px] leading-relaxed text-blue-950">
-            <span className="font-semibold text-[#0071e3]">Causalité intégrée :</span> cliquer sur « Réserver » ajoute le devis au montant engagé du poste budgétaire correspondant. Aucune double saisie.
+            <span className="font-semibold text-[#0071e3]">Budget :</span> réserver un prestataire met à jour le budget engagé.
           </div></PanelDetails></>}
 
-          <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
-            {vendors.filter(v => focusedId === undefined || v.id === focusedId).map((v) => (
+          <div className={focusedId === undefined ? "aime-collection-grid" : "space-y-2.5"}>
+            {vendors.filter(v => focusedId === undefined || v.id === focusedId).map((v) => focusedId === undefined ? (
+              <button key={v.id} type="button" className="aime-collection-tile" onClick={()=>{setFocusedId(v.id);reportContext(v.name,`vendor-${v.id}`,vendorStatusLabel(v.status),'vendors');}}>
+                <span className="aime-tile-icon"><BriefcaseBusiness size={20}/></span>
+                <strong>{v.name}</strong><small>{v.category} · {eur(Number(v.quoted_amount))}</small>
+                <span className="aime-tile-status" data-status={v.status}><i/>{vendorStatusLabel(v.status)}</span>
+              </button>
+            ) : (
               <div
                 key={v.id}
                 onClick={() => reportContext(v.name, `vendor-${v.id}`, `Devis ${eur(Number(v.quoted_amount))} · ${vendorStatusLabel(v.status)}`, 'vendors')}

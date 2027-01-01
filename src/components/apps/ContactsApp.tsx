@@ -38,7 +38,7 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
   }, [contacts]);
 
   const filtered = contacts.filter((c) => {
-    if (focusedId !== undefined && c.id !== focusedId) return false;
+    if (focusedId !== undefined) return c.id === focusedId;
     if (filter !== 'all' && c.attendance !== filter) return false;
     if (search && !`${c.name} ${c.group_name} ${c.email} ${c.role}`.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
@@ -124,7 +124,7 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
           { id: 'confirmed', label: 'Confirmés', value: counts.confirmed, sub: `${counts.seats} personnes avec accompagnants`, color: 'text-emerald-600', bg: 'bg-emerald-50' },
           { id: 'pending', label: 'En attente', value: counts.pending, sub: 'À relancer en un clic', color: 'text-amber-600', bg: 'bg-amber-50' },
           { id: 'declined', label: 'Absents', value: counts.declined, sub: 'Réponses négatives reçues', color: 'text-[#6e6e73]', bg: 'bg-[#f5f5f7]' },
-          { id: 'all', label: 'Effectif prévu', value: workspace?.headcount || 0, sub: `${contacts.length} foyers ou contacts`, color: 'text-[#0071e3]', bg: 'bg-blue-50' },
+          { id: 'all', label: 'Tous', value: contacts.length, sub: `${workspace?.headcount || 0} personnes prévues`, color: 'text-[#0071e3]', bg: 'bg-blue-50' },
         ].map((c) => (
           <button
             key={c.id}
@@ -205,8 +205,14 @@ export function ContactsApp({ focusId, initialReminder = false }: { focusId?: nu
       </div>}
 
       {/* Contacts list */}
-      <div className="space-y-2.5">
-        {filtered.map((c) => (
+      <div className={focusedId === undefined ? "aime-collection-grid" : "space-y-2.5"}>
+        {filtered.map((c) => focusedId === undefined ? (
+          <button key={c.id} type="button" className="aime-collection-tile" onClick={()=>{setFocusedId(c.id);reportContext(c.name,`contact-${c.id}`,attendanceLabel(c.attendance),'contacts');}}>
+            <span className="aime-tile-icon">{c.name.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()}</span>
+            <strong>{c.name}</strong><small>{c.group_name || c.role} · Table {c.table_number || 1}</small>
+            <span className="aime-tile-status" data-status={c.attendance}><i/>{attendanceLabel(c.attendance)}</span>
+          </button>
+        ) : (
           <div
             key={c.id}
             onClick={() => reportContext(c.name, `contact-${c.id}`, `${attendanceLabel(c.attendance)} · Table ${c.table_number}`, 'contacts')}

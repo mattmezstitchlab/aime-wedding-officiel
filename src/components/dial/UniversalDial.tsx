@@ -35,7 +35,9 @@ import {
 } from '../../lib/dialModel';
 import { RadialActions, actionScopeMatches, type ActionScope } from './RadialActions';
 import { GuestDepthCore } from './RadialDepthCore';
-import { buildDepthNodes, stepLabel, tableOf, tableLabel, groupOf, categoryOf, type DepthStep } from './radialDepthModel';
+import { buildDepthNodes, phaseTools, stepLabel, tableOf, tableLabel, groupOf, categoryOf, type DepthStep } from './radialDepthModel';
+import { SpatialOverview } from '../SpatialDesktop';
+import { Accessibility, CircleDot } from 'lucide-react';
 import { getAppLabel } from '../../lib/appCatalog';
 import './universal-dial.css';
 
@@ -107,14 +109,16 @@ interface UniversalDialProps {
   openApp: (appId: AppId, customContext?: string) => void;
   onDraftChange?: (dirty: boolean) => void;
   initialTool?: number;
+  initialOverview?: boolean;
   actionScope?: ActionScope;
 }
 
-export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onDraftChange, initialTool = -1, actionScope }: UniversalDialProps) {
+export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onDraftChange, initialTool = -1, initialOverview = false, actionScope }: UniversalDialProps) {
   const heritage = theme === 'heritage';
+  const [overview, setOverview] = useState(initialOverview);
   const {
     workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios, dataSource,
-    updateWorkspace, refresh, notify, openCreditSimulator,
+    updateWorkspace, refresh, notify, openCreditSimulator, setAimeOpen,
   } = useWorkspace();
 
   // Ne jamais mélanger des lignes d’un ancien projet pendant un changement de workspace.slug.
@@ -229,7 +233,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
   const [listOpen, setListOpen] = useState(false);
   const [valueInputOpen, setValueInputOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [panelApp, setPanelApp] = useState<{ id: AppId; credit?: boolean; focusId?: number } | null>(null);
+  const [panelApp, setPanelApp] = useState<{ id: AppId; credit?: boolean; focusId?: number; reminder?: boolean } | null>(null);
   const panelTriggerRef = useRef<HTMLElement | null>(null);
   const openDetails = () => {
     if (!detailsOpen && !panelApp) panelTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -246,7 +250,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     });
   };
   const sideOpen = heritage && (detailsOpen || panelApp !== null);
-  const openApp = (id: AppId, context?: string, credit = false) => {
+  const openApp = (id: AppId, context?: string, credit = false, collection = false, reminder = false) => {
     if (!heritage) { if (credit) openCreditSimulator(); else openExternalApp(id, context); return; }
     if (!scopeReady) return;
     if (isDirty) {
@@ -257,12 +261,12 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     if (!sideOpen) panelTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setValueInputOpen(false);
     setDetailsOpen(false);
-    const focusId = (id === 'contacts' && depthLeaf?.kind === 'guest') ||
+    const focusId = !collection && ((id === 'contacts' && depthLeaf?.kind === 'guest') ||
       (id === 'budget' && depthLeaf?.kind === 'budgetItem') ||
       (id === 'vendors' && depthLeaf?.kind === 'vendor') ||
       ((id === 'logistics' || id === 'planning') && depthLeaf?.kind === 'task') ||
-      (id === 'album' && depthLeaf?.kind === 'media') ? depthLeaf.id : undefined;
-    setPanelApp({id, credit, focusId});
+      (id === 'album' && depthLeaf?.kind === 'media')) ? depthLeaf.id : undefined;
+    setPanelApp({id, credit, focusId, reminder});
   };
   useEffect(() => { closePanel(); }, [scopeIdentity, workspaceSlug, scopeReady]);
   const [progEditorOpen, setProgEditorOpen] = useState(false);
@@ -789,6 +793,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
   };
 
   const enterBureau = () => {
+    setOverview(false);
     closePanel();
     setDepthPath([]);setDepthPage(0);
     setPlaying(false);
@@ -799,12 +804,14 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
   };
 
   const enterSim = () => {
+    setOverview(false);
     closePanel();
     const nextTool = selectedTool >= 0 ? selectedTool : 1;
     openSimTool(nextTool);
   };
 
   const enterDayJ = () => {
+    setOverview(false);
     closePanel();
     setDepthPath([]);setDepthPage(0);
     setListOpen(false);
@@ -1813,11 +1820,32 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
           )}
   </>);
 
+  const unified = heritage && Boolean(actionScope);
+  const showOverview = () => {
+    if (!scopeReady) return;
+    if (isDirty) { setOverview(false); openDetails(); setLocalNotice('Appliquez ou annulez le brouillon avant de changer de vue.'); return; }
+    enterBureau(); setSelectedTool(-1); setOverview(true);
+  };
+  const openDockApp = (id: AppId, reminder = false) => {
+    if (id === 'aime') { setAimeOpen(true); return; }
+    if (!scopeReady) return;
+    setOverview(false);
+    const tool = DIAL_TOOLS.find(t => t.appId === id);
+    if (dialMode === 'simuler' && tool) { closePanel(); openSimTool(tool.index); return; }
+    if (isDirty) { openDetails(); setLocalNotice('Appliquez ou annulez le brouillon avant d’ouvrir cet outil.'); return; }
+    if (tool) {
+      setDepthPath(dialMode === 'jour' && depthPhaseStep ? [depthPhaseStep, {kind:'tool',index:tool.index}] : [{kind:'tool',index:tool.index}]);
+      setDepthPage(0);setSelectedTool(tool.index);setHoverTool(-1);setListOpen(false);setPlaying(false);
+    }
+    openApp(id,undefined,false,true,reminder);
+  };
+  const dockTools = [0,1,2,3,5,7].filter(i => dialMode !== 'jour' || (depthPhase ? phaseTools(depthPhase.title).includes(i) : false));
+  const hasContext = depthActive && (depthPath.length>0 || pageCount>1);
   // Positionnement exact des 12 boutons et de leurs libellés extérieurs (formules de la référence)
   const activeIdx = hoverTool >= 0 ? hoverTool : selectedTool;
 
   return (
-    <div ref={rootRef} className={`un-dial ${heritage ? 'ud-heritage' : ''} ${sideOpen ? 'ud-side-open' : ''} ${dragging ? 'dragging' : ''}`} aria-label="Cadran universel AIME®" onKeyDown={(e) => {
+    <div ref={rootRef} className={`un-dial ${heritage ? 'ud-heritage' : ''} ${unified ? 'ud-unified' : ''} ${unified && overview ? 'ud-overview-open' : ''} ${unified && !overview && (hasContext || isDirty || coherenceBlock || successMsg || localNotice) ? 'ud-has-context' : ''} ${sideOpen ? 'ud-side-open' : ''} ${dragging ? 'dragging' : ''}`} aria-label="Cadran universel AIME®" onKeyDown={(e) => {
       if (e.key === 'Escape') {
         // Annulation d’un glisser en cours : libère la capture et restitue la valeur de départ.
         if (cancelActiveGesture()) {
@@ -1854,7 +1882,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
           </button>
         </div>
         {!heritage && <span className="un-dial-badge" style={{ fontWeight: 600, letterSpacing: '0.08em' }}>AIME<sup>®</sup></span>}
-        {showToolListButton && (
+        {!overview && showToolListButton && (
           <button
             ref={listButtonRef}
             type="button"
@@ -1890,7 +1918,10 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
       )}
 
       {/* Corps : zone mesurée du cadran + panneau compact séparé (jamais de superposition) */}
-      <div className={`un-dial-body ${hasPanel ? 'ud-with-panel' : ''}`}>
+      {unified && overview && <div className="ud-overview-stage"><div className="unified-overview">
+        {scopeReady && !isDirty ? <SpatialOverview appearance="dark" onOpenApp={openDockApp} onReminder={() => openDockApp('contacts',true)} /> : <p role="status">Chargement de votre espace…</p>}
+      </div></div>}
+      <div hidden={unified && overview} className={`un-dial-body ${hasPanel ? 'ud-with-panel' : ''}`}>
         <div
           ref={measureRef}
           className="un-dial-measure"
@@ -2077,7 +2108,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
           </div>
           <div className="ud-side-content" key={panelApp?.id || dialMode} data-testid={panelApp ? 'dial-app-panel' : dialMode === 'simuler' ? 'dial-sim-panel' : dialMode === 'jour' ? 'dial-day-panel' : 'dial-focus-status'}>
             {panelApp ? scopeReady && !isDirty && <React.Suspense fallback={<p role="status">Chargement de l’outil…</p>}>
-              <DialToolContent key={workspaceSlug + ':' + panelApp.id + ':' + Boolean(panelApp.credit) + ':' + (panelApp.focusId ?? '')} appId={panelApp.id} credit={panelApp.credit} focusId={panelApp.focusId} />
+              <DialToolContent key={workspaceSlug + ':' + panelApp.id + ':' + Boolean(panelApp.credit) + ':' + (panelApp.focusId ?? '') + ':' + Boolean(panelApp.reminder)} appId={panelApp.id} credit={panelApp.credit} focusId={panelApp.focusId} reminder={panelApp.reminder} />
             </React.Suspense> : <div className="ud-side-settings">
               {dialMode === 'simuler' && renderSimPanel()}
               {dialMode === 'simuler' && proj.blockingReason && draft.planned !== proj.baseHeadcount && <div className="un-dial-notice" role="alert">{proj.blockingReason}</div>}
@@ -2091,7 +2122,8 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
       {heritage ? (
         <>
           <span className="ud-sr-only" id={hintId}>{hintText}</span>
-          {depthActive && (depthPath.length>0 || pageCount>1) && <nav className="ud-depth-trail" aria-label="Navigation radiale" data-testid="depth-trail">
+          <div className={unified ? 'ud-context-nav' : ''} hidden={unified && overview}>
+          {hasContext && <nav className="ud-depth-trail" aria-label="Navigation radiale" data-testid="depth-trail">
             <button type="button" aria-label="Retour à la racine" onClick={depthRoot}><DialIcon name="layout-grid" size={14}/></button>
             {depthPath.length>0&&<button type="button" aria-label="Niveau précédent" onClick={depthParentsBack}><DialIcon name="chevron-left" size={14}/></button>}
             <div className="ud-depth-crumbs">{depthPath.map((step,i)=><React.Fragment key={i}><span aria-hidden="true">›</span><button type="button" title={stepLabel(step,depthData)} onClick={()=>{closePanel();const next=depthPath.slice(0,i+1);setDepthPath(next);setDepthPage(0);setListOpen(false);const tool=next.find((x):x is Extract<DepthStep,{kind:'tool'}>=>x.kind==='tool');setSelectedTool(tool?.index??-1);}}>{step.kind==='phase'&&depthPhase?hm(depthPhase.t)+' · ':''}{stepLabel(step,depthData)}</button></React.Fragment>)}</div>
@@ -2104,7 +2136,13 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
               </button>
             </div>
           )}
-
+          </div>
+          {unified && <nav className="ud-unified-dock" aria-label="Raccourcis de l’espace" data-testid="unified-dock">
+            <button type="button" aria-pressed={!overview && !depthPath.length && !panelApp} onClick={() => {setOverview(false); if (dialMode === 'jour') depthRoot(); else {enterBureau();setSelectedTool(-1);}}}><CircleDot size={20}/><span>Cadran</span></button>
+            <button type="button" aria-pressed={overview} onClick={showOverview}><DialIcon name="layout-grid" size={20}/><span>Synthèse</span></button>
+            {dockTools.map(i=>{const t=DIAL_TOOLS[i];return <button key={i} type="button" disabled={!scopeReady} aria-pressed={!overview && (panelApp?.id===t.appId || selectedTool===i)} onClick={()=>openDockApp(t.appId!)}><DialIcon name={t.iconKey} size={20}/><span>{toolLabel(i,mode)}</span></button>})}
+            <button type="button" aria-pressed={panelApp?.id==='accessibility'} onClick={()=>openDockApp('accessibility')}><Accessibility size={20}/><span>Accès</span></button>
+          </nav>}
         </>
       ) : (
         <div className="un-dial-bottom-slot" id={hintId}>

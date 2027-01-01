@@ -81,7 +81,7 @@ export function CadranPage() {
   const showPublicView = !user || view === 'public';
   const openBusinessApp = (appId?: AppId, customContext?: string) => {
     if (dirty && !window.confirm('Le brouillon est local. Quitter le cadran sans l’appliquer ?')) return;
-    const params = new URLSearchParams({ from: 'cadran', view: showPublicView ? 'public' : 'personal' });
+    const params = new URLSearchParams({ from: 'cadran', classic: '1', view: showPublicView ? 'public' : 'personal' });
     if (appId) params.set('app', appId);
     const match = customContext?.match(/^Cadran : (\d+)$/);
     if (match) params.set('tool', match[1]);
@@ -95,7 +95,7 @@ export function CadranPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <a href="https://lemondeaime.com/" onClick={(event) => { if (dirty && !window.confirm('Revenir à l’accueil sans appliquer le brouillon local ?')) event.preventDefault(); }} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#f5f4f8] hover:underline" aria-label="AIME® — Retour à l’accueil" title="Retour à lemondeaime.com">AIME<sup className="text-[8px] text-[#a6cfff]">®</sup><span className="ml-1 text-[12px] font-normal text-[#d5d3dd]">Accueil</span></a>
             <span className="h-4 w-px bg-white/15" />
-            <strong className="text-[13px] font-semibold text-[#f5f4f8]">Mon cadran</strong>
+            <strong className="text-[13px] font-semibold text-[#f5f4f8]">Mon espace</strong>
             <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${showPublicView ? 'bg-[#222129] text-[#d5d3dd]' : 'bg-[#1d2b3a] text-[#a6dfff]'}`}>
               {showPublicView ? 'Démo publique' : 'Espace personnel'}
             </span>
@@ -106,7 +106,6 @@ export function CadranPage() {
                 {view === 'public' ? 'Mes données' : 'Démo publique'}
               </button>
             )}
-            <button type="button" onClick={() => openBusinessApp()} className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-[#f5f4f8] hover:bg-[#222129]">Bureau classique</button>
             <button type="button" onClick={() => setFeedbackOpen(true)} className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[#a6cfff] hover:bg-[#222129]" data-testid="cadran-feedback-btn">
               <MessageSquarePlus size={14} /> <span className="hidden sm:inline">Remarque</span><span className="sr-only sm:hidden">Remarque</span>
             </button>
@@ -128,7 +127,7 @@ export function CadranPage() {
             <div className="min-h-0 flex-1">
               {publicSandboxReady ? (
                 <React.Suspense fallback={<div className="flex min-h-[380px] items-center justify-center gap-2 text-[14px] text-[#aaa9b6]"><Loader2 size={20} className="animate-spin text-[#a6cfff]" /> Chargement de la rosace…</div>}>
-                  <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} actionScope={{ kind: 'demo' }} />
+                  <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} initialOverview={url.get('surface') === 'overview'} actionScope={{ kind: 'demo' }} />
                 </React.Suspense>
               ) : null}
             </div>
@@ -150,7 +149,7 @@ export function CadranPage() {
               <div className="mx-auto flex w-full max-w-[1920px] min-h-0 flex-1 flex-col px-2 sm:px-4">
                 <div className="min-h-0 flex-1">
                   <React.Suspense fallback={<div className="flex min-h-[380px] items-center justify-center gap-2 text-[14px] text-[#aaa9b6]"><Loader2 size={20} className="animate-spin text-[#a6cfff]" /> Chargement de la rosace…</div>}>
-                    <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} actionScope={{ kind: 'personal', slug: personalSlug }} />
+                    <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} initialOverview={url.get('surface') === 'overview'} actionScope={{ kind: 'personal', slug: personalSlug }} />
                   </React.Suspense>
                 </div>
               </div>
@@ -175,7 +174,7 @@ export function CadranPage() {
           <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. « Détails et actions » ouvre le panneau latéral sans déplacer la rosace. Sur les écrans étroits, le panneau est placé sous le cadran.</p>
           <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » ouvre les détails à côté de la rosace. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
           <p><strong className="text-white">Jour J</strong> · Les horaires du programme réel remplacent les outils. Choisissez une phase, puis un instrument, une table et un invité. Le marqueur reste à l’heure de la phase. Les arrivées sont pointées en mémoire de session uniquement ; le placement et le RSVP sont enregistrés via le bureau existant.</p>
-          <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour fermer le panneau puis remonter d’un niveau. Le chemin en bas ramène à la racine.</p>
+          <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour fermer le panneau puis remonter d’un niveau. Le fil d’Ariane en haut permet de revenir à chaque niveau. Le dock donne accès au cadran, à la synthèse et aux instruments utiles.</p>
           <div className="border-t border-white/10 pt-3" data-testid="cadran-collective-strip">
             <strong className="text-white">Expérimentation publique</strong>
             <p>Du 1er au 17 janvier 2027 inclus (heure de Paris). Présentation envisagée le 18 janvier à 13 h 13.</p>
@@ -183,6 +182,7 @@ export function CadranPage() {
           </div>
           <p>{showPublicView ? 'Démonstration fictive, aucune donnée personnelle réelle ni écriture serveur. Connectez-vous pour retrouver vos données.' : 'Espace personnel chargé selon les permissions de votre compte connecté.'}</p>
           <div className="flex flex-wrap gap-4 text-[#a6cfff]">
+            <button type="button" onClick={() => openBusinessApp()} className="hover:underline">Ancien bureau (compatibilité)</button>
             <a href="/confidentialite" className="hover:underline">Confidentialité</a>
             <a href="/conditions" className="hover:underline">Conditions</a>
           </div>

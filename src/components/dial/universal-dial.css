@@ -1410,3 +1410,27 @@ html.a11y-reduce-motion .un-dial *::after {
 .ud-app-content .ud-contact-card button[class*="hover:text-red-"]:hover {color:var(--ud-pink-ink);}
 .ud-app-content .ud-contact-card button[class~="bg-[#1d1d1f]"] {background:var(--ud-pink);color:#131217;}
 .ud-app-content .ud-contact-card button[class~="bg-[#1d1d1f]"]:hover {background:var(--ud-pink);color:#131217;}
+
+/* Shell unifié : capsule en haut, contexte au même endroit et dock unique. */
+.un-dial.ud-unified{position:relative}
+.un-dial.ud-unified .un-dial-body{padding-bottom:82px}
+.un-dial.ud-unified.ud-has-context .un-dial-body{padding-top:92px}
+.un-dial.ud-unified .ud-context-nav{position:absolute;top:51px;inset-inline:8px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;z-index:5;pointer-events:none}
+.un-dial.ud-unified .ud-context-nav[hidden],.un-dial.ud-unified .un-dial-body[hidden]{display:none}
+.un-dial.ud-unified .ud-context-nav :is(.ud-depth-trail,.ud-draft-indicator){position:static;inset:auto;transform:none;pointer-events:auto}
+.un-dial.ud-unified .ud-context-nav .ud-depth-trail{min-height:28px;max-width:100%}
+.un-dial.ud-unified .ud-unified-dock{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:4px;padding:6px;border-radius:19px;border:1px solid #3b3944;background:#201f26;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:thin;box-shadow:0 5px 16px #0005}
+.un-dial.ud-unified .ud-unified-dock button{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;min-width:58px;gap:3px;padding:7px 8px;border-radius:12px;color:#d0ceda;font-size:10px;line-height:1.15;white-space:nowrap;min-height:49px}
+.un-dial.ud-unified .ud-unified-dock button[aria-pressed=true]{color:#131217;background:#fff}
+.un-dial.ud-unified .ud-unified-dock button:hover:not([aria-pressed=true]){background:#34323c;color:#fff}
+.un-dial.ud-unified .ud-overview-stage{position:absolute;inset:56px 0 78px;overflow:auto;overscroll-behavior:contain}
+.un-dial.ud-unified .unified-overview{width:min(100%,1210px);margin:auto;padding:20px clamp(14px,3vw,32px)}
+@media(max-width:600px){.un-dial.ud-unified .ud-unified-dock{bottom:7px}.un-dial.ud-unified .ud-unified-dock button{min-width:52px;padding:6px}.un-dial.ud-unified .ud-context-nav{top:83px}.un-dial.ud-unified.ud-has-context .un-dial-body{padding-top:130px}.un-dial.ud-unified .ud-overview-stage{top:80px}}
+/* Réserve constante : les changements de niveau ne modifient pas le centre. */
+.un-dial.ud-unified .un-dial-body,.un-dial.ud-unified.ud-has-context .un-dial-body{padding-top:92px;padding-bottom:92px}
+.un-dial.ud-unified .unified-overview button.spatial-card{background:#1c1b22;color:#f5f4f8;border:1px solid #34323c;padding:20px 24px;border-radius:18px}
+.un-dial.ud-unified .unified-overview button.spatial-card:hover{background:#24232b;border-color:#8b72ff}
+.un-dial.ud-unified .unified-overview .spatial-donut,.un-dial.ud-unified .unified-overview h2 button{color:#f5f4f8}
+.un-dial.ud-unified .unified-overview button.spatial-link{color:#a6dfff}
+.un-dial.ud-unified .unified-overview button.spatial-primary{background:#fff;color:#17161c;padding:11px 12px;border-radius:999px}
+@media(max-width:600px){.un-dial.ud-unified .un-dial-body,.un-dial.ud-unified.ud-has-context .un-dial-body{padding-top:120px;padding-bottom:82px}.un-dial.ud-unified .unified-overview button.spatial-card{padding:14px}}

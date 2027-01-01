@@ -3,7 +3,6 @@ import { Accessibility, CalendarClock, CheckCircle2, Circle, Clock, MapPin, Plus
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { TaskItem } from '../../types';
 import { dateOffset, daysUntil, frDate, shortDate } from '../../lib/format';
-import { PanelDetails } from '../ui/PanelSurface';
 import { Modal, FieldError, fieldClass, labelClass } from '../ui/Modal';
 
 export function TasksApp({ variant = 'planning', focusId }: { variant?: 'planning' | 'logistics'; focusId?: number }) {
@@ -32,6 +31,7 @@ export function TasksApp({ variant = 'planning', focusId }: { variant?: 'plannin
   }, [tasks, isLogistics]);
 
   const filtered = (focusedId !== undefined ? tasks.filter(t => t.id === focusedId) : baseTasks).filter((t) => {
+    if (focusedId !== undefined) return true;
     if (statusFilter !== 'all' && t.status !== statusFilter) return false;
     if (!isLogistics && categoryFilter !== 'all' && t.category !== categoryFilter) return false;
     return true;
@@ -129,7 +129,7 @@ export function TasksApp({ variant = 'planning', focusId }: { variant?: 'plannin
             </div>
           </div>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#ececf0]">
-            <div className="h-full rounded-full bg-gradient-to-r from-[#0071e3] to-[#34d399] transition-all duration-500" style={{ width: `${progress}%` }} />
+            <div className="h-full rounded-full bg-[#8b72ff] transition-all duration-500" style={{ width: `${progress}%` }} />
           </div>
           {isLogistics && (
             <div className="mt-4 grid grid-cols-1 gap-2 rounded-2xl bg-[#f5f5f7] p-3 text-[12px] text-[#424245] sm:grid-cols-2">
@@ -139,10 +139,10 @@ export function TasksApp({ variant = 'planning', focusId }: { variant?: 'plannin
           )}
         </div>
 
-        <PanelDetails title="Générer le rétroplanning">
-        <div className="flex flex-col justify-center rounded-[24px] bg-gradient-to-br from-[#fff7ed] to-[#fff1f2] p-5 lg:col-span-4">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#ea580c]"><CalendarClock size={15} /> Rétroplanning magique</p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[#6e6e73]">Créez d’un coup les 8 jalons classiques calculés à rebours depuis votre date du {frDate(workspace?.event_date, { day: 'numeric', month: 'short' })}.</p>
+        <details className="aime-collection-options lg:col-span-4"><summary>Générer le rétroplanning</summary>
+        <div className="flex flex-col justify-center rounded-[24px] bg-white p-5 lg:col-span-4">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#ea580c]"><CalendarClock size={15} /> Jalons automatiques</p>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-[#6e6e73]">8 jalons à partir du {frDate(workspace?.event_date, { day: 'numeric', month: 'short' })}.</p>
           <button
             type="button"
             onClick={generateRetro}
@@ -153,7 +153,7 @@ export function TasksApp({ variant = 'planning', focusId }: { variant?: 'plannin
             {generating ? 'Génération…' : 'Générer les jalons'}
           </button>
         </div>
-        </PanelDetails>
+        </details>
       </div>
 
       {/* Filters */}
@@ -193,9 +193,14 @@ export function TasksApp({ variant = 'planning', focusId }: { variant?: 'plannin
 
       </>}
       {/* Tasks timeline */}
-      <div className="space-y-2.5">
+      <div className={focusedId === undefined ? "aime-collection-grid" : "space-y-2.5"}>
         {filtered.map((t) => {
           const overdue = t.status !== 'done' && days !== null && new Date(`${t.due_date}T23:59:59`).getTime() < Date.now();
+          if (focusedId === undefined) return <button key={t.id} type="button" className="aime-collection-tile" onClick={()=>setFocusedId(t.id)}>
+            <span className="aime-tile-icon">{t.status==='done'?<CheckCircle2 size={20}/>:<CalendarClock size={20}/>}</span>
+            <strong>{t.title}</strong><small>{t.category} · {shortDate(t.due_date)}</small>
+            <span className="aime-tile-status" data-status={overdue?'overdue':t.status}><i/>{t.status==='done'?'Terminée':overdue?'En retard':t.status==='doing'?'En cours':'À faire'}</span>
+          </button>;
           return (
             <div key={t.id} className="ud-task-card flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3.5 ring-1 ring-black/[0.06] transition hover:ring-[#0071e3]/25">
               <button

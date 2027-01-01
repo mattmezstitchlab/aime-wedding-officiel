@@ -4,13 +4,16 @@ import { daysUntil, eur, frDate, shortDate } from '../lib/format';
 import type { AppId } from '../types';
 import './spatial-desktop.css';
 
-const colors = { blue: '#2487ef', green: '#13b399', pink: '#e8567e', orange: '#f2a32c', gray: '#e7e9ed' };
+const lightColors = { blue: '#2487ef', green: '#13b399', pink: '#e8567e', orange: '#f2a32c', gray: '#e7e9ed' };
 const percent = (n: number, d: number) => d > 0 ? Math.round(n / d * 100) : 0;
 const bounded = (n: number) => Math.min(100, Math.max(0, n));
 const positive = (n: number) => Math.max(0, Number(n) || 0);
 
-export function SpatialOverview({ onOpenApp, onReminder }: { onOpenApp: (id: AppId) => void; onReminder: () => void }) {
-  const { workspace, budgetItems, contacts, tasks, vendors, mode, error, loading } = useWorkspace();
+export function SpatialOverview({ onOpenApp, onReminder, appearance = 'light' }: { onOpenApp: (id: AppId) => void; onReminder: () => void; appearance?: 'light' | 'dark' }) {
+  const { workspace: rawWorkspace, workspaceSlug, budgetItems: rawBudget, contacts: rawContacts, tasks: rawTasks, vendors: rawVendors, mode, error, loading } = useWorkspace();
+  const workspace = rawWorkspace?.slug === workspaceSlug ? rawWorkspace : null;
+  const budgetItems = rawBudget.filter(i=>i.workspace_slug===workspaceSlug), contacts=rawContacts.filter(i=>i.workspace_slug===workspaceSlug), tasks=rawTasks.filter(i=>i.workspace_slug===workspaceSlug), vendors=rawVendors.filter(i=>i.workspace_slug===workspaceSlug);
+  const colors = appearance === 'dark' ? {blue:'#50bfff',green:'#8b72ff',pink:'#f16cb9',orange:'#50bfff',gray:'#34333d'} : lightColors;
   const wedding = mode === 'wedding';
   const paid = budgetItems.reduce((sum, item) => sum + positive(item.paid), 0);
   const committed = budgetItems.reduce((sum, item) => sum + positive(item.committed), 0);
@@ -42,7 +45,7 @@ export function SpatialOverview({ onOpenApp, onReminder }: { onOpenApp: (id: App
   return (
     <section className="spatial-overview" data-testid="spatial-overview" data-app-context="overview">
       <header className="spatial-hero">
-        <div><h1>{workspace?.name || 'Votre espace AIME®'}</h1><p>{frDate(workspace?.event_date)}{ready && (wedding ? ' · Votre mariage prend forme.' : ' · Votre projet prend forme.')}</p></div>
+        <div><h1>{workspace?.name || 'Votre espace AIME®'}</h1><p>{frDate(workspace?.event_date)}{ready && appearance === 'light' && (wedding ? ' · Votre mariage prend forme.' : ' · Votre projet prend forme.')}</p></div>
         <strong className="spatial-countdown">{days !== null && Number.isFinite(days) ? days === 0 ? 'Jour J' : days > 0 ? `J-${days}` : `J+${-days}` : '—'}</strong>
       </header>
       {error && ready && <p className="spatial-notice" role="status">Synchronisation indisponible. Dernières données chargées.</p>}
@@ -63,7 +66,7 @@ export function SpatialOverview({ onOpenApp, onReminder }: { onOpenApp: (id: App
             <span className="spatial-donut-center"><strong>{ready && budget > 0 ? `${percent(committed, budget)} %` : '—'}</strong><small>engagés</small></span>
           </button>
           <dl className="spatial-legend">
-            {([{label:'Déjà payé', value:paid, color:colors.blue}, {label:'Reste engagé', value:unpaid, color:colors.green}, {label:available < 0 ? 'Dépassement' : 'Disponible', value:Math.abs(available), color:available < 0 ? colors.pink : '#d6d9df'}]).map(item => <div key={item.label}><dt><i style={{background:item.color}} />{item.label}</dt><dd>{ready ? eur(item.value) : '—'}</dd></div>)}
+            {([{label:'Déjà payé', value:paid, color:colors.blue}, {label:'Reste engagé', value:unpaid, color:colors.green}, {label:available < 0 ? 'Dépassement' : 'Disponible', value:Math.abs(available), color:available < 0 ? colors.pink : colors.gray}]).map(item => <div key={item.label}><dt><i style={{background:item.color}} />{item.label}</dt><dd>{ready ? eur(item.value) : '—'}</dd></div>)}
           </dl>
         </section>
         <section className="spatial-card spatial-timeline">
@@ -78,7 +81,7 @@ export function SpatialOverview({ onOpenApp, onReminder }: { onOpenApp: (id: App
         <section className="spatial-card spatial-guests">
           <h2><button type="button" onClick={() => onOpenApp('contacts')}>{wedding ? 'Mes invités' : 'Mes participants'}</button></h2>
           <button type="button" className="spatial-dots" onClick={() => onOpenApp('contacts')} aria-label="Consulter les réponses">
-            {dots.slice(0, 24).map(c => <i key={c.id} title={`${c.name} — ${c.attendance === 'confirmed' ? 'Confirmé' : c.attendance === 'pending' ? 'En attente' : 'Absent'}`} style={{background:c.attendance === 'confirmed' ? colors.green : c.attendance === 'pending' ? '#efb757' : '#c5c8ce'}} />)}
+            {dots.slice(0, 24).map(c => <i key={c.id} title={`${c.name} — ${c.attendance === 'confirmed' ? 'Confirmé' : c.attendance === 'pending' ? 'En attente' : 'Absent'}`} style={{background:c.attendance === 'confirmed' ? colors.green : c.attendance === 'pending' ? colors.pink : colors.gray}} />)}
             {dots.length > 24 && <span>+{dots.length-24}</span>}
             {!dots.length && <span>Aucune inscription</span>}
           </button>
