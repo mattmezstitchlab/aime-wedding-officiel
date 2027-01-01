@@ -42,7 +42,7 @@ export function PlacementPanel({contacts,mode,selected,busy,onSelect,onHover,onD
     {selected!==null&&canCreate&&<button type="button" className="ud-pill ud-dark ud-new-table" onClick={onNew} disabled={busy}><Plus size={15}/> {mode==='wedding'?'Nouvelle table':'Nouveau groupe'}</button>}
     {status&&<p role="status" className="ud-instrument-status">{status}</p>}
     <div className="ud-placement-grid">
-      {people.map(c=><button type="button" key={c.id} className="ud-placement-person" aria-pressed={selected===c.id} disabled={busy} data-placement-person={c.id}
+      {people.map(c=><button type="button" key={c.id} className="ud-placement-person" aria-pressed={selected===c.id} disabled={busy} data-placement-person={c.id} data-placement-current={tableOf(c)}
         onClick={()=>{if(suppressClick.current){suppressClick.current=false;return;}onSelect(c.id);}}
         onPointerDown={e=>{if(e.button!==0||busy)return;suppressClick.current=false;drag.current={id:c.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}}
         onPointerMove={e=>{const d=drag.current;if(!d||d.pointer!==e.pointerId)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;d.moved=true;setGhost({name:c.name,x:e.clientX,y:e.clientY});onHover(targetAt(e.clientX,e.clientY));}}

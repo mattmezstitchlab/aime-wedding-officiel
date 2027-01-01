@@ -1132,7 +1132,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
       if(index===2){
         if(selectedPerson)return <><ProfileAvatar name={selectedPerson.name} className="ud-core-avatar"/><div className="ud-depth-name">{selectedPerson.name}</div><div className="ud-unit">Choisir une table</div><DepthBack label="Annuler la sélection" onClick={()=>setPlacementSelected(null)}/></>;
         const n=new Set(depthData.contacts.map(tableOf).filter(t=>t>0)).size;
-        return metric(label,numFr(n),depthData.contacts.length+' invités',<><button type="button" data-guide-action="placement" className="ud-pill ud-mini" disabled={instrumentBusy||isDirty} onClick={openPlacement}>Placer</button>{back}</>);
+        return metric(label,numFr(n),depthData.contacts.length+' invités',<>{panelApp?.id!=='seating'&&<button type="button" data-guide-action="placement" className="ud-pill ud-mini" disabled={instrumentBusy||isDirty} onClick={openPlacement}>Placer</button>}{back}</>);
       }
       if(index===8){
         const tracks=music.filter(t=>!depthPhase||t.phase===depthPhase.title);

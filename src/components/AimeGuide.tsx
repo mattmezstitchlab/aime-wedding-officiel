@@ -31,7 +31,6 @@ const flows:Record<GuideId,Step[]>={
   placement:[
     {selector:mode('bureau'),message:'Revenez aux instruments.'},
     {selector:node('tool-2'),message:'Ouvrez Tables.'},
-    {selector:action('placement'),message:'Appuyez sur Placer pour afficher les profils.'},
     {selector:'[data-placement-person]',dragTo:'[data-placement-table]',message:'Exemple de geste : glissez un profil vers une table. Au clavier ou au toucher, sélectionnez le profil puis sa destination. Seul votre geste réel peut enregistrer le placement.'}],
   simulation:[
     {selector:mode('bureau'),message:'Revenez à la racine pour commencer.'},
@@ -61,7 +60,9 @@ export function AimeGuide({topic,onStop,reducedMotion}:{topic:GuideId;onStop:()=
   useEffect(()=>{
     if(!step){setGeometry({});return;}
     const read=()=>{
-      const el=locate(step.selector), dst=step.dragTo?locate(step.dragTo):undefined;
+      const el=locate(step.selector);
+      const current=el?.getAttribute('data-placement-current');
+      const dst=step.dragTo?locate(step.dragTo+(current?'[data-placement-table]:not([data-placement-table="'+current+'"])':''))||locate(step.dragTo):undefined;
       const next={target:el?rectOf(el):undefined,destination:dst?rectOf(dst):undefined};
       setGeometry(prev=>JSON.stringify(prev)===JSON.stringify(next)?prev:next);
     };
@@ -90,7 +91,7 @@ export function AimeGuide({topic,onStop,reducedMotion}:{topic:GuideId;onStop:()=
     </>}
     <section className="aime-gesture-instructions" style={narrow&&tc&&tc.y>innerHeight*.63?{top:12,bottom:'auto'}:tc&&tc.x<innerWidth*.45&&!narrow?{right:18,left:'auto'}:undefined} aria-label="Guide animé AIME">
       <div className="aime-gesture-head"><AimeRosace size={24}/><strong>{complete?'À vous de jouer':guideTopics.find(x=>x.id===topic)?.label}</strong><button type="button" onClick={onStop} aria-label="Arrêter le guide"><X size={15}/></button></div>
-      <p role="status" aria-live="polite">{complete?'Vous êtes toujours dans le cadran. Le guide n’a effectué aucune modification.':t?step.message:step.optional?'Aucun élément visible à cette étape. Vous pouvez passer ou arrêter.':'L’élément n’est pas encore visible. Faites défiler si nécessaire, ou passez cette étape.'}</p>
+      <p role="status" aria-live="polite">{complete?'Vous êtes toujours dans le cadran. Le guide n’a effectué aucune modification.':(t||step.dragTo)?step.message:step.optional?'Aucun élément visible à cette étape. Vous pouvez passer ou arrêter.':'L’élément n’est pas encore visible. Faites défiler si nécessaire, ou passez cette étape.'}</p>
       <div className="aime-gesture-footer"><small>{complete?'Terminé':`${index+1} / ${steps.length}`}</small><button type="button" onClick={()=>complete||step.dragTo?onStop():setIndex(i=>i+1)}>{complete||step.dragTo?'Terminer':'Passer'} {complete||step.dragTo?<ArrowDown size={13}/>:<ArrowRight size={13}/>}</button></div>
     </section>
   </div>;
