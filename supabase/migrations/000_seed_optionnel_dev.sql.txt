@@ -1,0 +1,10 @@
+-- Optionnel (développement local uniquement) : ne s'exécute PAS automatiquement en production.
+-- La démonstration publique AIME® Wedding (Camille & Gabriel) est 100 % locale en mémoire dans le navigateur
+-- et ne nécessite AUCUNE ligne dans ces tables.
+-- Pour créer un espace personnel de test après activation de Supabase Auth :
+-- 1. Créer l'utilisateur via Supabase Auth (ou l'interface Supabase Dashboard → Authentication → Users).
+-- 2. Exécuter (en remplaçant <USER_UUID>) :
+-- insert into public.workspaces (slug, mode, name, subtitle, event_date, location, headcount, budget_total, owner_name, profile)
+-- values ('mon-mariage-dev', 'wedding', 'Mariage de test', 'Espace personnel de test', '2027-09-18', 'Ville (test)', 100, 25000, 'Test', '{"is_demo": false, "created_by": "<USER_UUID>"}');
+-- insert into public.wedding_members (workspace_slug, user_id, email, role)
+-- values ('mon-mariage-dev', '<USER_UUID>', 'test@exemple.invalid', 'owner');

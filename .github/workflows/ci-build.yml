@@ -1,0 +1,29 @@
+name: CI Build & Vérifications
+
+on:
+  push:
+    branches: [main, preview-manuel]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Installation reproductible (lockfile)
+        run: npm ci --ignore-scripts
+      - name: Tests de sécurité serveur (hors réseau, mock transport)
+        run: npm run test:server
+      - name: Tests de propagation financière et d’isolation de la démo
+        run: npm run test:finance
+      - name: Build de production + génération de /downloads/aime-launch-export.zip dans dist
+        run: npm run build
+      - name: Vérification stricte de l’archive complète (3 vidéos incluses)
+        run: node scripts/verify-export.mjs aime-launch-export.zip --require-videos

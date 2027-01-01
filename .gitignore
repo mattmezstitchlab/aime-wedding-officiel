@@ -1,0 +1,38 @@
+# Secrets et variables locales — ne jamais committer (.env.example fourni sans secret)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.vercel
+
+# Dépendances et build régénéré
+node_modules
+dist
+dist-ssr
+*.local
+*.tsbuildinfo
+
+# Artefacts ZIP et archives générées : JAMAIS dans le dépôt source Git (régénérés par `npm run build`)
+*.zip
+*.zip.sha256
+aime-launch-export-info.json
+public/downloads/
+
+# Pièces jointes d’atelier / données non publiques — hors dépôt source officiel
+uploads/
+
+# Logs et fichiers temporaires
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+.vite-source-tags.js
+
+# Éditeurs
+.vscode/*
+!.vscode/extensions.json
+.idea

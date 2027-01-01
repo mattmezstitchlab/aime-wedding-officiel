@@ -1,0 +1,42 @@
+{
+  "rewrites": [
+    { "source": "/bureau", "destination": "/index.html" },
+    { "source": "/bureau/", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin/", "destination": "/index.html" },
+    { "source": "/connexion", "destination": "/index.html" },
+    { "source": "/connexion/", "destination": "/index.html" },
+    { "source": "/confidentialite", "destination": "/index.html" },
+    { "source": "/confidentialite/", "destination": "/index.html" },
+    { "source": "/espace-personnel", "destination": "/index.html" },
+    { "source": "/espace-personnel/", "destination": "/index.html" },
+    { "source": "/cadran", "destination": "/index.html" },
+    { "source": "/cadran/", "destination": "/index.html" },
+    { "source": "/disponibilites", "destination": "/index.html" },
+    { "source": "/disponibilites/", "destination": "/index.html" },
+    { "source": "/conditions", "destination": "/index.html" },
+    { "source": "/conditions/", "destination": "/index.html" },
+    { "source": "/ensemble", "destination": "/index.html" },
+    { "source": "/ensemble/", "destination": "/index.html" },
+    { "source": "/causalite", "destination": "/index.html" },
+    { "source": "/causalite/", "destination": "/index.html" },
+    { "source": "/budget", "destination": "/index.html" },
+    { "source": "/budget/", "destination": "/index.html" },
+    { "source": "/accessibilite", "destination": "/index.html" },
+    { "source": "/accessibilite/", "destination": "/index.html" },
+    { "source": "/participer", "destination": "/index.html" },
+    { "source": "/participer/", "destination": "/index.html" }
+  ],
+  "installCommand": "npm ci --ignore-scripts",
+  "headers": [
+    {
+      "source": "/cadran",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ]
+}

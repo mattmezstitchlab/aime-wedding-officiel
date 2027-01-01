@@ -1,0 +1,375 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/outfit-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+
+:root {
+  --un-blue: #0071e3;
+  --un-blue-hover: #0077ed;
+  --un-text: #1d1d1f;
+  --un-muted: #6e6e73;
+  --un-surface: #f5f5f7;
+  color: #1d1d1f;
+  font-family: 'Outfit';
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  scroll-padding-top: 64px;
+}
+
+html, body, #root {
+  min-height: 100%;
+  background: #ffffff;
+}
+
+body {
+  margin: 0;
+  font-family: 'Outfit';
+  color: var(--un-text);
+  overflow-x: hidden;
+}
+
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgba(0, 113, 227, 0.18);
+}
+
+.sf-headline {
+  font-family: 'Outfit';
+  letter-spacing: -0.038em;
+  font-weight: 700;
+  line-height: 1.04;
+}
+
+.sf-title {
+  font-family: 'Outfit';
+  letter-spacing: -0.028em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.apple-pill {
+  background: #0071e3;
+  color: white;
+  border-radius: 980px;
+  font-weight: 500;
+  transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.apple-pill:hover {
+  background: #0077ed;
+  box-shadow: 0 6px 20px rgba(0, 113, 227, 0.24);
+}
+.apple-pill:active {
+  transform: scale(0.98);
+}
+
+.apple-link {
+  color: #0066cc;
+  transition: text-decoration-color 150ms ease;
+}
+.apple-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.glass-bar {
+  background: rgba(251, 251, 253, 0.8);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.liquid-glass {
+  background: linear-gradient(145deg, rgba(255,255,255,0.88), rgba(255,255,255,0.66));
+  backdrop-filter: saturate(180%) blur(26px);
+  -webkit-backdrop-filter: saturate(180%) blur(26px);
+  border: 1px solid rgba(255,255,255,0.72);
+  box-shadow: 0 18px 50px rgba(30, 35, 60, 0.12), 0 2px 8px rgba(30, 35, 60, 0.05), inset 0 1px 0 rgba(255,255,255,0.9);
+}
+
+.liquid-window {
+  background: rgba(250, 250, 252, 0.94);
+  backdrop-filter: saturate(180%) blur(30px);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 28px 80px rgba(20, 24, 45, 0.22), 0 6px 22px rgba(20, 24, 45, 0.1), 0 0 0 1px rgba(0,0,0,0.05);
+}
+
+.squircle-icon {
+  position: relative;
+  border-radius: 23%;
+  box-shadow:
+    0 8px 20px rgba(15, 23, 42, 0.16),
+    0 2px 5px rgba(15, 23, 42, 0.08),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 220ms ease;
+}
+.squircle-icon::after {
+  content: none;
+  background: none;
+}
+.group:hover .squircle-icon, button:hover > .squircle-icon {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.2), 0 3px 8px rgba(15, 23, 42, 0.1), inset 0 1.5px 1px rgba(255,255,255,0.5);
+}
+
+.aime-gradient-text {
+  background: linear-gradient(92deg, #e0568b 0%, #8b5cf6 45%, #0071e3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.aime-orb {
+  position: relative;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, #ffb36b, #ff5e8e, #a855f7, #38bdf8, #5eead4, #ffb36b);
+  background-size: 200% 200%;
+  animation: aime-spin 7s linear infinite;
+  box-shadow: 0 0 24px rgba(168, 85, 247, 0.32), inset 0 0 10px rgba(255,255,255,0.7);
+}
+.aime-orb::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95), rgba(255,255,255,0.3) 42%, rgba(255,255,255,0.08) 75%);
+  backdrop-filter: blur(6px);
+}
+.aime-orb::after {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  border-radius: 9999px;
+  background: inherit;
+  filter: blur(14px);
+  opacity: 0.45;
+  z-index: -1;
+  animation: aime-spin 9s linear infinite reverse;
+}
+
+@keyframes aime-spin {
+  0% { transform: rotate(0deg); filter: hue-rotate(0deg); }
+  100% { transform: rotate(360deg); filter: hue-rotate(25deg); }
+}
+
+@keyframes flow-dash {
+  to { stroke-dashoffset: -32; }
+}
+.flow-line {
+  stroke-dasharray: 6 10;
+  animation: flow-dash 1.2s linear infinite;
+}
+
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+.float-gentle {
+  animation: float-gentle 6s ease-in-out infinite;
+}
+
+@keyframes soft-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.soft-in {
+  animation: soft-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Apple-like range slider */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #d2d2d7;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 0.5px solid rgba(0,0,0,0.08);
+  box-shadow: 0 2px 7px rgba(0,0,0,0.22), 0 0 1px rgba(0,0,0,0.2);
+  transition: transform 150ms ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 0.5px solid rgba(0,0,0,0.08);
+  box-shadow: 0 2px 7px rgba(0,0,0,0.22);
+}
+
+/* Accessibility modes */
+.a11y-high-contrast {
+  --un-muted: #1d1d1f;
+}
+.a11y-high-contrast .text-\[\#6e6e73\],
+.a11y-high-contrast .text-neutral-500,
+.a11y-high-contrast .text-slate-500,
+.a11y-high-contrast .text-stone-500 {
+  color: #1d1d1f !important;
+}
+.a11y-high-contrast .border-\[\#d2d2d7\],
+.a11y-high-contrast .border-black\/5,
+.a11y-high-contrast .border-black\/10 {
+  border-color: rgba(29, 29, 31, 0.45) !important;
+}
+
+.a11y-reduce-motion *,
+.a11y-reduce-motion *::before,
+.a11y-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+.a11y-large-targets button:not(.icon-only),
+.a11y-large-targets [role="button"]:not(.icon-only) {
+  min-height: 46px;
+}
+
+.a11y-simplified .advanced-only {
+  display: none !important;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.os-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.os-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 120, 128, 0.28);
+  border-radius: 999px;
+}
+.os-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 120, 128, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .aime-orb, .flow-line, .float-gentle { animation: none !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  .liquid-window, .shadow-xl { box-shadow: none !important; }
+  body { background: white !important; }
+}
+
+/* Le défilement horizontal n'est utile que pour un dock étroit. */
+.os-dock { overflow: visible; }
+.os-dock[data-compact] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 12px;
+}
+.os-dock .dock-row .squircle-icon { transform: none; }
+.dock-row > * { transform-origin: center bottom; }
+.dock-row > button:is(:hover, :focus-visible) { z-index: 1; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body:has(.os-dock[data-near-guide]:not([data-compact])) [data-dock-guide] {
+    bottom: max(116px, 6.5rem);
+  }
+  html:not(.a11y-reduce-motion) .os-dock:not([data-compact]) {
+    padding-inline: var(--dock-side, 0px);
+    transition: padding-inline 150ms ease-out;
+  }
+  html:not(.a11y-reduce-motion) .os-dock:not([data-compact]) .dock-row > * {
+    transform: var(--dock-transform, none);
+    transition: transform 150ms ease-out;
+  }
+}
+
+
+/* Robustesse mobile du dock : défilement horizontal interne sans débordement de page ni zoom tactile */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.os-dock {
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: none;
+  box-sizing: border-box;
+}
+@media (max-width: 767px) {
+  .os-dock {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100% !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .os-dock .dock-row {
+    width: max-content;
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+  .os-dock .dock-row > * {
+    transform: none !important;
+  }
+}
+
+
+/* Police unique Outfit sur tous les textes et contrôles */
+body, button, input, select, textarea, optgroup, table, code, pre, kbd, samp {
+  font-family: 'Outfit';
+}
+.font-sans, .font-mono, .font-serif {
+  font-family: 'Outfit' !important;
+}
+
+/* Réglages de vitrine publiés par le cockpit. Le cadran conserve son identité. */
+.aime-home .apple-pill { background:var(--aime-accent,#0064C8); }
+.aime-home .apple-link { color:var(--aime-accent,#0064C8); }
+.aime-home .aime-setting { border-radius:var(--aime-radius,24px); }
+.aime-home .aime-setting input[type=range] { accent-color:var(--aime-accent,#0064C8); }
+.aime-finance-controls > div { background:#fff; border-radius:var(--aime-radius,24px); padding:16px; box-shadow:0 0 0 1px rgba(0,0,0,.06); }
+
+.editorial-frame { min-height: clamp(32rem, 66svh, 52rem); }
+.universe-hero { min-height: calc(100svh - 44px); }
+.editorial-shade { background: linear-gradient(90deg, rgb(5 10 18 / .81), rgb(5 10 18 / .58) 38%, transparent 80%); }
+@media (max-width: 760px) {
+  .editorial-shade { background: linear-gradient(0deg, rgb(5 10 18 / .93), rgb(5 10 18 / .63) 55%, transparent 100%); }
+}
+.a11y-high-contrast .editorial-shade { background: rgb(0 0 0 / .8); }
+@media (min-width: 761px) {
+  .editorial-frame h1 { max-width: 12ch; }
+}

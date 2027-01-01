@@ -1,0 +1,3 @@
+# Cloudflare Pages fournit le fallback SPA nativement.
+# Ne pas réécrire vers /index.html : sa redirection canonique peut renvoyer vers /.
+# Les routes de l'application sont servies directement par functions/_middleware.js.

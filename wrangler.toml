@@ -1,0 +1,14 @@
+# Cloudflare Pages + Functions — aucune clé privée dans ce fichier.
+# SUPABASE_SERVICE_ROLE_KEY et ADMIN_API_TOKEN sont à enregistrer comme secrets
+# du projet Pages aime-launch (pas de variables publiques, pas de copie GitHub).
+name = "aime-launch"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+# Projet Supabase dédié à cette prévisualisation. Ces identifiants sont PUBLICS
+# par conception ; les droits directs sur les 18 tables sont révoqués.
+[vars]
+NEXT_PUBLIC_SUPABASE_URL = "https://vwrbvmlghhtnjbgusygo.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_zqYqNJf0DBc3t8feo-b89Q__mK5HW9E"
+PUBLIC_SITE_URL = "https://aime-launch.pages.dev"
