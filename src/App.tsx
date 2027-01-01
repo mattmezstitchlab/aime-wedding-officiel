@@ -77,7 +77,7 @@ function AppShell() {
   return (
     <>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={window.location.hostname === 'cadran.lemondeaime.com' && !location.search.includes('invite=') ? <Navigate to="/cadran" replace /> : <HomePage />} />
         <Route path="/bureau" element={<DesktopPage />} />
         <Route
           path="/cadran"

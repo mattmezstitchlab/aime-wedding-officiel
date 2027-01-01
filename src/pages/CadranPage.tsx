@@ -93,7 +93,7 @@ export function CadranPage() {
       <header className="shrink-0 border-b border-white/10 bg-[#131217] px-4 py-2.5 sm:px-6">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <a href="/" className="text-[13px] font-bold text-[#f5f4f8]">AIME<sup className="text-[8px] text-[#a6cfff]">®</sup></a>
+            <a href={window.location.hostname === 'cadran.lemondeaime.com' ? 'https://lemondeaime.com' : '/'} className="text-[13px] font-bold text-[#f5f4f8]">AIME<sup className="text-[8px] text-[#a6cfff]">®</sup></a>
             <span className="h-4 w-px bg-white/15" />
             <strong className="text-[13px] font-semibold text-[#f5f4f8]">Mon cadran</strong>
             <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${showPublicView ? 'bg-[#222129] text-[#d5d3dd]' : 'bg-emerald-950 text-emerald-300'}`}>
@@ -172,11 +172,10 @@ export function CadranPage() {
           <button type="button" className="rounded-full bg-white/10 px-3 py-1 text-[20px]" aria-label="Fermer le guide" onClick={() => infoRef.current?.close()}>×</button>
         </div>
         <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-[#d5d3dd]">
-          <p><strong className="text-white">Consulter</strong> · Un pictogramme affiche sa synthèse au centre. « Ouvrir l’outil » ouvre volontairement le bureau classique, où « Retour au cadran » permet de revenir. Cliquez à nouveau sur Consulter pour retrouver l’accueil.</p>
-          <p><strong className="text-white">Agir</strong> · Ajoutez un invité, changez son placement ou créez un poste prévu depuis le centre. La démo reste en mémoire locale ; vos actions personnelles sont enregistrées dans votre espace. Les autres instruments restent consultables et leur outil complet est accessible.</p>
+          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. « Outil complet » reste disponible.</p>
           <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » donne accès aux détails. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
-          <p><strong className="text-white">Jour J</strong> · 144 crans de dix minutes ; le centre affiche le moment en cours et le suivant. « Programme » dévoile la liste et ses réglages.</p>
-          <p>Navigation clavier : flèches sur la couronne, Entrée pour sélectionner, Échap pour revenir.</p>
+          <p><strong className="text-white">Jour J</strong> · Les horaires du programme réel remplacent les outils. Choisissez une phase, puis un instrument, une table et un invité. Le marqueur reste à l’heure de la phase. Les arrivées sont pointées en mémoire de session uniquement ; le placement et le RSVP sont enregistrés via le bureau existant.</p>
+          <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour remonter d’un niveau. Le chemin en bas ramène à la racine.</p>
           <div className="border-t border-white/10 pt-3" data-testid="cadran-collective-strip">
             <strong className="text-white">Expérimentation publique</strong>
             <p>Du 1er au 17 janvier 2027 inclus (heure de Paris). Présentation envisagée le 18 janvier à 13 h 13.</p>

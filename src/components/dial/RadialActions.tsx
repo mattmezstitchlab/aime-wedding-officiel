@@ -4,6 +4,11 @@ import { getPersonalToken, isLocalDemoMode, LOCAL_DEMO_WEDDING_SLUG } from '../.
 import { euro, numFr, toolLabel } from '../../lib/dialModel';
 
 export type ActionScope = { kind: 'demo' } | { kind: 'personal'; slug: string };
+export function actionScopeMatches(scope: ActionScope, workspaceSlug: string, workspace: { slug: string } | null, dataSource: 'local-demo' | 'personal') {
+  return workspace?.slug === workspaceSlug && (scope.kind === 'demo'
+    ? dataSource === 'local-demo' && workspaceSlug === LOCAL_DEMO_WEDDING_SLUG && isLocalDemoMode()
+    : dataSource === 'personal' && workspaceSlug === scope.slug && !isLocalDemoMode() && Boolean(getPersonalToken()));
+}
 
 // Seuls les trois instruments implémentés ici enregistrent des actions.
 // La démo utilise exclusivement le store en mémoire du bureau existant.
@@ -26,18 +31,14 @@ export function RadialActions({ tool, scope, blocked, onSimulate, onOpenTool }: 
   const [error, setError] = useState('');
   const inFlight = useRef(false);
 
-  const sameScope = () => workspace?.slug === workspaceSlug && (
-    scope.kind === 'demo'
-      ? dataSource === 'local-demo' && workspaceSlug === LOCAL_DEMO_WEDDING_SLUG && isLocalDemoMode()
-      : dataSource === 'personal' && workspaceSlug === scope.slug && !isLocalDemoMode() && Boolean(getPersonalToken())
-  );
+  const sameScope = () => actionScopeMatches(scope, workspaceSlug, workspace, dataSource);
   const ready = sameScope() && !loading && !workspaceError && !blocked;
   const person = people.find(c => String(c.id) === personId);
-  const occupiedTables = new Set(confirmed.map(c => Number(c.table_number || 1))).size;
+  const occupiedTables = new Set(people.map(c => Number(c.table_number)).filter(n => Number.isSafeInteger(n) && n > 0)).size;
   const planned = items.reduce((sum, item) => sum + Number(item.planned || 0), 0);
   const metric = tool === 1 ? numFr(people.length) : tool === 2 ? numFr(occupiedTables) : euro(planned);
   const detail = tool === 1 ? `${confirmed.length} confirmés · ${people.filter(c => c.attendance === 'pending').length} en attente`
-    : tool === 2 ? `${confirmed.length} confirmés · tables utilisées`
+    : tool === 2 ? `${people.length} invités · ${confirmed.length} confirmés`
     : `prévu / ${euro(Number(workspace?.budget_total || 0))}`;
   const start = () => {
     setFeedback(''); setError(''); setName(''); setAmount(''); setPersonId(''); setTable('');

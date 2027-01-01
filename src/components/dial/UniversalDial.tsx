@@ -33,7 +33,9 @@ import {
   type DialFieldSpec,
   type DialMode,
 } from '../../lib/dialModel';
-import { RadialActions, type ActionScope } from './RadialActions';
+import { RadialActions, actionScopeMatches, type ActionScope } from './RadialActions';
+import { GuestDepthCore } from './RadialDepthCore';
+import { buildDepthNodes, stepLabel, tableOf, tableLabel, groupOf, categoryOf, type DepthStep } from './radialDepthModel';
 import './universal-dial.css';
 
 function DialIcon({ name, size = 18, strokeWidth = 1.65, className = '' }: { name: string; size?: number; strokeWidth?: number; className?: string }) {
@@ -108,7 +110,7 @@ interface UniversalDialProps {
 export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initialTool = -1, actionScope }: UniversalDialProps) {
   const heritage = theme === 'heritage';
   const {
-    workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios,
+    workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios, dataSource,
     updateWorkspace, refresh, notify, openCreditSimulator,
   } = useWorkspace();
 
@@ -153,7 +155,52 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   }));
   const { draft, baseline, dialMode, selectedTool, simField, stepIndex, dayTime } = session.mem;
   const [hoverTool, setHoverTool] = useState<number>(-1);
-  const [workActive, setWorkActive] = useState(false);
+  // V4 : les actions font partie du Bureau ; les niveaux sont isolés par espace.
+  const [depthPath, setDepthPath] = useState<DepthStep[]>(() => initialTool >= 0 && initialTool < 12 ? [{kind:'tool',index:initialTool}] : []);
+  const [depthPage, setDepthPage] = useState(0);
+  const [arrivalState, setArrivalState] = useState<{ slug: string; scope: string; ids: Set<number> }>({slug:'',scope:'',ids:new Set()});
+  const scopeIdentity = actionScope?.kind === 'personal' ? 'personal:'+actionScope.slug : 'demo';
+  const scopeReady = Boolean(actionScope && actionScopeMatches(actionScope, workspaceSlug, readyWorkspace, dataSource));
+  const arrivals = arrivalState.slug === workspaceSlug && arrivalState.scope === scopeIdentity && scopeReady ? arrivalState.ids : new Set<number>();
+  const depthActive = heritage && Boolean(actionScope) && dialMode !== 'simuler';
+  // Le Jour J affiche le programme réel, jamais un programme de simulation non appliqué.
+  const actualPhases = useMemo(() => scopeReady ? parseProgramme(readyWorkspace?.profile?.program_note) : [], [scopeReady, readyWorkspace?.profile?.program_note]);
+  const depthData = {mode,phases:actualPhases,contacts:scopeReady?projContacts:[],budget:scopeReady?projBudgetItems:[],vendors:scopeReady?projVendors:[],tasks:scopeReady?projTasks:[],media:scopeReady?projMedia:[],arrivals};
+  const depthLeaf = depthPath.at(-1);
+  const depthPhaseStep = depthPath.find((step): step is Extract<DepthStep,{kind:'phase'}> => step.kind==='phase');
+  const depthPhase = depthPhaseStep ? actualPhases.find(p=>p.id===depthPhaseStep.id) : undefined;
+  const depthNodes = depthActive ? buildDepthNodes(dialMode === 'jour' ? 'jour' : 'bureau',depthPath,depthData) : [];
+  const pageCount = Math.max(1,Math.ceil(depthNodes.length/12));
+  const activePage = Math.min(depthPage,pageCount-1);
+  const visibleDepthNodes = depthNodes.slice(activePage*12,activePage*12+12);
+  const depthParentsBack = () => {setPlaying(false);setListOpen(false);setDepthPage(0);const next=depthPath.slice(0,-1);const tool=next.find((x):x is Extract<DepthStep,{kind:'tool'}>=>x.kind==='tool');setSelectedTool(tool?.index??-1);setDepthPath(next);};
+  const depthRoot = () => {setPlaying(false);setListOpen(false);setDepthPage(0);setDepthPath([]);setSelectedTool(-1);};
+  const navigateDepth = (step:DepthStep) => {
+    setListOpen(false);setPlaying(false);setHoverTool(-1);
+    if(step.kind==='phase'){
+      const phase=actualPhases.find(p=>p.id===step.id);
+      if(!phase)return;
+      setDialMode('jour');setDayTime(phase.t);setSelectedTool(-1);setDepthPath([step]);setDepthPage(0);return;
+    }
+    if(step.kind==='tool')setSelectedTool(step.index);
+    const sibling=depthLeaf?.kind==='guest'&&step.kind==='guest';
+    setDepthPath(prev=>sibling?[...prev.slice(0,-1),step]:[...prev,step]);
+    if(!sibling)setDepthPage(0);
+  };
+  const changeGuestTable = (guestId:number,table:number) => {
+    // Réécrire le parent table une fois l'écriture confirmée : la fiche suit la personne.
+    setDepthPath(prev=>prev.at(-1)?.kind==='guest' && (prev.at(-1) as {id:number}).id===guestId
+      ? prev.map(step=>step.kind==='table'?{kind:'table',number:table}:step) : prev);
+    setDepthPage(0);
+  };
+  const toggleArrival = (guestId:number) => {
+    if(!scopeReady||!depthData.contacts.some(c=>c.id===guestId))return;
+    setArrivalState(prev=>{
+      const ids=new Set(prev.slug===workspaceSlug&&prev.scope===scopeIdentity?prev.ids:[]);
+      if(ids.has(guestId))ids.delete(guestId);else ids.add(guestId);
+      return {slug:workspaceSlug,scope:scopeIdentity,ids};
+    });
+  };
 
   const patchMem = (fn: (mem: ProjectMemory) => ProjectMemory) => setSession((s) => ({ ...s, mem: fn(s.mem) }));
   const setDraft = (a: React.SetStateAction<DialDraft>) => patchMem((mem) => ({ ...mem, draft: typeof a === 'function' ? (a as (x: DialDraft) => DialDraft)(mem.draft) : a }));
@@ -224,6 +271,9 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
       loanInsurance: loanScenarios[0] ? Number(loanScenarios[0].insurance_monthly) : undefined,
     });
     setSession({ slug: workspaceSlug, mem: cached || makeFreshMemory(freshDraft) });
+    setDepthPath(initialTool >= 0 && initialTool < 12 ? [{kind:'tool',index:initialTool}] : []);
+    setDepthPage(0);
+    setArrivalState({slug:'',scope:'',ids:new Set()});
     setPlaying(false);
     setHoverTool(-1);
     setCoherenceBlock(null);
@@ -305,12 +355,12 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
 
   // Lecture Jour J (10 minutes par pas)
   useEffect(() => {
-    if (!playing || dialMode !== 'jour') return;
+    if (!playing || dialMode !== 'jour' || (depthActive && depthPath.length>0)) return;
     const id = window.setInterval(() => {
       setDayTime((t) => Math.min(1430, t + 10));
     }, 500);
     return () => window.clearInterval(id);
-  }, [playing, dialMode]);
+  }, [playing, dialMode, depthActive, depthPath.length]);
 
   useEffect(() => {
     if (playing && dayTime >= 1430) setPlaying(false);
@@ -328,6 +378,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   // Fonction de rotation centralisée (couronne, molette, flèches, boutons +/-)
   const turnBy = (delta: number) => {
     if (!Number.isFinite(delta) || delta === 0) return;
+    if (depthActive && (depthPath.length > 0 || dialMode === 'bureau')) return;
     if (dialMode === 'bureau') {
       setHoverTool(-1);
       setSelectedTool((prev) => mod((prev < 0 ? (delta > 0 ? -1 : 0) : prev) + delta, 12));
@@ -371,6 +422,8 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
     });
     clearTransientMessages();
   };
+  const depthWheelLocked = useRef(false);
+  depthWheelLocked.current = depthActive && (depthPath.length > 0 || dialMode === 'bureau');
   const turnByRef = useRef(turnBy);
   turnByRef.current = turnBy;
 
@@ -422,7 +475,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
 
   // Ouverture d’un instrument depuis un clic / Entrée sur un pictogramme
   const openSimTool = (index: number, explicitField?: string) => {
-    setWorkActive(false);
+    setDepthPath([]);setDepthPage(0);
     setPlaying(false);
     setDialMode('simuler');
     setSelectedTool(index);
@@ -444,6 +497,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
     }
     const def = DIAL_TOOLS[index];
     if (!def) return;
+    if (depthActive) { navigateDepth({kind:'tool',index}); return; }
     if (heritage) {
       setPlaying(false);
       setDialMode('bureau');
@@ -509,7 +563,8 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || touchRef.current) return;
     const targetEl = e.target as HTMLElement;
-    if (targetEl.closest('[data-ud-core]')) return;
+    if (targetEl.closest('[data-ud-core], [data-depth-node]')) return;
+    if (depthActive && (depthPath.length > 0 || dialMode === 'bureau')) return;
     const target = (targetEl.closest('button') as HTMLElement | null) || wheelRef.current;
     if (!target) return;
 
@@ -639,7 +694,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
     if (!el) return;
     let spinIdle = 0;
     const onWheelNative = (ev: WheelEvent) => {
-      if (ev.ctrlKey || ev.metaKey || !ev.deltaY) return;
+      if (ev.ctrlKey || ev.metaKey || !ev.deltaY || depthWheelLocked.current) return;
       if ((ev.target as HTMLElement | null)?.closest('[data-ud-core], .un-dial-tool')) return;
       if (window.innerWidth <= 1000 && document.activeElement !== el) return;
       ev.preventDefault();
@@ -690,18 +745,12 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   };
 
   const enterBureau = () => {
-    setWorkActive(false);
+    setDepthPath([]);setDepthPage(0);
     setPlaying(false);
     setDialMode('bureau');
     setHoverTool(-1);
     setValueInputOpen(false);
     setListOpen(false);
-  };
-
-  const enterWork = () => {
-    enterBureau();
-    setWorkActive(true);
-    if (selectedTool < 0) setSelectedTool(1);
   };
 
   const enterSim = () => {
@@ -710,7 +759,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   };
 
   const enterDayJ = () => {
-    setWorkActive(false);
+    setDepthPath([]);setDepthPage(0);
     setListOpen(false);
     setHoverTool(-1);
     setPlaying(false);
@@ -765,8 +814,8 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
 
   // Résumé de couronne (bandeau #hint de la référence)
   const hintText = useMemo(() => {
-    if (heritage && dialMode === 'bureau' && workActive) return 'Choisissez un instrument. Invités, Tables et Budget disposent des premières actions intégrées.';
-    if (heritage && dialMode === 'bureau') return 'Choisissez un pictogramme pour consulter ses informations. Ouvrir l’outil permet d’accéder au bureau.';
+    if (depthActive) return 'Choisissez un pictogramme pour explorer ses éléments. Retour remonte d’un niveau.';
+    if (heritage && dialMode === 'bureau') return 'Choisissez un pictogramme pour consulter ses informations.';
     if (dialMode === 'bureau') return selectedTool < 0 ? 'Tournez la couronne ou choisissez un pictogramme · Clic ou Entrée ouvre l’outil' : 'Cliquer ou Entrée ouvre l’outil sélectionné dans la fenêtre du bureau';
     if (dialMode === 'jour') return `24 heures · 10 minutes par pas · ${draft.simulatedProgramme ? 'programme de simulation' : 'programme du projet'}`;
     if (selectedTool === 10) return 'Tournez pour parcourir les instruments à simuler';
@@ -790,7 +839,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
       case 'share': return 'Tournez pour parcourir les moments · cochez dans le panneau pour autoriser';
       default: return 'Simulation locale réversible';
     }
-  }, [dialMode, selectedTool, draft, fieldSpec, readyWorkspace, projBudgetItems, proj, mode, contactsConfirmed, agendaNow.clashes.length, heritage, workActive]);
+  }, [dialMode, selectedTool, draft, fieldSpec, readyWorkspace, projBudgetItems, proj, mode, contactsConfirmed, agendaNow.clashes.length, heritage, depthActive]);
 
   // Application réelle UNIQUEMENT de l’effectif, après confirmation, avec relecture du projet.
   const applyHeadcount = async () => {
@@ -929,11 +978,66 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
       {centralDetailsButton(isDirty ? 'Impacts · brouillon' : 'Réglages et impacts')}
     </>
   );
+  const renderDepthCore = (): React.ReactNode => {
+    const back = <button type="button" className="ud-central-link" onClick={depthParentsBack}>← Retour</button>;
+    const time = depthPhase ? hm(depthPhase.t) : undefined;
+    const label = depthLeaf ? stepLabel(depthLeaf, depthData) : '';
+    const metric = (key:string,big:string,unit:string,action?:React.ReactNode) => <>
+      <div className="ud-key" data-testid="dial-core-key">{key}</div>
+      <div className={`ud-big ${big.length>11?'ud-tiny':big.length>7?'ud-tight':''}`} data-testid="dial-core-big">{big}</div>
+      <div className="ud-unit">{unit}</div>{action}
+    </>;
+    if(!scopeReady) return metric('AIME®','—','Chargement de l’espace');
+    if(!depthLeaf){
+      if(dialMode==='bureau'){
+        const cd=countdownLabel(readyWorkspace?.event_date||'');
+        return metric(readyWorkspace?.name||'Mon espace',cd?.big||'AIME®',cd?.sub||(cd?(mode==='wedding'?'avant le mariage':'avant le jour J'):'Ajoutez une date au projet'),
+          <button type="button" className="ud-pill ud-mini" onClick={enterDayJ}><DialIcon name="play" size={11}/> Programme</button>);
+      }
+      const active=actualPhases.filter(p=>p.t<=dayTime&&p.t+p.d>dayTime).at(-1);
+      return metric('Jour J',hm(dayTime),actualPhases.length?(active?.title||'Choisissez une phase'):'Aucun horaire renseigné',
+        <button type="button" className="ud-pill ud-mini" onClick={()=>setDetailsOpen(true)}>{actualPhases.length?'Programme':'Configurer le programme'} ›</button>);
+    }
+    if(depthLeaf.kind==='phase')return metric('Phase · '+label,time||'—',`${depthNodes.length} instruments utiles`,back);
+    if(depthLeaf.kind==='tool'){
+      const index=depthLeaf.index;
+      if(actionScope&&index>=1&&index<=3)return <RadialActions key={workspaceSlug+':'+index} scope={actionScope} tool={index} blocked={isDirty} onSimulate={enterSim} onOpenTool={()=>openSelectedTool(index)}/>;
+      const m=index===0?{big:numFr(actualPhases.length),unit:'moments du programme réel'}:previewMetric(index);
+      return metric(label,m.big,m.unit,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(index)}>{DIAL_TOOLS[index].appId?'Outil complet':'Simuler'}</button>{back}</>);
+    }
+    if(depthLeaf.kind==='table'||depthLeaf.kind==='group'){
+      const people=depthData.contacts.filter(c=>depthLeaf.kind==='table'?tableOf(c)===depthLeaf.number:groupOf(c)===depthLeaf.name);
+      const n=people.filter(c=>c.attendance==='confirmed').length;
+      const arrived=people.filter(c=>arrivals.has(c.id)).length;
+      return metric(label,numFr(people.length),`${n} confirmés${time?' · '+arrived+' arrivés (local)':''}`,back);
+    }
+    if(depthLeaf.kind==='guest'&&actionScope){
+      const guest=depthData.contacts.find(c=>c.id===depthLeaf.id);
+      return guest?<GuestDepthCore key={workspaceSlug+':'+guest.id} guest={guest} scope={actionScope} blocked={isDirty} arrived={arrivals.has(guest.id)} onToggleArrival={()=>toggleArrival(guest.id)} onMove={n=>changeGuestTable(guest.id,n)} onBack={depthParentsBack} time={time}/>:metric('Invité','—','Fiche indisponible',back);
+    }
+    if(depthLeaf.kind==='budgetCategory'){
+      const items=depthData.budget.filter(b=>categoryOf(b)===depthLeaf.name);
+      return metric(label,euro(items.reduce((sum,b)=>sum+Number(b.planned||0),0)),items.length+' postes prévus',back);
+    }
+    if(depthLeaf.kind==='budgetItem'){
+      const item=depthData.budget.find(b=>b.id===depthLeaf.id);
+      return metric(label,item?euro(Number(item.planned||0)):'—',item?`${euro(Number(item.committed||0))} engagé · ${euro(Number(item.paid||0))} réglé`:'Poste indisponible',<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(3)}>Outil complet</button>{back}</>);
+    }
+    if(depthLeaf.kind==='vendorCategory'||depthLeaf.kind==='taskCategory')return metric(label,numFr(depthNodes.length),depthLeaf.kind==='vendorCategory'?'prestataires':'tâches',back);
+    if(depthLeaf.kind==='vendor'){
+      const v=depthData.vendors.find(c=>c.id===depthLeaf.id);
+      const status=v?({shortlist:'Présélection',contacted:'Contacté',booked:'Réservé'})[v.status]:'Indisponible';
+      return metric(label,v?euro(Number(v.quoted_amount||0)):'—',status,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(5)}>Outil complet</button>{back}</>);
+    }
+    if(depthLeaf.kind==='task'){
+      const t=depthData.tasks.find(c=>c.id===depthLeaf.id);
+      return <><div className="ud-key">Tâche</div><div className="ud-depth-name">{label}</div><div className="ud-unit">{t?({todo:'À faire',doing:'En cours',done:'Terminée'})[t.status]:'Indisponible'}{t?.due_date?' · '+frDate(t.due_date):''}</div><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(7)}>Outil complet</button>{back}</>;
+    }
+    return <><div className="ud-key">Souvenir</div><div className="ud-depth-name">{label}</div><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(10)}>Ouvrir l’album</button>{back}</>;
+  };
   const renderCore = () => {
+    if(depthActive)return renderDepthCore();
     if (dialMode === 'bureau') {
-      if (heritage && workActive && actionScope && selectedTool >= 1 && selectedTool <= 3) return (
-        <RadialActions key={workspaceSlug + ':' + selectedTool} scope={actionScope} tool={selectedTool} blocked={isDirty} onSimulate={enterSim} onOpenTool={() => openSelectedTool(selectedTool)} />
-      );
       const idx = hoverTool >= 0 ? hoverTool : selectedTool;
       if (idx >= 0) {
         const m = previewMetric(idx);
@@ -945,10 +1049,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
             <div className="ud-key" data-testid="dial-core-key">{toolLabel(idx, mode)}</div>
             <div className={`ud-big ${sizeCls}`} data-testid="dial-core-big">{m.big}</div>
             <div className="ud-unit">{m.unit}</div>
-            {heritage && workActive && <span className="ud-local-label">Consultation</span>}
-            {heritage && actionScope && !workActive && idx >= 1 && idx <= 3 ? (
-              <button type="button" className="ud-pill ud-dark ud-mini" onClick={enterWork}>Agir ici <DialIcon name="arrow-right" size={12} /></button>
-            ) : hoverTool >= 0 && !heritage ? (
+            {hoverTool >= 0 && !heritage ? (
               <div className="ud-unit" style={{ fontSize: 'clamp(9px, 2.1cqw, 12px)', marginTop: '0.8cqw' }}>{DIAL_TOOLS[idx].appId ? 'Aperçu · clic pour ouvrir' : 'Aperçu · clic pour simuler ici'}</div>
             ) : (
               <button type="button" className="ud-pill ud-dark ud-mini" onClick={() => heritage ? openSelectedTool(idx) : activateTool(idx)}>
@@ -1542,6 +1643,14 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   );
 
   const renderDayPanel = () => {
+    if(depthActive) return <>
+      <div className="un-dial-eyebrow">Programme réel du projet</div>
+      <h4>{frDate(readyWorkspace?.event_date)}</h4>
+      <div className="un-dial-schedule" style={{maxHeight:280}}>{actualPhases.map(p=><button type="button" key={p.id} onClick={()=>{navigateDepth({kind:'phase',id:p.id});setDetailsOpen(false);}}><time>{hm(p.t)}</time><span>{p.title}</span></button>)}</div>
+      {!actualPhases.length&&<p>Aucun horaire renseigné. Ajoutez les moments dans le Planning.</p>}
+      <button type="button" className="ud-pill" onClick={()=>openApp('planning')}>Modifier dans le Planning</button>
+      <button type="button" className="ud-pill" onClick={()=>{setDetailsOpen(false);openSimTool(0,'delay');}}>Simuler un retard</button>
+    </>;
     const projectHasTimes = parseProgramme(readyWorkspace?.profile?.program_note).length > 0;
     const showEmptyPrompt = !projectHasTimes && draft.programme.length === 0 && !draft.simulatedProgramme;
     return (
@@ -1566,7 +1675,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
                 key={ev.id}
                 type="button"
                 className={activeEvent && activeEvent.id === ev.id ? 'ud-on' : ''}
-                onClick={() => { setPlaying(false); setDayTime(clamp(Math.round(ev.at / 10) * 10, 0, 1430)); if (heritage) setDetailsOpen(false); }}
+                onClick={() => { if(depthActive && actualPhases.some(p=>p.id===ev.id)){navigateDepth({kind:'phase',id:ev.id});}else{setPlaying(false);setDayTime(clamp(Math.round(ev.at / 10) * 10, 0, 1430));} if (heritage) setDetailsOpen(false); }}
               >
                 <time>{hm(clamp(ev.at, 0, 1439))}</time><span>{ev.title}</span>
               </button>
@@ -1668,11 +1777,12 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
           e.stopPropagation();
           setListOpen(false);
           listButtonRef.current?.focus({ preventScroll: true });
+        } else if (depthActive && depthPath.length > 0 && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement) && !(e.target instanceof HTMLTextAreaElement)) {
+          e.preventDefault();e.stopPropagation();depthParentsBack();
         } else if (dialMode !== 'bureau' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) {
           e.stopPropagation();
           enterBureau();
         } else if (heritage && dialMode === 'bureau' && selectedTool >= 0 && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) {
-          setWorkActive(false);
           setSelectedTool(-1);
         }
       }
@@ -1680,12 +1790,9 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
       {/* Sélecteur compact Bureau / Simuler / Jour J lié au cadran */}
       <div className="un-dial-topbar">
         <div className="un-dial-modes" role="group" aria-label="Mode du cadran AIME®">
-          <button type="button" className={dialMode === 'bureau' && !workActive ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau' && !workActive} onClick={() => { if (heritage) setSelectedTool(-1); enterBureau(); }}>
-            <DialIcon name="layout-grid" size={14} /> {heritage ? 'Consulter' : 'Bureau'}
+          <button type="button" className={dialMode === 'bureau' ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau'} onClick={() => { if (heritage) setSelectedTool(-1); enterBureau(); }}>
+            <DialIcon name="layout-grid" size={14} /> Bureau
           </button>
-          {heritage && actionScope && <button type="button" className={dialMode === 'bureau' && workActive ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau' && workActive} onClick={enterWork}>
-            <DialIcon name="check" size={14} /> Agir
-          </button>}
           <button type="button" className={dialMode === 'simuler' ? 'ud-on' : ''} aria-pressed={dialMode === 'simuler'} onClick={enterSim}>
             <DialIcon name="sliders-horizontal" size={14} /> Simuler
           </button>
@@ -1704,14 +1811,14 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
             onClick={() => setListOpen((v) => !v)}
             data-testid="dial-tools-list-toggle"
           >
-            <DialIcon name="list-checks" size={15} /> 12 outils
+            <DialIcon name="list-checks" size={15} /> {depthActive ? `${depthNodes.length} éléments` : '12 outils'}
           </button>
         )}
       </div>
 
       {listOpen && (
         <div id={`${hintId}-tools-list`} className="un-dial-tool-list" role="menu" aria-label="Liste des douze outils du cadran" data-testid="dial-tools-list">
-          {DIAL_TOOLS.map((t) => (
+          {depthActive ? depthNodes.map((n) => <button key={n.key} type="button" role="menuitem" onClick={()=>navigateDepth(n.step)}><DialIcon name={n.icon} size={17}/><span>{n.name}</span></button>) : DIAL_TOOLS.map((t) => (
             <button
               key={t.index}
               type="button"
@@ -1783,7 +1890,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
                   ))}
                 </g>
                 <circle r="215" fill="none" stroke={heritage ? '#45454f' : '#faf7ec'} strokeWidth={heritage ? 1.3 : 3} />
-                <g className="un-dial-weave" stroke={`url(#${gradSilk})`} fill="none" strokeWidth=".92" style={{ transform: `rotate(${ringAngle * 0.44}deg)` }}>
+                <g className="un-dial-weave" stroke={`url(#${gradSilk})`} fill="none" strokeWidth=".92" style={{ transform: `rotate(${depthActive ? 0 : ringAngle * 0.44}deg)` }}>
                   {heritage ? (
                     <g transform="scale(2.35955) translate(-100 -100)" stroke={`url(#${gradHeritage})`} strokeWidth="1.2">
                       {HERITAGE_WOVEN_RING.map(([cx, cy, r, opacity], i) => <circle key={i} cx={cx} cy={cy} r={r} opacity={opacity} transform={`rotate(${i * 12} ${cx} ${cy})`} />)}
@@ -1793,7 +1900,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
                 <circle r="119" fill={heritage ? '#131217' : '#ffffff49'} stroke={heritage ? '#45454f' : '#fff'} strokeWidth=".95" />
                 <circle r="115" fill="none" stroke={heritage ? '#22222a' : '#fffc'} strokeWidth=".7" />
                 <g>
-                  {dialMode === 'jour' && agendaNow.list.filter((e) => e.at >= 0 && e.at < 1440).map((ev) => (
+                  {dialMode === 'jour' && (depthActive ? actualPhases.map(p=>({...p,at:p.t})) : agendaNow.list).filter((e) => e.at >= 0 && e.at < 1440).map((ev) => (
                     <circle key={ev.id} r="5" cy="-215" fill={ev.fixed ? '#a4562d' : '#155c67'} stroke="#fff" strokeWidth="2" transform={`rotate(${ev.at / 4})`} />
                   ))}
                 </g>
@@ -1808,21 +1915,37 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
               <div
                 ref={wheelRef}
                 className="un-dial-wheel"
-                tabIndex={0}
-                role="slider"
+                tabIndex={depthWheelLocked.current ? -1 : 0}
+                role={depthWheelLocked.current ? undefined : "slider"}
+                aria-hidden={depthWheelLocked.current || undefined}
                 aria-label={ariaLabel}
                 aria-describedby={hintId}
-                aria-valuemin={ariaMin}
-                aria-valuemax={ariaMax}
-                aria-valuenow={ariaNow}
-                aria-valuetext={ariaText}
+                aria-valuemin={depthWheelLocked.current ? undefined : ariaMin}
+                aria-valuemax={depthWheelLocked.current ? undefined : ariaMax}
+                aria-valuenow={depthWheelLocked.current ? undefined : ariaNow}
+                aria-valuetext={depthWheelLocked.current ? undefined : ariaText}
                 onKeyDown={onCrownKeyDown}
                 data-testid="dial-crown"
               />
 
               {/* Les 12 outils : position et libellés droits */}
-              <div className="un-dial-tools" role="group" aria-label="Les douze instruments du cadran">
-                {DIAL_TOOLS.map((t, i) => {
+              <div className="un-dial-tools" role="group" aria-label={depthActive ? "Éléments radiaux" : "Les douze instruments du cadran"} onKeyDown={e=>{
+                if(!depthActive||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+                const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-depth-node]'));
+                const index=buttons.indexOf(e.target as HTMLButtonElement);
+                if(index<0||!buttons.length)return;
+                e.preventDefault();buttons[mod(index+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1),buttons.length)]?.focus();
+              }}>
+                {depthActive ? visibleDepthNodes.map((n,i)=>{
+                  const theta=i*2*Math.PI/Math.max(1,visibleDepthNodes.length),x=Math.sin(theta),y=-Math.cos(theta),side=Math.abs(x)>.1;
+                  const rad=33.5,h=side?Math.sign(x)*2.1:0,capLeft=50+(((51.4-rad)*x+h)*100)/9.55,capTop=50+((52.1-rad)*y*100)/9.55,tx=side?(x<0?-100:0):-50;
+                  return <button key={n.key} type="button" data-depth-node={n.key} data-tool-index={n.step.kind==='tool'?n.step.index:undefined}
+                    className={`un-dial-tool ${n.selected?'ud-active':''} ${n.arrived?'ud-arrived':''}`} style={{left:`${50+rad*x}%`,top:`${50+rad*y}%`}}
+                    aria-label={n.name} title={n.name} aria-pressed={n.selected||undefined} onClick={()=>navigateDepth(n.step)}>
+                    {n.number && (n.step.kind!=='phase'||!showCaptions) ? <span className={`ud-depth-symbol ${n.step.kind==='phase'?'ud-depth-hour':''}`}>{n.number}</span> : <DialIcon name={n.icon} size={23} strokeWidth={1.58}/>}
+                    {showCaptions&&<span className="un-dial-caption ud-depth-caption" style={{left:`${capLeft}%`,top:`${capTop}%`,transform:`translate(${tx}%, -50%)`}}>{n.label}</span>}
+                  </button>;
+                }) : DIAL_TOOLS.map((t, i) => {
                   const theta = (i * Math.PI) / 6;
                   const x = Math.sin(theta);
                   const y = -Math.cos(theta);
@@ -1899,8 +2022,14 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
       {heritage ? (
         <>
           <span className="ud-sr-only" id={hintId}>{hintText}</span>
+          {depthActive && (depthPath.length>0 || pageCount>1) && <nav className="ud-depth-trail" aria-label="Navigation radiale" data-testid="depth-trail">
+            <button type="button" aria-label="Retour à la racine" onClick={depthRoot}><DialIcon name="layout-grid" size={14}/></button>
+            {depthPath.length>0&&<button type="button" aria-label="Niveau précédent" onClick={depthParentsBack}><DialIcon name="chevron-left" size={14}/></button>}
+            <div className="ud-depth-crumbs">{depthPath.map((step,i)=><React.Fragment key={i}><span aria-hidden="true">›</span><button type="button" title={stepLabel(step,depthData)} onClick={()=>{const next=depthPath.slice(0,i+1);setDepthPath(next);setDepthPage(0);setListOpen(false);const tool=next.find((x):x is Extract<DepthStep,{kind:'tool'}>=>x.kind==='tool');setSelectedTool(tool?.index??-1);}}>{step.kind==='phase'&&depthPhase?hm(depthPhase.t)+' · ':''}{stepLabel(step,depthData)}</button></React.Fragment>)}</div>
+            {pageCount>1&&<div className="ud-depth-pages"><button type="button" disabled={activePage===0} aria-label="Page précédente" onClick={()=>setDepthPage(activePage-1)}>‹</button><span>{activePage+1}/{pageCount}</span><button type="button" disabled={activePage>=pageCount-1} aria-label="Page suivante" onClick={()=>setDepthPage(activePage+1)}>›</button></div>}
+          </nav>}
           {((isDirty && dialMode !== 'simuler') || coherenceBlock || successMsg || localNotice) && (
-            <div className="ud-draft-indicator">
+            <div className={`ud-draft-indicator ${depthActive&&(depthPath.length>0||pageCount>1)?'ud-above-trail':''}`}>
               <button type="button" onClick={() => setDetailsOpen(true)} aria-haspopup="dialog">
                 {coherenceBlock ? 'Vérification nécessaire' : isDirty ? 'Brouillon non appliqué' : successMsg ? 'Modifications vérifiées' : 'Information'} <span aria-hidden="true">›</span>
               </button>
