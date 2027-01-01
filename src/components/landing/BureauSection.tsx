@@ -8,7 +8,7 @@ export function BureauSection() {
       <AimeRosace size={116}/>
       <h2 className="text-[30px] font-semibold sm:text-[40px]">Un seul espace, votre cadran.</h2>
       <Link to="/cadran" className="rounded-full bg-white px-6 py-3 font-semibold text-[#131217]">Ouvrir mon cadran</Link>
-      <a href="#participer" className="text-sm text-[#b9b6c4] hover:text-white">Partager une remarque</a>
+      <a href="/participer" className="text-sm text-[#b9b6c4] hover:text-white">Partager une remarque</a>
     </div>
   </section>;
 }

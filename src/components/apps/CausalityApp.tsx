@@ -3,6 +3,7 @@ import { ArrowRight, Check, Link2, Loader2, RefreshCw, Zap } from 'lucide-react'
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { dateOffset, daysUntil, eur, frDate, timeAgo } from '../../lib/format';
 import { FieldError, fieldClass, labelClass } from '../ui/Modal';
+import { getVariableBudgetImpact } from '../../lib/projectFinance.js';
 
 export function CausalityApp({ compact = false }: { compact?: boolean }) {
   const { workspace, budgetItems, events, updateWorkspace, refresh, lastPropagation, reportContext, mode } = useWorkspace();
@@ -37,10 +38,14 @@ export function CausalityApp({ compact = false }: { compact?: boolean }) {
   }, [draft, workspace]);
 
   const targetHc = Math.max(1, Math.round(Number(draft.headcount || 1)));
-  const recalcLines = budgetItems.filter((b) => Number(b.unit_cost) > 0);
-  const plannedBefore = budgetItems.reduce((s, b) => s + Number(b.planned || 0), 0);
-  const plannedAfter = budgetItems.reduce((s, b) => s + (Number(b.unit_cost) > 0 ? Math.round(targetHc * Number(b.unit_cost)) : Number(b.planned || 0)), 0);
-  const budgetDelta = plannedAfter - plannedBefore;
+  // Une seule règle de propagation pour l’aperçu, la démo et le serveur.
+  const budgetImpact = useMemo(
+    () => getVariableBudgetImpact(budgetItems, workspace?.headcount || 1, targetHc),
+    [budgetItems, workspace?.headcount, targetHc]
+  );
+  const recalcLines = budgetImpact.rows;
+  const plannedAfter = budgetImpact.plannedAfter;
+  const budgetDelta = budgetImpact.delta;
 
   const destinations = [
     {
@@ -90,13 +95,22 @@ export function CausalityApp({ compact = false }: { compact?: boolean }) {
     }
     setSaving(true);
     try {
+      // L’effectif et le budget restent les deux seules données sources du
+      // projet. Le delta de propagation est ajouté au budget saisi, jamais
+      // recalculé par un second moteur dans le simulateur financier.
+      const headcountImpact = getVariableBudgetImpact(
+        budgetItems,
+        workspace?.headcount || 1,
+        Math.round(headcount)
+      );
+      const nextBudgetTotal = Math.max(0, Math.round(budgetTotal + headcountImpact.delta));
       await updateWorkspace(
         {
           name: draft.name.trim(),
           event_date: draft.event_date,
           location: draft.location.trim(),
           headcount: Math.round(headcount),
-          budget_total: Math.round(budgetTotal),
+          budget_total: nextBudgetTotal,
         },
         'Causalité intelligente'
       );
@@ -186,8 +200,9 @@ export function CausalityApp({ compact = false }: { compact?: boolean }) {
               <input id="caus-loc" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} className={fieldClass} />
             </div>
             <div>
-              <label htmlFor="caus-bud" className={labelClass}>Budget global (€)</label>
+              <label htmlFor="caus-bud" className={labelClass}>Budget global de référence (€)</label>
               <input id="caus-bud" type="number" min={0} step={100} value={draft.budget_total} onChange={(e) => setDraft({ ...draft, budget_total: e.target.value })} className={fieldClass} />
+              <p className="mt-1 text-[11px] text-[#6e6e73]">Le changement d’effectif recalcule les postes variables et ce budget dans la même propagation.</p>
             </div>
           </div>
 

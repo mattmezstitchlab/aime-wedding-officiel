@@ -13,6 +13,7 @@
     "hero:videos": "node scripts/install-hero-videos.mjs",
     "ci:verify": "npm run build && npm run export:full && npm run verify:export",
     "test:server": "node scripts/verify-server-security.mjs",
+    "test:finance": "node --experimental-transform-types --experimental-specifier-resolution=node scripts/verify-finance.mjs",
     "build:vite-only": "tsc -b && vite build",
     "verify:rls-live": "node scripts/verify-live-rls.mjs"
   },

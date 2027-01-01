@@ -10,7 +10,7 @@ export function Footer() {
     <footer className="bg-[#f5f5f7] px-4 pt-8 pb-28 text-[12px] leading-relaxed text-[#6e6e73] sm:px-6 sm:pb-12">
       <div className="mx-auto max-w-[1024px]">
         <div className="space-y-2.5 border-b border-[#d2d2d7] pb-6">
-          <p>1. Simulation de financement à crédit : les calculs présentés (mensualités, intérêts, taux nominal d’exemple, taux d’effort mensuel) sont indicatifs, modifiables et non contractuels. Ils ne constituent ni une offre de prêt, ni un conseil en crédit, ni un engagement d’un établissement bancaire. Hors frais de dossier éventuels. Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager auprès d’un établissement de crédit habilité.</p>
+          <p>1. Simulation financière indicative : les calculs présentés (mensualités, intérêts, taux nominal d’exemple, taux d’effort mensuel) sont modifiables et non contractuels. Ils ne constituent ni une offre de prêt, ni un conseil en crédit, ni une souscription, ni un engagement d’un établissement bancaire. Hors frais de dossier éventuels. Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager auprès d’un établissement de crédit habilité.</p>
           <p>2. Application « AIME® » et son agent intelligent « AIME » : les interfaces et workflows illustrent le concept de causalité intelligente appliqué à la préparation d’un mariage. Les données de démonstration peuvent être modifiées, exportées ou complétées librement. Ce site est une création indépendante inspirée du langage de design de l’écosystème numérique contemporain ; il n’est pas affilié à Apple Inc. Apple, iOS et Mac sont des marques d’Apple Inc.</p>
           <p>3. Accessibilité : interface conçue selon les principes WCAG 2.2 (navigation clavier, contrastes ajustables, préférences de réduction de mouvement, alternatives vocales fournies par le navigateur). La lecture vocale dépend du support de synthèse vocale de votre appareil.</p>
         </div>
@@ -20,7 +20,7 @@ export function Footer() {
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Découvrir</p>
             <ul className="space-y-2">
               <li><a href="https://cadran.lemondeaime.com/cadran" className="hover:underline">Le cadran</a></li>
-              <li><a href="#causalite" className="hover:underline">Causalité intelligente</a></li>
+              <li><a href="/causalite" className="hover:underline">Causalité intelligente</a></li>
               <li><a href="/disponibilites" className="hover:underline">Disponibilités</a></li>
               
             </ul>
@@ -28,7 +28,7 @@ export function Footer() {
           <div>
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Usages</p>
             <ul className="space-y-2">
-              <li><a href="#budget" className="hover:underline">Budget & crédit</a></li>
+              <li><a href="/budget" className="hover:underline">Budget & financement</a></li>
               <li><a href="/espace-personnel" className="hover:underline">Espace personnel</a></li>
               <li><button type="button" onClick={() => requestOpenApp('vendors')} className="hover:underline">Prestataires & briefs</button></li>
             </ul>
@@ -36,7 +36,7 @@ export function Footer() {
           <div>
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Inclusion</p>
             <ul className="space-y-2">
-              <li><a href="#accessibilite" className="hover:underline">Accessibilité</a></li>
+              <li><a href="/accessibilite" className="hover:underline">Accessibilité</a></li>
               <li><button type="button" onClick={() => requestOpenApp('accessibility')} className="hover:underline">Réglages adaptés</button></li>
               <li><a href={`/?invite=${workspaceSlug}`} target="_blank" rel="noopener noreferrer" className="hover:underline">Vue invité publique ↗</a></li>
             </ul>
@@ -46,7 +46,7 @@ export function Footer() {
             <ul className="space-y-2">
               <li><button type="button" onClick={() => setInfoModal('legal')} className="text-left hover:underline">Simulation & mentions</button></li>
               <li><button type="button" onClick={() => setInfoModal('privacy')} className="text-left hover:underline">Données & confidentialité</button></li>
-                            <li><a href="#participer" className="hover:underline">Contribuer / Signaler</a></li>
+                            <li><a href="/participer" className="hover:underline">Contribuer / Signaler</a></li>
               <li><a href="/confidentialite" className="hover:underline">Confidentialité & suppression</a></li>
               <li><a href="/conditions" className="hover:underline">Conditions & caractère expérimental</a></li>
               <li><a href="/admin" className="hover:underline">Cockpit privé</a></li>
@@ -70,7 +70,7 @@ export function Footer() {
 
       <Modal open={infoModal === 'privacy'} onClose={() => setInfoModal(null)} title="Données & confidentialité" subtitle="Ce que stocke cette démonstration, et pourquoi.">
         <div className="space-y-4 text-[14px] leading-relaxed text-[#424245]">
-          <p><strong>Stockage persistant.</strong> Les espaces de travail, postes budgétaires, contacts RSVP, tâches, prestataires, simulations de crédit, messages échangés avec AIME et métadonnées d’album sont enregistrés dans une base PostgreSQL (Supabase) afin que vous retrouviez vos données à chaque visite.</p>
+          <p><strong>Stockage selon l’espace.</strong> Dans la démonstration publique isolée, les modifications restent locales en mémoire et ne sont pas persistées après rechargement. Dans un espace personnel connecté, les espaces de travail, postes budgétaires, contacts RSVP, tâches, prestataires, simulations financières, messages échangés avec AIME et métadonnées d’album sont enregistrés dans une base PostgreSQL (Supabase) afin de les retrouver à chaque visite.</p>
           <p><strong>Photos.</strong> Les images importées dans l’app Album sont hébergées dans un espace de stockage dédié au bucket public « album-photos ». N’importez pas de photo dont vous n’avez pas le droit de diffusion.</p>
           <p><strong>Maîtrise.</strong> Chaque ligne est modifiable ou supprimable directement depuis son application dans le bureau. Les exports CSV vous permettent de récupérer vos données hors de la plateforme.</p>
         </div>

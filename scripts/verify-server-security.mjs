@@ -317,7 +317,8 @@ async function runAll() {
   // Cloudflare Pages : les liens directs et retours Magic Link gardent leur URL.
   const { onRequest } = await import('../functions/_middleware.js');
   const appPaths = ['/bureau', '/admin', '/connexion', '/espace-personnel?next=/cadran',
-    '/cadran', '/cadran/', '/conditions', '/confidentialite', '/disponibilites'];
+    '/cadran', '/cadran/', '/conditions', '/confidentialite', '/disponibilites',
+    '/causalite', '/causalite/', '/budget', '/budget/', '/accessibilite', '/accessibilite/', '/participer', '/participer/'];
   for (const route of appPaths) {
     let fetchedPath = '';
     const res = await onRequest({

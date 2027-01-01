@@ -270,7 +270,10 @@ export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean }
                 zIndex: isActive ? 2 : 1,
               }}
               aria-hidden={!isActive}
+              aria-label={`${slide.title} ${slide.subtitle}`}
               data-slide-index={i}
+              data-slide-title={slide.title}
+              data-slide-subtitle={slide.subtitle}
               data-has-local-video={hasVid ? 'yes' : 'no'}
               data-testid={`hero-slide-layer-${i + 1}`}
             >
@@ -284,6 +287,7 @@ export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean }
                   preload="auto"
                   className="block h-full w-full object-cover object-center"
                   data-slide-video={i + 1}
+                  aria-label={`${slide.title} — ${slide.subtitle}`}
                   onLoadedMetadata={(e) => {
                     const v = e.currentTarget;
                     v.muted = true;
@@ -362,37 +366,38 @@ export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean }
             })}
           </div>
 
-          <div className="pointer-events-auto flex items-center justify-center gap-2.5">
+          <div className="pointer-events-auto flex items-center justify-center gap-2.5" role="group" aria-label="Commandes des vidéos">
             <button
               type="button"
               onClick={handlePrev}
               aria-label={activeHasVideo ? 'Vidéo précédente' : 'Volet précédent'}
-              className="inline-flex h-9 items-center gap-1 rounded-full border border-white/25 bg-black/35 px-3.5 text-[12px] font-semibold text-white backdrop-blur-md transition hover:bg-black/50 focus-visible:ring-2 focus-visible:ring-white"
+              title={activeHasVideo ? 'Vidéo précédente' : 'Volet précédent'}
+              className="icon-only inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-md transition hover:bg-black/50 focus-visible:ring-2 focus-visible:ring-white"
               data-testid="hero-video-prev"
             >
-              <ChevronLeft size={16} /> <span className="hidden sm:inline">Précédent</span>
+              <ChevronLeft size={19} aria-hidden="true" />
             </button>
-            {activeHasVideo && (
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                aria-label={isPlaying ? 'Mettre la vidéo en pause' : 'Lire la vidéo'}
-                aria-pressed={isPlaying}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0071e3]/90 px-4 text-[12px] font-semibold text-white backdrop-blur-md transition hover:bg-[#0071e3] focus-visible:ring-2 focus-visible:ring-white"
-                data-testid="hero-video-toggle-play"
-              >
-                {isPlaying ? <Pause size={14} /> : <Play size={14} />}
-                <span>{isPlaying ? 'Pause' : 'Lecture'}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              disabled={!activeHasVideo}
+              aria-label={activeHasVideo ? (isPlaying ? 'Mettre la vidéo en pause' : 'Lire la vidéo') : 'Lecture indisponible pour ce volet'}
+              aria-pressed={isPlaying}
+              title={activeHasVideo ? (isPlaying ? 'Pause' : 'Lecture') : 'Lecture indisponible'}
+              className="icon-only inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#0071e3]/90 text-white backdrop-blur-md transition hover:bg-[#0071e3] focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-45"
+              data-testid="hero-video-toggle-play"
+            >
+              {isPlaying ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+            </button>
             <button
               type="button"
               onClick={handleNext}
               aria-label={activeHasVideo ? 'Vidéo suivante' : 'Volet suivant'}
-              className="inline-flex h-9 items-center gap-1 rounded-full border border-white/25 bg-black/35 px-3.5 text-[12px] font-semibold text-white backdrop-blur-md transition hover:bg-black/50 focus-visible:ring-2 focus-visible:ring-white"
+              title={activeHasVideo ? 'Vidéo suivante' : 'Volet suivant'}
+              className="icon-only inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-md transition hover:bg-black/50 focus-visible:ring-2 focus-visible:ring-white"
               data-testid="hero-video-next"
             >
-              <span className="hidden sm:inline">Suivant</span> <ChevronRight size={16} />
+              <ChevronRight size={19} aria-hidden="true" />
             </button>
           </div>
         </div>

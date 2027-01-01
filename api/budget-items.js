@@ -41,7 +41,7 @@ export default async function handler(req, res) {
         source_app: 'Budget',
         field_label: row.label,
         new_value: `${row.planned} €`,
-        affected_apps: ['Budget', 'Simulateur de crédit', 'Tableau de bord', 'AIME'],
+        affected_apps: ['Budget', 'Simulateur financier', 'Tableau de bord', 'AIME'],
         summary: `Nouveau poste « ${row.label} » ajouté (${row.planned.toLocaleString('fr-FR')} €). Synthèse et financement recalculés.`,
       });
       return res.status(201).json(data);
@@ -67,7 +67,7 @@ export default async function handler(req, res) {
           source_app: 'Budget',
           field_label: data.label,
           new_value: `${data.committed} € engagés`,
-          affected_apps: ['Budget & enveloppes', 'Simulateur de crédit', 'Indicateurs', 'AIME'],
+          affected_apps: ['Budget & enveloppes', 'Simulateur financier', 'Indicateurs', 'AIME'],
           summary: `Poste « ${data.label} » mis à jour (${Number(data.committed).toLocaleString('fr-FR')} € engagés, ${Number(data.planned).toLocaleString('fr-FR')} € prévus). Les indicateurs sont recalculés.`,
         });
       }

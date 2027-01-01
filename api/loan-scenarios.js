@@ -43,11 +43,11 @@ export default async function handler(req, res) {
       if (error) throw error;
       await recordPropagation(supabase, {
         workspace_slug: row.workspace_slug,
-        source_app: 'Simulation crédit',
+        source_app: 'Simulation financière',
         field_label: row.name,
         new_value: `${row.monthly_payment.toLocaleString('fr-FR')} € / mois`,
         affected_apps: ['Budget & enveloppes', 'Financement', 'Scénarios comparés', 'AIME'],
-        summary: `Simulation « ${row.name} » enregistrée : ${row.monthly_payment.toLocaleString('fr-FR')} €/mois sur ${row.duration_months} mois.`,
+        summary: `Simulation financière « ${row.name} » enregistrée : ${row.monthly_payment.toLocaleString('fr-FR')} €/mois sur ${row.duration_months} mois. Aucune souscription à un crédit.`,
       });
       return res.status(201).json(data);
     }

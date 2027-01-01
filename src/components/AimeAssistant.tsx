@@ -319,7 +319,7 @@ export function AimeFullApp() {
 
         <div className="rounded-2xl bg-[#f5f5f7] p-4 text-[12px] leading-relaxed text-[#6e6e73]">
           <p className="font-semibold text-[#1d1d1f]">Comment parler à AIME ?</p>
-          <p className="mt-1">« Simuler un crédit de 6000 € sur 36 mois à 4,8 % », « Qui n’a pas répondu ? », « Ajoute une tâche confirmer la navette ». AIME lit les vraies données de votre espace et peut exécuter des actions.</p>
+          <p className="mt-1">« Simuler un financement de 6000 € sur 36 mois à 4,8 % », « Qui n’a pas répondu ? », « Ajoute une tâche confirmer la navette ». AIME lit les vraies données de votre espace et peut exécuter des actions, sans souscription à un crédit.</p>
         </div>
       </div>
 

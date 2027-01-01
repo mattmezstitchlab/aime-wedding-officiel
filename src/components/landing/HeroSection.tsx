@@ -8,6 +8,7 @@ export function HeroSection() {
   const seconds = Math.max(0, Math.floor((Date.parse(h.target)-now)/1000));
   const parts = [[Math.floor(seconds/86400),'jours'],[Math.floor(seconds%86400/3600),'heures'],[Math.floor(seconds%3600/60),'min'],[seconds%60,'sec']] as const;
   const linkVisible = !((h.href==='#participer'&&!cockpit.sections.participation)||(h.href==='#budget'&&!cockpit.sections.budget)||(h.href==='#accessibilite'&&!cockpit.sections.inclusion));
+  const heroHref = h.href === '#participer' ? '/participer' : h.href === '#budget' ? '/budget' : h.href === '#accessibilite' ? '/accessibilite' : h.href;
   return <section id="top" className="pt-11 bg-black"><div id="bureau" className="relative">
     <HeroVideos showSlideCopy={false}/>
     <div className="pointer-events-none absolute inset-0 z-[15] bg-black/35"/>
@@ -17,7 +18,7 @@ export function HeroSection() {
       {h.countdown&&<div role="timer" aria-label="Compte à rebours" className="mx-auto mt-7 flex max-w-md justify-center gap-3 sm:gap-6" data-testid="hero-countdown-compact">
         {seconds>0?parts.map(([v,l])=><div key={l} className="min-w-[48px] text-center"><div className="text-[clamp(27px,4vw,48px)] font-medium tabular-nums leading-none">{String(v).padStart(2,'0')}</div><div className="mt-1 text-[12px] text-white/90">{l}</div></div>):<p>{h.ended}</p>}
       </div>}
-      {linkVisible&&h.cta&&<a href={h.href} className="pointer-events-auto mt-7 inline-flex items-center gap-3 rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-[#17171B] hover:bg-[#f5f5f7]">{h.cta}<ArrowRight size={17}/></a>}
+      {linkVisible&&h.cta&&<a href={heroHref} className="pointer-events-auto mt-7 inline-flex items-center gap-3 rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-[#17171B] hover:bg-[#f5f5f7]">{h.cta}<ArrowRight size={17}/></a>}
     </div>
   </div></section>;
 }

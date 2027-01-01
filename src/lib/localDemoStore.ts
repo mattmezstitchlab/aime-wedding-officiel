@@ -1,6 +1,7 @@
 // Bac à sable 100 % local en mémoire pour la DÉMONSTRATION publique AIME® Wedding.
 // Mariage fictif Camille & Gabriel : aucune requête réseau vers les espaces de données, aucune écriture réelle.
 import { computeLoan } from './financeMath.js';
+import { calculateProjectFunding, getVariableBudgetImpact } from './projectFinance.js';
 import type {
   AimeMessage, BudgetItem, Contact, LoanScenario, MediaItem, PropagationEvent, TaskItem, Vendor, Workspace, WorkspaceProfile,
 } from '../types';
@@ -34,8 +35,8 @@ const FIELD_DESTINATIONS: Record<string, string[]> = {
   name: ['Site public', 'Invitations', 'Briefs prestataires', 'Budget', 'AIME'],
   event_date: ['Site public', 'Invitations', 'Rétroplanning', 'Briefs prestataires', 'Budget', 'AIME'],
   location: ['Site public', 'Invitations', 'Briefs prestataires', 'AIME'],
-  headcount: ['Budget traiteur', 'Plan de table', 'Briefs prestataires', 'Budget', 'AIME'],
-  budget_total: ['Budget', 'AIME'],
+  headcount: ['Budget traiteur', 'Plan de table', 'Briefs prestataires', 'Budget', 'Simulateur financier', 'Mensualités', 'AIME'],
+  budget_total: ['Budget', 'Dépenses prévisionnelles', 'Réserve pour imprévus', 'Montant restant à financer', 'Fonds disponibles', 'Simulateur financier', 'Mensualités', 'Coût total du financement', 'AIME'],
   profile: ['Site public', 'Vue invité', 'AIME'],
 };
 
@@ -259,9 +260,19 @@ function computeLocalAimeReply(slug: string, message: string): { content: string
   const actions: AimeMessage['actions'] = [{ label: 'Voir le budget', kind: 'open_app', target: 'budget' }, { label: 'Voir les invitations', kind: 'open_app', target: 'contacts' }];
 
   if (low.includes('crédit') || low.includes('prêt') || low.includes('mensualit')) {
-    const calc = computeLoan({ principal: 8000, annualRate: 5.4, durationMonths: 24, insuranceMonthly: 18 });
+    const paid = b.budgetItems.reduce((sum, item) => sum + Number(item.paid || 0), 0);
+    const funding = calculateProjectFunding({
+      budgetTotal: ws?.budget_total || 0,
+      headcount: ws?.headcount || 1,
+      targetHeadcount: ws?.headcount || 1,
+      budgetItems: b.budgetItems,
+      paid,
+      funds: 0,
+      reserveRate: 0,
+    });
+    const calc = computeLoan({ principal: funding.loan, annualRate: 5.4, durationMonths: 24, insuranceMonthly: 18 });
     return {
-      content: `Simulation locale instantanée (sans serveur et sans paiement réel) : pour 8 000 € empruntés sur 24 mois à 5,4 %, assurance 18 €/mois, la mensualité arrondie est de ${calc.monthlyPayment.toFixed(2).replace('.', ',')} €, soit un coût total indicatif de ${calc.totalCost.toFixed(2).replace('.', ',')} €. Dans votre bac à sable local (${ws?.name}), l’engagé est de ${committed.toLocaleString('fr-FR')} € sur un budget de ${ws?.budget_total ?? 0} €. Ouvrez Budget pour ajuster le montant.`,
+      content: `Simulation locale instantanée (sans serveur, sans paiement réel et sans souscription) : pour ${funding.loan.toLocaleString('fr-FR')} € à financer sur 24 mois à 5,4 %, assurance 18 €/mois, la mensualité arrondie est de ${calc.monthlyPayment.toFixed(2).replace('.', ',')} €, soit un coût total indicatif de ${calc.totalCost.toFixed(2).replace('.', ',')} €. Dans votre bac à sable local (${ws?.name}), l’engagé est de ${committed.toLocaleString('fr-FR')} € sur un budget de ${ws?.budget_total ?? 0} €. Ouvrez Budget pour ajuster les hypothèses.`,
       actions,
     };
   }
@@ -300,6 +311,8 @@ export async function localDemoApiFetch(url: string, init?: RequestInit): Promis
       const slug = String(body.slug || '');
       const ws = tables.workspaces.find((w) => w.slug === slug);
       if (!ws) throw new Error('Espace local introuvable.');
+      const previousHeadcount = ws.headcount;
+      const previousBudgetTotal = ws.budget_total;
       const destinationsSet = new Set<string>();
       const summaries: string[] = [];
       const sourceApp = String(body.source_app || 'Bureau local');
@@ -320,14 +333,28 @@ export async function localDemoApiFetch(url: string, init?: RequestInit): Promis
       ws.updated_at = new Date().toISOString();
       if (body.headcount !== undefined) {
         const hc = Math.max(1, Math.round(Number(ws.headcount) || 1));
+        const workspaceItems = tables.budget_items.filter((item) => item.workspace_slug === slug);
+        const impact = getVariableBudgetImpact(workspaceItems, previousHeadcount, hc);
         ws.headcount = hc;
-        for (const item of tables.budget_items) {
-          if (item.workspace_slug === slug && Number(item.unit_cost) > 0) {
-            item.quantity = hc;
-            item.planned = Math.round(hc * Number(item.unit_cost));
+        // Si seul l’effectif a été transmis, le budget global suit le même
+        // delta. Si causalité a transmis les deux, sa valeur est prioritaire.
+        if (hc !== previousHeadcount && body.budget_total === undefined) {
+          const nextBudget = Math.max(0, Math.round(previousBudgetTotal + impact.delta));
+          if (nextBudget !== previousBudgetTotal) {
+            ws.budget_total = nextBudget;
+            for (const d of FIELD_DESTINATIONS.budget_total) destinationsSet.add(d);
+            recordEvent(slug, sourceApp, 'budget_total', String(previousBudgetTotal), String(nextBudget), FIELD_DESTINATIONS.budget_total);
+            summaries.push(`Budget global recalculé : ${previousBudgetTotal} → ${nextBudget}`);
           }
         }
-        summaries.push('Budget lié à l’effectif recalculé localement');
+        for (const row of impact.rows) {
+          const item = workspaceItems.find((candidate) => candidate.id === row.id);
+          if (item) {
+            item.quantity = hc;
+            item.planned = row.after;
+          }
+        }
+        summaries.push('Budget lié à l’effectif recalculé localement avec le moteur partagé');
       }
       const destinations = Array.from(destinationsSet);
       return respond({

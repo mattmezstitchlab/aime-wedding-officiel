@@ -48,8 +48,8 @@ export const FIELD_DESTINATIONS = {
   name: ['Site public', 'Invitations', 'Briefs prestataires', 'Contrats', 'AIME'],
   event_date: ['Rétroplanning', 'Calendrier .ics', 'Briefs prestataires', 'Site public', 'Invitations', 'Budget traiteur', 'AIME'],
   location: ['Site public', 'Invitations', 'Briefs prestataires', 'Logistique', 'Plan d’accès invités', 'AIME'],
-  headcount: ['Budget traiteur', 'Plan de table', 'Site public', 'Briefs prestataires', 'Check-list matériel', 'AIME'],
-  budget_total: ['Budget & enveloppes', 'Simulateur de crédit', 'Alertes dépassement', 'Tableau de bord', 'AIME'],
+  headcount: ['Budget traiteur', 'Plan de table', 'Site public', 'Briefs prestataires', 'Check-list matériel', 'Simulateur financier', 'Mensualités', 'AIME'],
+  budget_total: ['Budget & enveloppes', 'Dépenses prévisionnelles', 'Réserve pour imprévus', 'Montant restant à financer', 'Fonds disponibles', 'Simulateur financier', 'Mensualités', 'Coût total du financement', 'Alertes dépassement', 'Tableau de bord', 'AIME'],
   subtitle: ['Site public', 'Invitations', 'En-tête du bureau', 'AIME'],
 };
 

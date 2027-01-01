@@ -49,7 +49,7 @@ const TOUR_STEPS: { appId: AppId; title: string; body: string }[] = [
   {
     appId: 'budget',
     title: '2. Les budgets, enfin simples',
-    body: 'Prévu, engagé, réglé : trois mots, zéro confusion. Onglet « Financement & crédit » : simulez une mensualité, un apport ou un différé et comparez vos scénarios.',
+    body: 'Prévu, engagé, réglé : trois mots, zéro confusion. Onglet « Financement simulé » : simulez une mensualité, un apport ou un différé et comparez vos scénarios, sans souscription.',
   },
   {
     appId: 'causality',
