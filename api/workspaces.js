@@ -10,6 +10,7 @@ import {
 } from './_helpers.js';
 import { getServerLaunchState, authorizeWorkspaceAccess, isDemoWorkspaceRow, isDemoSlug } from './_launchServer.js';
 import { getRequestIdentity, verifySupabaseUser, getBearerToken } from './_auth.js';
+import { getVariableBudgetImpact } from '../src/lib/projectFinance.js';
 
 const WEDDING_TEMPLATE = [
   ['Traiteur & boissons', 'Réception & repas du soir', 8200, 7600, 2000, 58],
@@ -187,24 +188,41 @@ export default async function handler(req, res) {
       if (cleanPatch.headcount !== undefined) cleanPatch.headcount = Math.max(1, Math.round(num(cleanPatch.headcount, current.headcount)));
       if (cleanPatch.budget_total !== undefined) cleanPatch.budget_total = Math.max(0, num(cleanPatch.budget_total, current.budget_total));
 
+      // Si un autre instrument ne transmet que l’effectif, le budget global
+      // suit le même delta que les postes variables. Les clients qui envoient
+      // déjà budget_total (causalité) conservent leur valeur explicitement.
+      if (
+        cleanPatch.headcount !== undefined &&
+        Number(cleanPatch.headcount) !== Number(current.headcount) &&
+        cleanPatch.budget_total === undefined
+      ) {
+        const { data: currentBudgetItems, error: budgetReadError } = await supabase
+          .from('budget_items')
+          .select('*')
+          .eq('workspace_slug', slug);
+        if (budgetReadError) throw budgetReadError;
+        const impact = getVariableBudgetImpact(currentBudgetItems || [], current.headcount, cleanPatch.headcount);
+        cleanPatch.budget_total = Math.max(0, Math.round(num(current.budget_total) + impact.delta));
+      }
+
       const { data: updated, error } = await supabase.from('workspaces').update(cleanPatch).eq('slug', slug).select().single();
       if (error) throw error;
 
       const destinationsSet = new Set();
       const summaries = [];
       for (const key of Object.keys(TRACKED_FIELDS)) {
-        if (patch[key] !== undefined && String(patch[key]) !== String(current[key])) {
+        if (cleanPatch[key] !== undefined && String(cleanPatch[key]) !== String(current[key])) {
           (FIELD_DESTINATIONS[key] || []).forEach((d) => destinationsSet.add(d));
-          summaries.push(`${TRACKED_FIELDS[key]} : ${current[key]} → ${patch[key]}`);
+          summaries.push(`${TRACKED_FIELDS[key]} : ${current[key]} → ${cleanPatch[key]}`);
           await recordPropagation(supabase, {
             workspace_slug: slug,
             source_app: source_app || 'Causalité',
             field_key: key,
             field_label: TRACKED_FIELDS[key],
             old_value: current[key],
-            new_value: patch[key],
+            new_value: cleanPatch[key],
             affected_apps: FIELD_DESTINATIONS[key] || [],
-            summary: `${TRACKED_FIELDS[key]} propagé : « ${current[key]} » → « ${patch[key]} ». ${(FIELD_DESTINATIONS[key] || []).length} destinations mises à jour.`,
+            summary: `${TRACKED_FIELDS[key]} propagé : « ${current[key]} » → « ${cleanPatch[key]} ». ${(FIELD_DESTINATIONS[key] || []).length} destinations mises à jour.`,
           });
         }
       }

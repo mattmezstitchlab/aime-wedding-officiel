@@ -21,6 +21,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Tests de sécurité serveur (hors réseau, mock transport)
         run: npm run test:server
+      - name: Tests de propagation financière et d’isolation de la démo
+        run: npm run test:finance
       - name: Build de production + génération de /downloads/aime-launch-export.zip dans dist
         run: npm run build
       - name: Vérification stricte de l’archive complète (3 vidéos incluses)

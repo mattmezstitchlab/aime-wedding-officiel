@@ -35,6 +35,9 @@ const CANONICAL_SLUGS: Record<WorkspaceMode, string> = {
   universal: 'studio-lumiere',
 };
 
+const PUBLIC_EDITORIAL_ROUTES = new Set(['/', '/causalite', '/budget', '/accessibilite', '/participer']);
+export const isPublicEditorialRoute = (pathname: string) => PUBLIC_EDITORIAL_ROUTES.has(pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
+
 const DEFAULT_A11Y: AccessibilitySettings = {
   fontScale: 1,
   highContrast: false,
@@ -265,14 +268,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const initialParams = new URLSearchParams(window.location.search);
   const [dataSource, setDataSource] = useState<'local-demo' | 'personal'>(() =>
-    new URLSearchParams(window.location.search).has('espace') ? 'personal' : 'local-demo'
+    !isPublicEditorialRoute(window.location.pathname) && initialParams.has('espace') ? 'personal' : 'local-demo'
   );
   setLocalDemoMode(dataSource === 'local-demo');
   const [workspaceSlug, setWorkspaceSlug] = useState<string>(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (dataSource === 'local-demo') return LOCAL_DEMO_WEDDING_SLUG;
-    return params.get('espace') || params.get('ws') || localStorage.getItem('un_active_slug') || CANONICAL_SLUGS.wedding;
+    if (isPublicEditorialRoute(window.location.pathname) || dataSource === 'local-demo') return LOCAL_DEMO_WEDDING_SLUG;
+    return initialParams.get('espace') || initialParams.get('ws') || localStorage.getItem('un_active_slug') || CANONICAL_SLUGS.wedding;
   });
   const [mode, setMode] = useState<WorkspaceMode>('wedding');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -315,6 +318,30 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   });
   const [newWorkspaceModalOpen, setNewWorkspaceModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  // Ne jamais laisser les données d’un espace personnel dans le contexte après
+  // un changement de mode : les réponses réseau en cours ne sont pas assez.
+  const clearWorkspaceBundle = useCallback(() => {
+    setWorkspace(null);
+    setWorkspacesList([]);
+    setBudgetItems([]);
+    setContacts([]);
+    setTasks([]);
+    setVendors([]);
+    setLoanScenarios([]);
+    setEvents([]);
+    setMedia([]);
+    setMessages([]);
+    setLoading(true);
+    setRefreshing(false);
+    setError(null);
+    setLastPropagation(null);
+    setAimeOpen(false);
+    setAimeSending(false);
+    setPendingApp(null);
+    setNewWorkspaceModalOpen(false);
+    setToasts([]);
+  }, []);
 
   const a11yRef = useRef(accessibility);
   a11yRef.current = accessibility;
@@ -556,20 +583,28 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const enterLocalDemo = useCallback(() => {
+    const leavingPersonal = dataSource === 'personal' || workspaceSlug !== LOCAL_DEMO_WEDDING_SLUG;
     setLocalDemoMode(true);
+    if (leavingPersonal) {
+      clearWorkspaceBundle();
+      setPublicInviteSlug(null);
+    }
     setDataSource('local-demo');
     slugRef.current = LOCAL_DEMO_WEDDING_SLUG;
     setWorkspaceSlug(LOCAL_DEMO_WEDDING_SLUG);
     setMode('wedding');
     setLastPropagation(null);
-  }, []);
+  }, [clearWorkspaceBundle, dataSource, workspaceSlug]);
 
   const enterPersonalWorkspace = useCallback((slug: string) => {
+    const enteringFromDemo = dataSource === 'local-demo' || workspaceSlug !== slug;
     setLocalDemoMode(false);
+    if (enteringFromDemo) clearWorkspaceBundle();
+    setPublicInviteSlug(null);
     setDataSource('personal');
     slugRef.current = slug;
     setWorkspaceSlug(slug);
-  }, []);
+  }, [clearWorkspaceBundle, dataSource, workspaceSlug]);
 
   const resetLocalDemo = useCallback(() => {
     resetLocalDemoStore();
@@ -647,7 +682,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const updateVendor = useCallback((id: number, patch: Partial<Vendor>) => mutate('/api/vendors', 'PUT', { id, ...patch }) as Promise<void>, [mutate]);
   const deleteVendor = useCallback((id: number) => mutate('/api/vendors', 'DELETE', { id }, 'Prestataire supprimé.') as Promise<void>, [mutate]);
 
-  const saveLoanScenario = useCallback((scenario: Partial<LoanScenario>) => mutate('/api/loan-scenarios', 'POST', { ...scenario, workspace_slug: workspaceSlug }, 'Scénario de financement enregistré.') as Promise<void>, [mutate, workspaceSlug]);
+  const saveLoanScenario = useCallback((scenario: Partial<LoanScenario>) => {
+    const message = dataSource === 'local-demo'
+      ? 'Simulation locale de démonstration conservée en mémoire pour cette session ; aucune écriture dans un projet réel.'
+      : 'Simulation financière enregistrée dans votre espace personnel — aucune souscription à un crédit.';
+    return mutate('/api/loan-scenarios', 'POST', { ...scenario, workspace_slug: workspaceSlug }, message) as Promise<void>;
+  }, [dataSource, mutate, workspaceSlug]);
   const deleteLoanScenario = useCallback((id: number) => mutate('/api/loan-scenarios', 'DELETE', { id }, 'Scénario supprimé.') as Promise<void>, [mutate]);
 
   const addMedia = useCallback((item: Partial<MediaItem>) => mutate('/api/media', 'POST', { ...item, workspace_slug: workspaceSlug }) as Promise<void>, [mutate, workspaceSlug]);

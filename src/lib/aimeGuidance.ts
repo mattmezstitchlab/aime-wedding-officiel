@@ -37,7 +37,7 @@ export function getContextualGuidance(input: GuidanceInput): string {
   }
   if (appId === 'budget' || /budget|crédit|simulation|mensualité|poste|dépense/.test(lower)) {
     const over = budgetItems.filter((b) => Number(b.committed) > Number(b.planned));
-    return `Vous êtes sur « ${label} ». ${eur(committed)} engagés et ${eur(paid)} réglés sur une enveloppe de ${eur(total)}. ${over.length ? `${over.length} poste(s) dépassent leur enveloppe : commençons par « ${over[0].label} ».` : `Il reste ${eur(margin)} non engagés.`} Touchez un montant pour l’ajuster : la simulation de crédit suit.`;
+    return `Vous êtes sur « ${label} ». ${eur(committed)} engagés et ${eur(paid)} réglés sur une enveloppe de ${eur(total)}. ${over.length ? `${over.length} poste(s) dépassent leur enveloppe : commençons par « ${over[0].label} ».` : `Il reste ${eur(margin)} non engagés.`} Touchez un montant pour l’ajuster : la simulation financière indicative suit, sans souscription.`;
   }
   if (appId === 'contacts' || /rsvp|invitation|réponse/.test(lower)) {
     return `Vous regardez « ${label} ». ${confirmed.length} confirmations sur ${contacts.length} contacts, ${pending.length} réponses en attente. Partagez le lien « Vue invité » : vos proches répondent sans compte, et tout se propage ici.`;
@@ -69,7 +69,7 @@ export function getContextualGuidance(input: GuidanceInput): string {
 
 export function getSuggestedPrompts(label: string, appId?: string): string[] {
   if (appId === 'budget' || /budget|crédit|mensualité/i.test(label)) {
-    return ['Où en est le budget ?', 'Simuler un crédit de 8000 € sur 24 mois à 5,4 %', 'Quels postes dépassent ?'];
+    return ['Où en est le budget ?', 'Simuler un financement indicatif sur la base du projet', 'Quels postes dépassent ?'];
   }
   if (appId === 'contacts' || /invit|rsvp/i.test(label)) {
     return ['Qui n’a pas répondu ?', 'Comment partager sans compte ?', 'Combien de personnes confirmées ?'];

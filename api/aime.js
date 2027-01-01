@@ -1,6 +1,7 @@
 import supabase from './db-client.js';
 import { guardAppDataRequest } from './_launchServer.js';
 import { setCors, handleOptions, num, computeLoan } from './_helpers.js';
+import { calculateProjectFunding } from '../src/lib/projectFinance.js';
 
 const eur = (n) => `${Math.round(num(n)).toLocaleString('fr-FR')} €`;
 const frDate = (d) => {
@@ -53,10 +54,19 @@ function buildReply(message, context, data, options = {}) {
     };
   }
 
-  // Credit simulation
+  // Simulation financière : le capital par défaut vient du même moteur que le budget.
   if (/crédit|credit|mensualit|emprunt|financer|financement|taeg|prêt|pret/.test(text)) {
     const nums = parseNumbers(message);
-    let principal = Math.max(0, remainingBudget);
+    const funding = calculateProjectFunding({
+      budgetTotal,
+      headcount: workspace?.headcount || 1,
+      targetHeadcount: workspace?.headcount || 1,
+      budgetItems,
+      paid,
+      funds: 0,
+      reserveRate: 0,
+    });
+    let principal = funding.loan;
     let duration = 24;
     let rate = 5.4;
     if (nums.length >= 1 && nums[0] >= 500) principal = nums[0];
@@ -66,11 +76,13 @@ function buildReply(message, context, data, options = {}) {
     }
     if (nums[1] && nums[1] <= 120 && nums[1] >= 3 && Number.isInteger(nums[1])) duration = nums[1];
     if (nums[2] && nums[2] > 0 && nums[2] <= 20) rate = nums[2];
-    const income = workspace?.mode === 'wedding' ? 4200 : 8500;
+    // Aucun revenu réel n’est inventé : l’effort mensuel reste une hypothèse
+    // à renseigner dans le simulateur personnel.
+    const income = Number(context?.monthly_income || 0);
     const calc = computeLoan({ principal, annualRate: rate, durationMonths: duration, insuranceMonthly: 18 });
-    const ratio = income ? (calc.monthlyPayment / income) * 100 : 0;
+    const ratio = income > 0 ? (calc.monthlyPayment / income) * 100 : null;
     return {
-      content: `Pour financer ${eur(principal)} sur ${duration} mois à ${rate.toLocaleString('fr-FR')} % de TAEG indicatif (assurance 18 €/mois) : votre mensualité estimée est de ${eur(calc.monthlyPayment)}. Coût total des intérêts et assurance : ${eur(calc.totalCost)}. Avec un revenu mensuel de référence de ${eur(income)}, cela représente ${ratio.toFixed(1).replace('.', ',')} % d’effort mensuel. Ouvrez la simulation complète pour comparer durées, apports et différés.`,
+      content: `Simulation financière indicative, sans souscription : pour financer ${eur(principal)} sur ${duration} mois à ${rate.toLocaleString('fr-FR')} % de taux nominal (assurance hypothétique de 18 €/mois), votre mensualité estimée est de ${eur(calc.monthlyPayment)}. Coût total des intérêts et assurance : ${eur(calc.totalCost)}. ${ratio === null ? 'Aucun revenu réel n’est supposé ; renseignez-le dans le simulateur pour estimer votre effort mensuel.' : `Avec un revenu mensuel de ${eur(income)}, cela représente ${ratio.toFixed(1).replace('.', ',')} % d’effort mensuel.`} Ouvrez la simulation complète pour comparer durées, apports et différés.`,
       actions: [
         { label: 'Ouvrir la simulation complète', kind: 'open_credit', target: 'budget' },
         { label: 'Voir les postes du budget', kind: 'open_app', target: 'budget' },

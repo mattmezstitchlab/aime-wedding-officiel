@@ -3,6 +3,7 @@
 // Les données privées restent exclusivement derrière les API Bearer vérifiées.
 const appRoutes = new Set([
   '/bureau', '/admin', '/connexion', '/espace-personnel', '/cadran',
+  '/causalite', '/budget', '/accessibilite', '/participer',
   '/confidentialite', '/conditions', '/disponibilites',
 ]);
 const privateRoutes = new Set(['/admin', '/connexion', '/espace-personnel', '/cadran']);

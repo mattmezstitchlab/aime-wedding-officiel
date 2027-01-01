@@ -23,7 +23,7 @@ export const APP_META: Record<AppId, AppMeta> = {
     id: 'budget',
     label: 'Budget & financement',
     shortLabel: 'Budget',
-    description: 'Enveloppes, dépenses et simulation de crédit.',
+    description: 'Enveloppes, dépenses et simulation financière indicative.',
     gradient: '#10b981',
     icon: 'Wallet',
   },

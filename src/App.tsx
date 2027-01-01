@@ -8,6 +8,10 @@ import { AuthProvider } from './contexts/AuthContext';
 import { LegalPage } from './pages/LegalPage';
 import { TermsPage } from './pages/TermsPage';
 import { DisponibilitesPage } from './pages/DisponibilitesPage';
+import { CausalityPage } from './pages/CausalityPage';
+import { BudgetPage } from './pages/BudgetPage';
+import { AccessibilityPage } from './pages/AccessibilityPage';
+import { ParticipationPage } from './pages/ParticipationPage';
 
 const CadranPageLazy = React.lazy(() => import('./pages/CadranPage').then((m) => ({ default: m.CadranPage })));
 import { HomePage } from './pages/HomePage';
@@ -16,6 +20,7 @@ import { AimeAssistant } from './components/AimeAssistant';
 import { NewWorkspaceModal } from './components/NewWorkspaceModal';
 import { Toasts } from './components/Toasts';
 import { PublicInviteView } from './components/PublicInviteView';
+import { PublicDemoGuard } from './components/PublicDemoGuard';
 
 class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; message: string }> {
   constructor(props: { children: React.ReactNode }) {
@@ -71,13 +76,25 @@ function AppShell() {
       ? 'AIME® — Conditions d’utilisation'
       : location.pathname === '/disponibilites'
       ? 'AIME® Wedding — Disponibilités des fonctions'
+      : location.pathname === '/causalite'
+      ? 'AIME® — Causalité'
+      : location.pathname === '/budget'
+      ? 'AIME® — Budget et financement'
+      : location.pathname === '/accessibilite'
+      ? 'AIME® — Accessibilité'
+      : location.pathname === '/participer'
+      ? 'AIME® — Participer à l’expérimentation'
       : 'AIME® — Expérimentation publique · Et si aimer commençait par comprendre ?';
   }, [location.pathname]);
 
-  return (
+  const content = (
     <>
       <Routes>
-        <Route path="/" element={window.location.hostname === 'cadran.lemondeaime.com' && !location.search.includes('invite=') ? <Navigate to="/cadran" replace /> : <HomePage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/causalite" element={<CausalityPage />} />
+        <Route path="/budget" element={<BudgetPage />} />
+        <Route path="/accessibilite" element={<AccessibilityPage />} />
+        <Route path="/participer" element={<ParticipationPage />} />
         <Route path="/bureau" element={<DesktopPage />} />
         <Route
           path="/cadran"
@@ -105,6 +122,14 @@ function AppShell() {
       )}
     </>
   );
+
+  // Le cadran subdomain redirect reste hors du garde-fou public.
+  if (location.pathname === '/' && window.location.hostname === 'cadran.lemondeaime.com' && !location.search.includes('invite=')) {
+    return <Navigate to="/cadran" replace />;
+  }
+  const publicPath = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, '') : location.pathname;
+  const isPublicEditorial = ['/', '/causalite', '/budget', '/accessibilite', '/participer'].includes(publicPath);
+  return isPublicEditorial ? <PublicDemoGuard>{content}</PublicDemoGuard> : content;
 }
 
 export default function App() {

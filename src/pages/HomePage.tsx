@@ -5,7 +5,7 @@ import { useLaunch } from '../contexts/LaunchContext';
 import { CausalitySection } from '../components/landing/CausalitySection';
 import { BudgetSection } from '../components/landing/BudgetSection';
 import { InclusionSection } from '../components/landing/InclusionSection';
-import { PublicParticipationSection } from '../components/landing/PublicParticipationSection';
+import { ParticipationEditorialSection } from '../components/landing/ParticipationEditorialSection';
 import { Footer } from '../components/landing/Footer';
 
 export function HomePage() {
@@ -24,7 +24,7 @@ export function HomePage() {
         {cockpit.sections.causality && <CausalitySection />}
         {cockpit.sections.budget && <BudgetSection />}
         {cockpit.sections.inclusion && <InclusionSection />}
-        {cockpit.sections.participation && <PublicParticipationSection />}
+        {cockpit.sections.participation && <ParticipationEditorialSection />}
       </main>
       <Footer />
     </div>

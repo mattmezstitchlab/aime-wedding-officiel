@@ -6,12 +6,12 @@ import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { AppId } from '../../types';
 
 const NAV_LINKS = [
-  { label: 'Vue d’ensemble', href: '#top' },
-  { label: 'Causalité', href: '#causalite' },
-  { label: 'Budget', href: '#budget' },
-  { label: 'Accessibilité', href: '#accessibilite' },
-  { label: 'Participer', href: '#participer' },
-];
+  { label: 'Vue d’ensemble', href: '/' },
+  { label: 'Causalité', href: '/causalite', section: 'causality' },
+  { label: 'Budget', href: '/budget', section: 'budget' },
+  { label: 'Accessibilité', href: '/accessibilite', section: 'inclusion' },
+  { label: 'Participer', href: '/participer', section: 'participation' },
+] as const;
 
 export function UnMark({ size = 22, className = '' }: { size?: number; className?: string }) {
   return (
@@ -25,7 +25,10 @@ export function UnMark({ size = 22, className = '' }: { size?: number; className
 export function Navbar() {
   const navigate = useNavigate();
   const { cockpit } = useLaunch();
-  const links = useMemo(() => NAV_LINKS.filter(l => ({'#causalite':cockpit.sections.causality,'#budget':cockpit.sections.budget,'#accessibilite':cockpit.sections.inclusion,'#participer':cockpit.sections.participation} as Record<string,boolean>)[l.href] !== false), [cockpit.sections]);
+  const links = useMemo(
+    () => NAV_LINKS.filter((link) => ('section' in link ? cockpit.sections[link.section] : true)),
+    [cockpit.sections]
+  );
   const { requestOpenApp, setNewWorkspaceModalOpen } = useWorkspace();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -48,9 +51,9 @@ export function Navbar() {
 
   const searchItems = useMemo(() => {
     const base = [
-      ...links.map((l) => ({ label: l.label, desc: `Aller à la section ${l.label}`, run: () => { document.querySelector(l.href)?.scrollIntoView({ behavior: 'smooth' }); } })),
+      ...links.map((l) => ({ label: l.label, desc: l.href === '/' ? 'Revenir à l’accueil' : `Ouvrir ${l.label}`, run: () => { navigate(l.href); } })),
       { label: 'Ouvrir mon cadran', desc: 'Bureau radial AIME®', run: () => { window.location.href = 'https://cadran.lemondeaime.com/cadran'; } },
-      { label: 'Simuler un crédit', desc: 'Mensualité, taux nominal, durée et amortissement', run: () => { document.querySelector('#budget')?.scrollIntoView({ behavior: 'smooth' }); } },
+      { label: 'Simuler un financement', desc: 'Mensualité, taux nominal, durée et amortissement', run: () => { navigate('/budget'); } },
       { label: 'Créer mon espace', desc: 'Espace personnel (ouverture progressive)', run: () => setNewWorkspaceModalOpen(true) },
       { label: 'Disponibilités des fonctions', desc: 'Voir ce qui est ouvert aujourd’hui', run: () => { window.location.href = '/disponibilites'; } },
     ];
@@ -69,9 +72,9 @@ export function Navbar() {
   return (
     <>
       {/* Global Apple-like nav */}
-      <header className="glass-bar fixed top-0 right-0 left-0 z-[70] h-11 border-b border-black/[0.06] no-print">
+      <header className="fixed top-0 right-0 left-0 z-[70] h-11 border-b border-black/[0.06] bg-white no-print" style={{ backgroundColor: '#FFFFFF', backdropFilter: 'none', WebkitBackdropFilter: 'none' }} data-testid="site-header">
         <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-4 sm:px-6">
-          <a href="#top" className="flex items-center gap-2 text-[#1d1d1f]" aria-label="LE MONDE AIME — Retour en haut">
+          <a href="/" className="flex items-center gap-2 text-[#1d1d1f]" aria-label="LE MONDE AIME — Retour à l’accueil">
             <UnMark size={21} />
             <span className="text-[16px] font-semibold tracking-tight">LE MONDE AIME</span>
           </a>
@@ -113,7 +116,7 @@ export function Navbar() {
         </div>
 
         {mobileOpen && (
-          <div className="absolute top-11 right-0 left-0 border-b border-black/10 bg-white/95 px-6 py-5 shadow-xl backdrop-blur-2xl lg:hidden">
+          <div className="absolute top-11 right-0 left-0 border-b border-black/10 bg-white px-6 py-5 shadow-xl lg:hidden" style={{ backgroundColor: '#FFFFFF', backdropFilter: 'none', WebkitBackdropFilter: 'none' }}>
             <nav className="flex flex-col gap-1" aria-label="Navigation mobile">
               {links.map((l) => (
                 <a

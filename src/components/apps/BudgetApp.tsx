@@ -7,11 +7,11 @@ import { Modal, FieldError, fieldClass, labelClass } from '../ui/Modal';
 import { usePanelSurface } from '../ui/PanelSurface';
 import { LoanSimulator } from '../LoanSimulator';
 
-export function BudgetApp({ focusCreditNonce = 0, focusId }: { focusCreditNonce?: number; focusId?: number }) {
+export function BudgetApp({ focusCreditNonce = 0, focusId, showWorkflow = false, initialTab = 'overview' }: { focusCreditNonce?: number; focusId?: number; showWorkflow?: boolean; initialTab?: 'overview' | 'items' | 'credit' | 'tools' }) {
   const { workspace, budgetItems, addBudgetItem, updateBudgetItem, deleteBudgetItem, creditFocusNonce } = useWorkspace();
   const panel = usePanelSurface();
   const [focusedId, setFocusedId] = useState(focusId);
-  const [tab, setTab] = useState<'overview' | 'items' | 'credit' | 'tools'>(() => focusId !== undefined ? 'items' : 'overview');
+  const [tab, setTab] = useState<'overview' | 'items' | 'credit' | 'tools'>(() => focusId !== undefined ? 'items' : initialTab);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BudgetItem | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
@@ -138,7 +138,7 @@ export function BudgetApp({ focusCreditNonce = 0, focusId }: { focusCreditNonce?
           {([
             ['overview', 'Vue d’ensemble'],
             ['items', `Postes (${budgetItems.length})`],
-            ['credit', 'Financement & crédit'],
+            ['credit', 'Financement simulé'],
             ['tools', 'Outils simples'],
           ] as const).map(([id, label]) => (
             <button
@@ -315,7 +315,7 @@ export function BudgetApp({ focusCreditNonce = 0, focusId }: { focusCreditNonce?
         </>
       )}
 
-      {tab === 'credit' && <LoanSimulator compact />}
+      {tab === 'credit' && <LoanSimulator compact showWorkflow={showWorkflow} />}
 
       {tab === 'tools' && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -369,10 +369,10 @@ export function BudgetApp({ focusCreditNonce = 0, focusId }: { focusCreditNonce?
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="flex items-center gap-2 text-[14px] font-semibold"><Calculator size={18} /> Et si le budget dépasse l’épargne ?</p>
-                <p className="mt-1 max-w-xl text-[13px] text-white/85">Simulez le financement complémentaire à crédit, comparez les durées et gardez la maîtrise de vos mensualités.</p>
+                <p className="mt-1 max-w-xl text-[13px] text-white/85">Simulez le financement complémentaire sans souscription, comparez les durées et gardez la maîtrise de vos mensualités.</p>
               </div>
               <button type="button" onClick={() => setTab('credit')} className="rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0071e3] hover:bg-white/90">
-                Ouvrir la simulation de crédit
+                Ouvrir la simulation de financement
               </button>
             </div>
           </div>
