@@ -33,6 +33,7 @@ import {
   type DialFieldSpec,
   type DialMode,
 } from '../../lib/dialModel';
+import { RadialActions, type ActionScope } from './RadialActions';
 import './universal-dial.css';
 
 function DialIcon({ name, size = 18, strokeWidth = 1.65, className = '' }: { name: string; size?: number; strokeWidth?: number; className?: string }) {
@@ -101,9 +102,10 @@ interface UniversalDialProps {
   openApp: (appId: AppId, customContext?: string) => void;
   onDraftChange?: (dirty: boolean) => void;
   initialTool?: number;
+  actionScope?: ActionScope;
 }
 
-export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initialTool = -1 }: UniversalDialProps) {
+export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initialTool = -1, actionScope }: UniversalDialProps) {
   const heritage = theme === 'heritage';
   const {
     workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios,
@@ -151,6 +153,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   }));
   const { draft, baseline, dialMode, selectedTool, simField, stepIndex, dayTime } = session.mem;
   const [hoverTool, setHoverTool] = useState<number>(-1);
+  const [workActive, setWorkActive] = useState(false);
 
   const patchMem = (fn: (mem: ProjectMemory) => ProjectMemory) => setSession((s) => ({ ...s, mem: fn(s.mem) }));
   const setDraft = (a: React.SetStateAction<DialDraft>) => patchMem((mem) => ({ ...mem, draft: typeof a === 'function' ? (a as (x: DialDraft) => DialDraft)(mem.draft) : a }));
@@ -419,6 +422,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
 
   // Ouverture d’un instrument depuis un clic / Entrée sur un pictogramme
   const openSimTool = (index: number, explicitField?: string) => {
+    setWorkActive(false);
     setPlaying(false);
     setDialMode('simuler');
     setSelectedTool(index);
@@ -686,11 +690,18 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   };
 
   const enterBureau = () => {
+    setWorkActive(false);
     setPlaying(false);
     setDialMode('bureau');
     setHoverTool(-1);
     setValueInputOpen(false);
     setListOpen(false);
+  };
+
+  const enterWork = () => {
+    enterBureau();
+    setWorkActive(true);
+    if (selectedTool < 0) setSelectedTool(1);
   };
 
   const enterSim = () => {
@@ -699,6 +710,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   };
 
   const enterDayJ = () => {
+    setWorkActive(false);
     setListOpen(false);
     setHoverTool(-1);
     setPlaying(false);
@@ -753,6 +765,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
 
   // Résumé de couronne (bandeau #hint de la référence)
   const hintText = useMemo(() => {
+    if (heritage && dialMode === 'bureau' && workActive) return 'Choisissez un instrument. Invités, Tables et Budget disposent des premières actions intégrées.';
     if (heritage && dialMode === 'bureau') return 'Choisissez un pictogramme pour consulter ses informations. Ouvrir l’outil permet d’accéder au bureau.';
     if (dialMode === 'bureau') return selectedTool < 0 ? 'Tournez la couronne ou choisissez un pictogramme · Clic ou Entrée ouvre l’outil' : 'Cliquer ou Entrée ouvre l’outil sélectionné dans la fenêtre du bureau';
     if (dialMode === 'jour') return `24 heures · 10 minutes par pas · ${draft.simulatedProgramme ? 'programme de simulation' : 'programme du projet'}`;
@@ -777,7 +790,7 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
       case 'share': return 'Tournez pour parcourir les moments · cochez dans le panneau pour autoriser';
       default: return 'Simulation locale réversible';
     }
-  }, [dialMode, selectedTool, draft, fieldSpec, readyWorkspace, projBudgetItems, proj, mode, contactsConfirmed, agendaNow.clashes.length, heritage]);
+  }, [dialMode, selectedTool, draft, fieldSpec, readyWorkspace, projBudgetItems, proj, mode, contactsConfirmed, agendaNow.clashes.length, heritage, workActive]);
 
   // Application réelle UNIQUEMENT de l’effectif, après confirmation, avec relecture du projet.
   const applyHeadcount = async () => {
@@ -918,6 +931,9 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
   );
   const renderCore = () => {
     if (dialMode === 'bureau') {
+      if (heritage && workActive && actionScope && selectedTool >= 1 && selectedTool <= 3) return (
+        <RadialActions key={workspaceSlug + ':' + selectedTool} scope={actionScope} tool={selectedTool} blocked={isDirty} onSimulate={enterSim} onOpenTool={() => openSelectedTool(selectedTool)} />
+      );
       const idx = hoverTool >= 0 ? hoverTool : selectedTool;
       if (idx >= 0) {
         const m = previewMetric(idx);
@@ -928,8 +944,11 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
             <DialIcon name={DIAL_TOOLS[idx].iconKey} size={22} strokeWidth={1.4} className="ud-top-icon" />
             <div className="ud-key" data-testid="dial-core-key">{toolLabel(idx, mode)}</div>
             <div className={`ud-big ${sizeCls}`} data-testid="dial-core-big">{m.big}</div>
-            <div className="ud-unit">{hoverTool >= 0 ? m.unit : m.unit}</div>
-            {hoverTool >= 0 && !heritage ? (
+            <div className="ud-unit">{m.unit}</div>
+            {heritage && workActive && <span className="ud-local-label">Consultation</span>}
+            {heritage && actionScope && !workActive && idx >= 1 && idx <= 3 ? (
+              <button type="button" className="ud-pill ud-dark ud-mini" onClick={enterWork}>Agir ici <DialIcon name="arrow-right" size={12} /></button>
+            ) : hoverTool >= 0 && !heritage ? (
               <div className="ud-unit" style={{ fontSize: 'clamp(9px, 2.1cqw, 12px)', marginTop: '0.8cqw' }}>{DIAL_TOOLS[idx].appId ? 'Aperçu · clic pour ouvrir' : 'Aperçu · clic pour simuler ici'}</div>
             ) : (
               <button type="button" className="ud-pill ud-dark ud-mini" onClick={() => heritage ? openSelectedTool(idx) : activateTool(idx)}>
@@ -1652,7 +1671,8 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
         } else if (dialMode !== 'bureau' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) {
           e.stopPropagation();
           enterBureau();
-        } else if (heritage && dialMode === 'bureau' && selectedTool >= 0) {
+        } else if (heritage && dialMode === 'bureau' && selectedTool >= 0 && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) {
+          setWorkActive(false);
           setSelectedTool(-1);
         }
       }
@@ -1660,9 +1680,12 @@ export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initi
       {/* Sélecteur compact Bureau / Simuler / Jour J lié au cadran */}
       <div className="un-dial-topbar">
         <div className="un-dial-modes" role="group" aria-label="Mode du cadran AIME®">
-          <button type="button" className={dialMode === 'bureau' ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau'} onClick={() => { if (heritage) setSelectedTool(-1); enterBureau(); }}>
+          <button type="button" className={dialMode === 'bureau' && !workActive ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau' && !workActive} onClick={() => { if (heritage) setSelectedTool(-1); enterBureau(); }}>
             <DialIcon name="layout-grid" size={14} /> {heritage ? 'Consulter' : 'Bureau'}
           </button>
+          {heritage && actionScope && <button type="button" className={dialMode === 'bureau' && workActive ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau' && workActive} onClick={enterWork}>
+            <DialIcon name="check" size={14} /> Agir
+          </button>}
           <button type="button" className={dialMode === 'simuler' ? 'ud-on' : ''} aria-pressed={dialMode === 'simuler'} onClick={enterSim}>
             <DialIcon name="sliders-horizontal" size={14} /> Simuler
           </button>
