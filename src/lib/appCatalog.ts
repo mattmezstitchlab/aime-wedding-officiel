@@ -1,4 +1,5 @@
 import type { AppId, WorkspaceMode } from '../types';
+import { activeAppLabel, activeFolders } from './universes';
 
 export interface AppMeta {
   id: AppId;
@@ -133,7 +134,8 @@ export interface FolderDef {
 }
 
 export const getFolders = (mode: WorkspaceMode): FolderDef[] =>
-  mode === 'wedding'
+  activeFolders() ??
+  (mode === 'wedding'
     ? [
         {
           id: 'couple',
@@ -173,7 +175,7 @@ export const getFolders = (mode: WorkspaceMode): FolderDef[] =>
           color: '#af52de',
           apps: ['contacts', 'website', 'album', 'accessibility'],
         },
-      ];
+      ]);
 
 export const DESKTOP_TOP_APPS: AppId[] = ['overview', 'budget', 'causality'];
 
@@ -182,6 +184,8 @@ export const DOCK_APPS: AppId[] = ['overview', 'budget', 'contacts', 'vendors', 
 export const ALL_APP_IDS = Object.keys(APP_META) as AppId[];
 
 export function getAppLabel(appId: AppId, mode: WorkspaceMode) {
+  const named = activeAppLabel(appId);
+  if (named) return named;
   if (mode === 'universal') {
     if (appId === 'seating') return 'Plan d’accueil & places';
     if (appId === 'vendors') return 'Carnet partenaires';

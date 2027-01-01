@@ -5,11 +5,18 @@ import { CollectiveCockpit } from '../components/landing/CollectiveCockpit';
 import { CollectiveProposal } from '../components/landing/CollectiveProposal';
 import { EditorialPageShell } from '../components/landing/EditorialPageShell';
 import type { Universe } from '../lib/collective';
+import { UNIVERS } from '../lib/universes';
 
 export function EnsemblePage() {
   const [universe, setUniverse] = useState<Universe>('association');
   return (
     <EditorialPageShell section="ensemble">
+      <nav aria-label="Quatre univers" className="mx-auto flex max-w-6xl flex-wrap gap-2 px-5 pt-8 sm:px-8">
+        {UNIVERS.map((item) => (
+          <a key={item.id} href={item.href} className="rounded-full bg-[#f5f5f7] px-4 py-2 text-[13px] font-semibold uppercase tracking-[.12em]">{item.label}</a>
+        ))}
+      </nav>
+      <p className="mx-auto max-w-6xl px-5 pt-6 text-[15px] leading-relaxed text-[#515159] sm:px-8">Ensemble est le récit commun. Les portes d’entrée sont les quatre univers, pas cette page.</p>
       <CollectiveCockpit universe={universe} onChange={setUniverse} />
       <section className="bg-[#f5f5f7]">
         <div className="mx-auto grid max-w-6xl gap-8 px-6 py-16 sm:px-8 md:grid-cols-2 md:gap-16 md:py-24">

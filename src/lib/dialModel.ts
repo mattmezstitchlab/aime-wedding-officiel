@@ -1,5 +1,6 @@
 import type { AppId, BudgetItem, Vendor, Workspace, WorkspaceMode } from '../types';
 import { computeLoan } from './format';
+import { activeInstrumentLabel } from './universes';
 
 export type DialMode = 'bureau' | 'simuler' | 'jour';
 
@@ -29,7 +30,7 @@ export const DIAL_TOOLS: DialToolDef[] = [
 ];
 
 export const toolLabel = (index: number, mode: WorkspaceMode) =>
-  mode === 'wedding' ? DIAL_TOOLS[index]?.labelWedding ?? '' : DIAL_TOOLS[index]?.labelUniversal ?? '';
+  activeInstrumentLabel(index) || (mode === 'wedding' ? DIAL_TOOLS[index]?.labelWedding ?? '' : DIAL_TOOLS[index]?.labelUniversal ?? '');
 
 export const clamp = (x: number, l: number, h: number) => Math.max(l, Math.min(h, x));
 export const mod = (x: number, n: number) => ((x % n) + n) % n;

@@ -4,16 +4,18 @@ import { examples, euros, projectImpact, type Universe } from '../../lib/collect
 
 const icons = { wedding: Heart, family: House, association: Users, business: BriefcaseBusiness };
 
-export function CollectiveCockpit({ universe, onChange }: { universe: Universe; onChange: (value: Universe) => void }) {
+export function CollectiveCockpit({ universe, onChange, locked = false }: { universe: Universe; onChange: (value: Universe) => void; locked?: boolean }) {
+  const current = examples[universe];
   return (
     <section aria-labelledby="cockpit-title" className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="apple-link mb-3 text-sm font-semibold">Démonstration · Données fictives</p>
-          <h2 id="cockpit-title" className="sf-headline text-[clamp(2rem,4vw,3.5rem)]">Le cockpit collectif</h2>
+          <h2 id="cockpit-title" className="sf-headline text-[clamp(2rem,4vw,3.5rem)]">{locked ? current.title : 'Le cockpit collectif'}</h2>
         </div>
-        <p className="max-w-sm text-pretty leading-relaxed text-[#515159]">Choisissez un projet, changez l’effectif, puis passez d’un rôle à l’autre. Vos essais restent sur cette page.</p>
+        <p className="max-w-sm text-pretty leading-relaxed text-[#515159]">{locked ? 'Changez l’effectif, puis passez d’un rôle à l’autre. Vos essais restent sur cette page.' : 'Choisissez un projet, changez l’effectif, puis passez d’un rôle à l’autre. Vos essais restent sur cette page.'}</p>
       </div>
+      {!locked && (
       <div role="group" aria-label="Choisir un collectif" className="mt-9 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {(Object.keys(examples) as Universe[]).map(key => {
           const Icon = icons[key];
@@ -27,6 +29,7 @@ export function CollectiveCockpit({ universe, onChange }: { universe: Universe; 
           );
         })}
       </div>
+      )}
       <Scenario key={universe} universe={universe} />
     </section>
   );

@@ -1,4 +1,5 @@
 import { editorials } from '../lib/editorials';
+import { PUBLIC_UNIVERSE_ROUTES, isUniverseId, setActiveUniverse, type UniverseId } from '../lib/universes';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type {
@@ -36,7 +37,7 @@ const CANONICAL_SLUGS: Record<WorkspaceMode, string> = {
   universal: 'studio-lumiere',
 };
 
-const PUBLIC_EDITORIAL_ROUTES = new Set(['/', ...editorials.map(page => page.href)]);
+const PUBLIC_EDITORIAL_ROUTES = new Set(['/', ...editorials.map(page => page.href), ...PUBLIC_UNIVERSE_ROUTES]);
 export const isPublicEditorialRoute = (pathname: string) => PUBLIC_EDITORIAL_ROUTES.has(pathname.toLowerCase().replace(/\/+$/, '') || '/');
 
 const DEFAULT_A11Y: AccessibilitySettings = {
@@ -183,6 +184,8 @@ interface CreateWorkspaceInput {
   headcount?: number;
   budget_total?: number;
   owner_name?: string;
+  universe?: UniverseId;
+  preferred_role?: string;
 }
 
 interface WorkspaceContextValue {
@@ -258,6 +261,8 @@ interface WorkspaceContextValue {
 
   newWorkspaceModalOpen: boolean;
   setNewWorkspaceModalOpen: (open: boolean) => void;
+  creatorUniverse: UniverseId | null;
+  openWorkspaceCreator: (universe?: UniverseId | null) => void;
 
   toasts: ToastItem[];
   notify: (message: string, type?: ToastItem['type']) => void;
@@ -317,7 +322,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [publicInviteSlug, setPublicInviteSlug] = useState<string | null>(() => {
     return new URLSearchParams(window.location.search).get('invite');
   });
-  const [newWorkspaceModalOpen, setNewWorkspaceModalOpen] = useState(false);
+  const [newWorkspaceModalOpen, setNewWorkspaceModalOpenState] = useState(false);
+  const [creatorUniverse, setCreatorUniverse] = useState<UniverseId | null>(null);
+  const setNewWorkspaceModalOpen = useCallback((open: boolean) => {
+    if (!open) setCreatorUniverse(null);
+    setNewWorkspaceModalOpenState(open);
+  }, []);
+  const openWorkspaceCreator = useCallback((universe?: UniverseId | null) => {
+    setCreatorUniverse(universe && isUniverseId(universe) ? universe : null);
+    setNewWorkspaceModalOpenState(true);
+  }, []);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   // Ne jamais laisser les données d’un espace personnel dans le contexte après
@@ -623,7 +637,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const createWorkspace = useCallback(
     async (input: CreateWorkspaceInput) => {
-      if (isLocalDemoMode()) throw new Error('La création d’un espace persistant appartient au mode Espace personnel (authentifié). La démonstration reste locale sur le mariage fictif Camille & Gabriel.');
+      if (isLocalDemoMode()) {
+        if (!getPersonalToken()) {
+          throw new Error('Créez d’abord votre profil. La démonstration publique ne crée pas d’espace réel et n’écrit rien.');
+        }
+        setLocalDemoMode(false);
+        setDataSource('personal');
+      }
       const created = (await apiFetch('/api/workspaces', {
         method: 'POST',
         body: JSON.stringify(input),
@@ -631,7 +651,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       await fetchWorkspacesList();
       setMode(created.mode);
       setWorkspaceSlug(created.slug);
-      notify(`Espace « ${created.name} » créé et prêt à l’emploi.`, 'success');
+      if (isUniverseId(created.profile?.universe)) setActiveUniverse(created.profile.universe);
+      notify(`Espace « ${created.name} » créé. Vous le retrouvez dans le cadran.`, 'success');
       return created;
     },
     [fetchWorkspacesList, notify]
@@ -929,9 +950,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     closePublicInvite,
     newWorkspaceModalOpen,
     setNewWorkspaceModalOpen,
+    creatorUniverse,
+    openWorkspaceCreator,
     toasts,
     notify,
   };
+
+  const profileUniverse = workspace?.profile?.universe;
+  setActiveUniverse(isUniverseId(profileUniverse) ? profileUniverse : null);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

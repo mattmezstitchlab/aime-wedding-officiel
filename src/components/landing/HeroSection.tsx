@@ -1,4 +1,5 @@
 import { editorials } from '../../lib/editorials';
+import { UNIVERS } from '../../lib/universes';
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { HeroVideos } from './HeroVideos';
@@ -14,7 +15,7 @@ export function HeroSection() {
   return <section id="top" className="pt-11 bg-black"><div id="bureau" className="relative">
     <HeroVideos showSlideCopy={false}/>
     <div className="pointer-events-none absolute inset-0 z-[15] bg-black/35"/>
-    <div className="pointer-events-none absolute inset-x-0 top-[44%] z-[25] -translate-y-1/2 px-5 text-center text-white">
+    <div className="pointer-events-none absolute inset-x-0 top-[42%] z-[25] -translate-y-1/2 px-5 text-center text-white">
       <h1 className="hero-overlay-text-shadow mx-auto max-w-4xl text-[clamp(29px,5vw,68px)] font-semibold leading-[1.05] tracking-tight">{h.title}</h1>
       {h.subtitle&&<p className="hero-overlay-text-shadow mx-auto mt-4 max-w-xl text-[clamp(14px,2vw,21px)]">{h.subtitle}</p>}
       {h.countdown&&<div role="timer" aria-label="Compte à rebours" className="mx-auto mt-7 flex max-w-md justify-center gap-3 sm:gap-6" data-testid="hero-countdown-compact">
@@ -22,5 +23,12 @@ export function HeroSection() {
       </div>}
       {linkVisible&&h.cta&&<a href={heroHref} className="pointer-events-auto mt-7 inline-flex items-center gap-3 rounded-full bg-white px-6 py-3 text-[15px] font-semibold text-[#17171B] hover:bg-[#f5f5f7]">{h.cta}<ArrowRight size={17}/></a>}
     </div>
+    <nav aria-label="Quatre univers" className="absolute inset-x-0 bottom-5 z-[26] flex flex-wrap justify-center gap-2 px-4 sm:bottom-8" data-testid="hero-universes">
+      {UNIVERS.map((universe) => (
+        <a key={universe.id} href={universe.href} className="rounded-full bg-white px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1d1d1f] hover:bg-[#f5f5f7]">
+          {universe.label}
+        </a>
+      ))}
+    </nav>
   </div></section>;
 }

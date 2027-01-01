@@ -13,6 +13,10 @@ import { CausalityPage } from './pages/CausalityPage';
 import { BudgetPage } from './pages/BudgetPage';
 import { AccessibilityPage } from './pages/AccessibilityPage';
 import { ParticipationPage } from './pages/ParticipationPage';
+import { UniversePage } from './pages/UniversePage';
+import { ArchitecturePage } from './pages/ArchitecturePage';
+import { MemoirePage } from './pages/MemoirePage';
+import { universeFromPath } from './lib/universes';
 
 const CadranPageLazy = React.lazy(() => import('./pages/CadranPage').then((m) => ({ default: m.CadranPage })));
 import { HomePage } from './pages/HomePage';
@@ -83,8 +87,14 @@ function AppShell() {
       : location.pathname === '/disponibilites'
       ? 'AIME® Wedding — Disponibilités des fonctions'
       : /^\/ensemble\/*$/i.test(location.pathname)
-      ? 'AIME® — Ensemble · Le cockpit collectif'
-      : location.pathname === '/causalite'
+      ? 'AIME® — Ensemble · Le récit commun'
+      : universeFromPath(location.pathname)
+      ? `AIME® — ${universeFromPath(location.pathname) === 'mariage' ? 'Mariage' : universeFromPath(location.pathname) === 'famille' ? 'Famille' : universeFromPath(location.pathname) === 'association' ? 'Association' : 'Entreprise'}`
+      : location.pathname === '/architecture'
+      ? 'AIME® — Architecture'
+      : location.pathname === '/memoire'
+      ? 'AIME® — Mémoire'
+      : location.pathname === '/intelligence' || location.pathname === '/causalite'
       ? 'AIME® — Causalité'
       : location.pathname === '/budget'
       ? 'AIME® — Budget et financement'
@@ -99,6 +109,13 @@ function AppShell() {
     <>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/mariage" element={<UniversePage id="mariage" />} />
+        <Route path="/famille" element={<UniversePage id="famille" />} />
+        <Route path="/association" element={<UniversePage id="association" />} />
+        <Route path="/entreprise" element={<UniversePage id="entreprise" />} />
+        <Route path="/architecture" element={<ArchitecturePage />} />
+        <Route path="/memoire" element={<MemoirePage />} />
+        <Route path="/intelligence" element={<CausalityPage />} />
         <Route path="/ensemble" element={<EnsemblePage />} />
         <Route path="/causalite" element={<CausalityPage />} />
         <Route path="/budget" element={<BudgetPage />} />

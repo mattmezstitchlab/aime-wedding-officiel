@@ -34,6 +34,55 @@ const UNIVERSAL_TEMPLATE = [
   ['Réserve & imprévus', 'Marge de sécurité', 2000, 0, 0, 0],
 ];
 
+const FAMILY_TEMPLATE = [
+  ['Repas & réunions', 'Table familiale', 180, 80, 0, 12],
+  ['Déplacements', 'Trajets partagés', 90, 0, 0, 0],
+  ['Entraide', 'Courses et coups de main chiffrés', 70, 0, 0, 0],
+  ['Archives', 'Tirages et numérisation', 60, 0, 0, 0],
+  ['Fêtes', 'Anniversaires et retrouvailles', 80, 0, 0, 8],
+  ['Hébergement', 'Nuits des proches', 50, 0, 0, 0],
+  ['Papeterie', 'Faire-part familiaux', 30, 0, 0, 0],
+  ['Réserve', 'Imprévus', 40, 0, 0, 0],
+];
+
+const ASSOCIATION_TEMPLATE = [
+  ['Projets', 'Ateliers et actions', 400, 120, 0, 0],
+  ['Événements', 'Salle et accueil', 280, 80, 0, 8],
+  ['Communication', 'Affiches et messages', 120, 40, 0, 0],
+  ['Matériel', 'Instruments et fournitures', 220, 60, 0, 0],
+  ['Locaux', 'Mise à disposition', 150, 0, 0, 0],
+  ['Assurances', 'Responsabilité civile', 90, 0, 0, 0],
+  ['Bénévolat logistique', 'Frais réellement engagés', 80, 0, 0, 0],
+  ['Réserve', 'Imprévus', 160, 0, 0, 0],
+];
+
+const BUSINESS_TEMPLATE = [
+  ['Équipes', 'Temps de travail du projet', 1600, 400, 0, 0],
+  ['Déplacements', 'Missions', 700, 120, 0, 0],
+  ['Outils', 'Licences et matériel', 500, 200, 0, 0],
+  ['Réunions', 'Salles et pauses', 600, 80, 0, 18],
+  ['Partenaires', 'Intervenants externes', 700, 0, 0, 0],
+  ['Communication', 'Supports internes', 300, 0, 0, 0],
+  ['Formation', 'Montée en compétence', 350, 0, 0, 0],
+  ['Réserve', 'Imprévus', 250, 0, 0, 0],
+];
+
+const UNIVERSE_ROLES = {
+  mariage: ['Mariés', 'Témoins', 'Invités', 'Prestataires', 'Coordination'],
+  famille: ['Membres', 'Aînés', 'Parents', 'Enfants', 'Coordination'],
+  association: ['Président', 'Trésorier', 'Secrétaire', 'Membres', 'Bénévoles'],
+  entreprise: ['Direction', 'Collaborateurs', 'Responsable d’équipe', 'Invités', 'Coordination'],
+};
+
+function resolveUniverse(body) {
+  const asked = typeof body.universe === 'string' ? body.universe : '';
+  if (Object.prototype.hasOwnProperty.call(UNIVERSE_ROLES, asked)) {
+    return { universe: asked, mode: asked === 'mariage' ? 'wedding' : 'universal' };
+  }
+  const mode = body.mode === 'universal' ? 'universal' : 'wedding';
+  return { universe: mode === 'wedding' ? 'mariage' : 'entreprise', mode };
+}
+
 export default async function handler(req, res) {
   setCors(res);
   if (handleOptions(req, res)) return;
@@ -95,7 +144,15 @@ export default async function handler(req, res) {
       }
       const b = req.body || {};
       if (!b.name || !String(b.name).trim()) return res.status(400).json({ error: 'Le nom de l’espace est requis.' });
-      const mode = b.mode === 'universal' ? 'universal' : 'wedding';
+      const { universe, mode } = resolveUniverse(b);
+      const askedRole = typeof b.preferred_role === 'string' ? b.preferred_role.trim().slice(0, 80) : '';
+      const preferredRole = UNIVERSE_ROLES[universe].includes(askedRole) ? askedRole : '';
+      const subtitles = {
+        mariage: 'Notre mariage',
+        famille: 'Notre famille',
+        association: 'Notre association',
+        entreprise: 'Notre projet',
+      };
       const baseSlug = String(b.slug || b.name)
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `espace-${Date.now()}`;
@@ -104,11 +161,11 @@ export default async function handler(req, res) {
         slug,
         mode,
         name: String(b.name).trim(),
-        subtitle: b.subtitle || (mode === 'wedding' ? 'Notre mariage' : 'Nouveau projet'),
+        subtitle: b.subtitle || subtitles[universe],
         event_date: b.event_date || new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10),
         location: b.location || 'À définir',
-        headcount: Math.max(1, Math.round(num(b.headcount, 80))),
-        budget_total: Math.max(0, num(b.budget_total, mode === 'wedding' ? 25000 : 30000)),
+        headcount: Math.max(1, Math.round(num(b.headcount, universe === 'famille' ? 16 : 80))),
+        budget_total: Math.max(0, num(b.budget_total, mode === 'wedding' ? 25000 : universe === 'famille' ? 600 : 30000)),
         owner_name: b.owner_name || String(b.name).trim(),
         currency: 'EUR',
         profile: {
@@ -121,12 +178,20 @@ export default async function handler(req, res) {
           contact_email: 'bonjour@exemple.fr',
           is_demo: false,
           created_by: creator?.id || 'admin',
+          universe,
+          preferred_role: preferredRole,
         },
       };
       const { data, error } = await supabase.from('workspaces').insert(row).select().single();
       if (error) throw error;
 
-      const template = mode === 'wedding' ? WEDDING_TEMPLATE : UNIVERSAL_TEMPLATE;
+      const templates = {
+        mariage: WEDDING_TEMPLATE,
+        famille: FAMILY_TEMPLATE,
+        association: ASSOCIATION_TEMPLATE,
+        entreprise: BUSINESS_TEMPLATE,
+      };
+      const template = templates[universe] || (mode === 'wedding' ? WEDDING_TEMPLATE : UNIVERSAL_TEMPLATE);
       const scale = row.budget_total / template.reduce((s, t) => s + t[2], 0);
       const items = template.map(([category, label, planned, committed, paid, unitCost]) => ({
         workspace_slug: slug,
@@ -142,15 +207,24 @@ export default async function handler(req, res) {
       await supabase.from('budget_items').insert(items);
 
       const due = (daysBefore) => new Date(new Date(row.event_date).getTime() - daysBefore * 86400000).toISOString().slice(0, 10);
+      const taskTitles = {
+        mariage: ['Valider la liste des invités', 'Confirmer les prestataires clés', 'Envoyer les invitations accessibles', 'Préparer le déroulé du jour J'],
+        famille: ['Lister les personnes attendues', 'Choisir le lieu de la réunion', 'Prévoir les besoins d’accessibilité', 'Rassembler les photos à raconter'],
+        association: ['Confirmer les bénévoles présents', 'Vérifier l’enveloppe du projet', 'Préparer l’accueil du public', 'Noter la décision à transmettre'],
+        entreprise: ['Confirmer les équipes mobilisées', 'Vérifier l’enveloppe du projet', 'Partager l’ordre du jour', 'Fixer la date de suivi'],
+      };
+      const titles = taskTitles[universe];
       const starterTasks = [
-        { title: mode === 'wedding' ? 'Valider la liste des invités' : 'Valider le public cible', due_date: due(120), category: 'Organisation', owner: row.owner_name, status: 'doing', priority: 'high' },
-        { title: mode === 'wedding' ? 'Confirmer les prestataires clés' : 'Confirmer les partenaires clés', due_date: due(90), category: 'Budget', owner: row.owner_name, status: 'todo', priority: 'high' },
-        { title: 'Envoyer les invitations accessibles', due_date: due(60), category: 'Communication', owner: row.owner_name, status: 'todo', priority: 'medium' },
-        { title: 'Préparer le déroulé minute par minute', due_date: due(14), category: 'Logistique', owner: row.owner_name, status: 'todo', priority: 'medium' },
+        { title: titles[0], due_date: due(120), category: 'Organisation', owner: row.owner_name, status: 'doing', priority: 'high' },
+        { title: titles[1], due_date: due(90), category: 'Budget', owner: row.owner_name, status: 'todo', priority: 'high' },
+        { title: titles[2], due_date: due(60), category: 'Communication', owner: row.owner_name, status: 'todo', priority: 'medium' },
+        { title: titles[3], due_date: due(14), category: 'Logistique', owner: row.owner_name, status: 'todo', priority: 'medium' },
       ].map((t) => ({ ...t, workspace_slug: slug, linked_app: 'planning' }));
       await supabase.from('tasks').insert(starterTasks);
 
-            if (creator && creator.id) {
+      // Le rôle métier (preferred_role) n’est pas un droit. Le compte créateur reste owner
+      // pour pouvoir retrouver et tenir son espace. Les invitations existantes ne sont pas modifiées.
+      if (creator && creator.id) {
         await supabase.from('wedding_members').insert({ workspace_slug: slug, user_id: String(creator.id), email: creator.email || '', role: 'owner' });
       }
       return res.status(201).json(data);
