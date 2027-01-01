@@ -1539,3 +1539,24 @@ html.a11y-reduce-motion .un-dial *::after {
   .un-dial.ud-heritage .un-dial-core button:is(.ud-depth-edit,.ud-depth-back) svg{width:13px;height:13px}
   .un-dial.ud-heritage .un-dial-core:has(.ud-depth-edit) .ud-core-avatar{display:none}
 }
+
+/* V11.2 — reserve just the upper pole for the simulation pencil.
+   Flex children must not collapse their text when the core is small. */
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit):not(:has(.ud-depth-back)) {
+  padding-block: clamp(32px,8.5cqw,52px) clamp(6px,2cqw,13px);
+  gap: clamp(1px,.45cqw,3px);
+}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > :is(.ud-key,.ud-big,.ud-unit,.un-dial-control,.ud-impact,.ud-local-label,.ud-central-link) {
+  flex-shrink: 0;
+}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > .ud-key {font-size:clamp(9px,2.1cqw,12px);line-height:1.15}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > .ud-big:not(.ud-tight):not(.ud-tiny) {font-size:8.2cqw}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > .ud-unit {font-size:clamp(9px,2.2cqw,13px)}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > .un-dial-control {margin-top:0}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) .ud-circle {width:clamp(25px,6.3cqw,36px);height:clamp(25px,6.3cqw,36px)}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > .ud-impact {margin-top:0;font-size:clamp(9px,2cqw,12px)}
+.un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > button.ud-central-link {padding:2px 3px;margin:0;font-size:clamp(9px,2.1cqw,12px)}
+@media(max-width:459px){
+  .un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit):not(:has(.ud-depth-back)) {padding-block:29px 5px;gap:1px}
+  .un-dial.ud-heritage .un-dial-core:has(> .un-dial-control > .ud-depth-edit) > :is(.ud-impact,.ud-local-label) {display:none}
+}
