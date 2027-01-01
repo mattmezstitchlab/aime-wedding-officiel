@@ -34,6 +34,7 @@ import { OverviewApp } from './apps/OverviewApp';
 import { SeatingChart } from './SeatingChart';
 import { AimeFullApp } from './AimeAssistant';
 import { FeedbackModal } from './FeedbackModal';
+import { SpatialOverview } from './SpatialDesktop';
 
 interface OSDesktopProps {
   embedded?: boolean;
@@ -291,6 +292,8 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
     isDemoSandbox, resetLocalDemo,
   } = useWorkspace();
 
+  const [spatial, setSpatial] = useState(!embedded);
+  const [contactIntent, setContactIntent] = useState(false);
   const [openApps, setOpenApps] = useState<AppId[]>([]);
   const [activeApp, setActiveApp] = useState<AppId | null>(null);
   const [maximized, setMaximized] = useState(false);
@@ -330,7 +333,8 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
   const folders = useMemo(() => getFolders(mode), [mode]);
 
   const openApp = useCallback(
-    (appId: AppId, customContext?: string) => {
+    (appId: AppId, customContext?: string, intent?: 'reminder') => {
+      setContactIntent(appId === 'contacts' && intent === 'reminder');
       setOpenApps((prev) => (prev.includes(appId) ? prev : [...prev, appId]));
       setActiveApp(appId);
       setFolderOpen(null);
@@ -511,7 +515,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
       case 'contracts':
         return <VendorsApp initialTab="contracts" />;
       case 'contacts':
-        return <ContactsApp />;
+        return <ContactsApp key={contactIntent ? 'reminder' : 'contacts'} initialReminder={contactIntent} />;
       case 'website':
         return <WebsiteApp />;
       case 'album':
@@ -527,7 +531,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
     }
   };
 
-  const dockExtraApps = openApps.filter((a) => !DOCK_APPS.includes(a) && a !== 'aime' && a !== 'accessibility');
+  const dockExtraApps = spatial ? [] : openApps.filter((a) => !DOCK_APPS.includes(a) && a !== 'aime' && a !== 'accessibility');
 
   const spotlightResults = useMemo(() => {
     const q = spotlightQuery.trim().toLowerCase();
@@ -537,6 +541,10 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
   }, [spotlightQuery, mode, contacts]);
 
   const activeFolder = folders.find((f) => f.id === folderOpen);
+  const showOverview = () => { setActiveApp(null); setFolderOpen(null); setMaximized(false); setMenuOpen(null); setLaunchpadOpen(false); reportContext('Vue d’ensemble', 'app-overview', APP_META.overview.description, 'overview'); };
+  const showRole = (id: string) => { setActiveApp(null); setFolderOpen(id); setMenuOpen(null); setLaunchpadOpen(false); setMaximized(false); };
+  const togglePresentation = () => { setSpatial(v => !v); setMaximized(false); setMenuOpen(null); setControlCenterOpen(false); setFolderOpen(null); };
+  const spatialNavigation = <nav aria-label="Navigation du bureau" className="spatial-nav"><button type="button" aria-current={!activeFolder && (!activeApp || activeApp === 'overview') ? 'page' : undefined} onClick={showOverview}>Vue d’ensemble</button>{folders.map(f => <button key={f.id} type="button" aria-current={activeFolder?.id === f.id ? 'page' : undefined} onClick={() => showRole(f.id)}>{f.label}</button>)}</nav>;
 
   const wallpaperStyle = {
     backgroundColor: '#1e6fd9',
@@ -565,7 +573,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
       }}
     >
       {/* macOS / iOS top menu bar */}
-      <div className="relative z-50 flex h-9 shrink-0 items-center justify-between border-b border-black/[0.07] bg-white px-2.5 sm:px-4">
+      <div className={`relative z-50 flex ${spatial ? "h-12" : "h-9"} shrink-0 items-center justify-between border-b border-black/[0.07] bg-white px-2.5 sm:px-4`}>
         <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
           <button
             type="button"
@@ -588,11 +596,12 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
           >
             {isDemoSandbox ? 'Démonstration' : 'Perso'}
           </span>
-          <span className="hidden max-w-[150px] truncate text-[12px] font-semibold text-[#1d1d1f] sm:inline">
+          {spatial && <div className="hidden lg:block">{spatialNavigation}</div>}
+          <span className={`hidden max-w-[150px] truncate text-[12px] font-semibold text-[#1d1d1f] ${spatial ? "" : "sm:inline"}`}>
             {activeApp ? getAppLabel(activeApp, mode).split(' & ')[0] : 'Bureau'}
           </span>
 
-          <div className="relative hidden md:block">
+          <div className={`relative hidden ${spatial ? "" : "md:block"}`}>
             <button type="button" onClick={() => setMenuOpen(menuOpen === 'file' ? null : 'file')} className={menuBtnClass}>Fichier</button>
             {menuOpen === 'file' && (
               <div className={dropdownClass}>
@@ -620,9 +629,10 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
           </div>
 
           <div className="relative hidden md:block">
-            <button type="button" onClick={() => setMenuOpen(menuOpen === 'view' ? null : 'view')} className={menuBtnClass}>Présentation</button>
+            <button type="button" onClick={() => setMenuOpen(menuOpen === 'view' ? null : 'view')} className={menuBtnClass}>{spatial ? "Options" : "Présentation"}</button>
             {menuOpen === 'view' && (
               <div className={dropdownClass}>
+                <button type="button" className={dropItemClass} onClick={togglePresentation}>{spatial ? "Affichage à fenêtres" : "Affichage spatial"}</button>
                 <button type="button" className={dropItemClass} onClick={() => { setMenuOpen(null); startTour(); }}>Visite guidée avec AIME</button>
                 <button type="button" className={dropItemClass} onClick={() => { setMenuOpen(null); setLaunchpadOpen(true); }}>Launchpad (toutes les apps)</button>
 
@@ -636,7 +646,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
             )}
           </div>
 
-          <div className="relative hidden lg:block">
+          <div className={`relative hidden ${spatial ? "" : "lg:block"}`}>
             <button type="button" onClick={() => setMenuOpen(menuOpen === 'help' ? null : 'help')} className={menuBtnClass}>Aide</button>
             {menuOpen === 'help' && (
               <div className={dropdownClass}>
@@ -653,7 +663,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
           <button
             type="button"
             onClick={startTour}
-            className="hidden items-center gap-1 rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[11px] font-semibold text-[#0071e3] hover:bg-blue-50 sm:inline-flex"
+            className={`hidden items-center gap-1 rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[11px] font-semibold text-[#0071e3] hover:bg-blue-50 ${spatial ? "" : "sm:inline-flex"}`}
             aria-label="Lancer la visite guidée"
           >
             <Compass size={12} /> Visite guidée
@@ -665,15 +675,26 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
             <SlidersHorizontal size={14} />
           </button>
           <span className="hidden items-center gap-1.5 text-[12px] font-medium text-[#1d1d1f] sm:flex">
-            {now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
+            {!spatial && now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
             <strong className="font-semibold">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</strong>
           </span>
         </div>
       </div>
 
+      {spatial && <div className="relative z-40 shrink-0 border-b border-black/5 bg-white px-3 lg:hidden">{spatialNavigation}</div>}
       {/* Desktop workspace area */}
       <div ref={workspaceAreaRef} data-wallpaper="true" data-testid="os-desktop-wallpaper" className="relative flex-1 overflow-hidden">
+        {spatial && <div className="spatial-viewport os-scroll" key={activeApp || folderOpen || 'overview'}>
+          <div className="spatial-inner">
+            {activeFolder ? <>
+              <div className="spatial-tool-head"><h1 className="spatial-tool-title">{activeFolder.label}</h1><button type="button" className="spatial-back" onClick={showOverview}><ArrowLeft size={17} /> Vue d’ensemble</button></div>
+              <div className="spatial-role-grid">{activeFolder.apps.map(id => <button type="button" key={id} className="spatial-card spatial-role-card" onClick={() => openApp(id)}><AppIcon appId={id} size={48} showLabel={false} /><span><strong>{APP_META[id].shortLabel}</strong></span></button>)}</div>
+            </> : !activeApp || activeApp === 'overview' ? <SpatialOverview onOpenApp={openApp} onReminder={() => openApp('contacts', undefined, 'reminder')} /> :
+              <section data-testid="spatial-tool"><div className="spatial-tool-head"><h1 className="spatial-tool-title">{getAppLabel(activeApp, mode)}</h1><button type="button" className="spatial-back" onClick={showOverview}><ArrowLeft size={17} /> Vue d’ensemble</button></div><div className="spatial-tool-body">{renderApp(activeApp)}</div></section>}
+          </div>
+        </div>}
         {/* Bureau classique : dossiers, applications, widgets personnalisables, dock et guide AIME — sans cadran */}
+        {!spatial && (
         <div
           data-wallpaper="true"
           className={`absolute inset-0 z-[10] flex flex-col overflow-hidden px-3 pt-3 sm:px-5 ${activeApp || tourStep !== null ? 'pointer-events-none' : ''} transition-opacity duration-200 ${activeApp ? 'opacity-35' : 'opacity-100'}`}
@@ -763,8 +784,9 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
           </div>
         </div>
 
+        )}
         {/* Panneau de personnalisation du bureau */}
-        {customizeOpen && !activeApp && (
+        {!spatial && customizeOpen && !activeApp && (
           <div className="absolute top-14 right-3 z-30 w-[300px] max-w-[calc(100%-24px)] rounded-[26px] border border-black/10 bg-white p-4 shadow-xl" role="dialog" aria-label="Personnaliser le bureau" data-testid="customize-popover">
             <div className="flex items-center justify-between">
               <h3 className="text-[14px] font-semibold text-[#1d1d1f]">Personnaliser le bureau</h3>
@@ -836,14 +858,14 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
         )}
 
         {/* Active App Window */}
-        {activeApp && (
+        {!spatial && activeApp && (
           <motion.div
             key={activeApp}
             initial={accessibility.reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={accessibility.reduceMotion ? { duration: 0.05 } : { type: 'spring', stiffness: 420, damping: 32 }}
             className={`liquid-window absolute z-20 flex flex-col overflow-hidden rounded-[22px] ${
-              maximized ? 'inset-0' : 'inset-1.5 sm:inset-3 bottom-[100px] sm:bottom-[112px]'
+              maximized ? 'inset-0' : 'inset-1.5 sm:inset-3 bottom-[100px] sm:bottom-[112px] mx-auto max-w-[1120px]'
             }`}
           >
             {/* Window title bar */}
@@ -899,7 +921,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
         )}
 
         {/* Folder expanded popover (iOS style) */}
-        {activeFolder && !activeApp && (
+        {!spatial && activeFolder && !activeApp && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/10 p-4 backdrop-blur-[3px]" onClick={() => setFolderOpen(null)}>
             <div className="soft-in liquid-glass relative w-full max-w-[420px] rounded-[36px] p-6 sm:p-8" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Dossier ${activeFolder.label}`}>
               <button type="button" onClick={() => setFolderOpen(null)} className="icon-only absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 text-[#1d1d1f] hover:bg-black/10" aria-label="Fermer le dossier">
@@ -1016,6 +1038,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
               <p className="text-[13px] font-semibold text-[#1d1d1f]">Centre de contrôle</p>
               <button type="button" onClick={() => setControlCenterOpen(false)} className="icon-only rounded-full p-1 hover:bg-black/5" aria-label="Fermer le centre de contrôle"><X size={14} /></button>
             </div>
+            <button type="button" className="mt-3 w-full rounded-xl bg-[#f5f5f7] p-2.5 text-[13px] font-semibold" onClick={togglePresentation}>{spatial ? "Affichage à fenêtres" : "Affichage spatial"}</button>
             <div className="mt-3 rounded-2xl bg-[#f5f5f7] p-3">
               <p className="text-[10.5px] font-semibold text-[#6e6e73] uppercase">Espace actif</p>
               <select
@@ -1139,7 +1162,8 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
                   key={id}
                   type="button"
                   onClick={() => {
-                    if (activeApp === id) setActiveApp(null);
+                    if (spatial && id === 'overview') showOverview();
+                    else if (activeApp === id) setActiveApp(null);
                     else openApp(id);
                   }}
                   className="group relative flex shrink-0 flex-col items-center"
@@ -1191,7 +1215,7 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
         )}
 
         {/* Decorative status icons bottom left */}
-        <div className="pointer-events-none absolute bottom-2 left-3 z-30 hidden items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#424245] ring-1 ring-black/[0.07] lg:flex">
+        <div className={`pointer-events-none absolute bottom-2 left-3 z-30 hidden items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#424245] ring-1 ring-black/[0.07] ${spatial ? "" : "lg:flex"}`}>
           <Wifi size={12} /> <BatteryCharging size={14} /> <span data-testid="os-sync-status">{isDemoSandbox ? 'Démonstration locale' : (error || !browserOnline) ? 'Connexion indisponible' : loading ? 'Connexion…' : workspace ? 'Chiffré et synchronisé' : 'Non synchronisé'}</span>
         </div>
         {vendors.length > 0 && <span className="sr-only">{vendors.length} prestataires synchronisés</span>}
