@@ -93,10 +93,10 @@ export function CadranPage() {
       <header className="shrink-0 border-b border-white/10 bg-[#131217] px-4 py-2.5 sm:px-6">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <a href={window.location.hostname === 'cadran.lemondeaime.com' ? 'https://lemondeaime.com' : '/'} className="text-[13px] font-bold text-[#f5f4f8]">AIME<sup className="text-[8px] text-[#a6cfff]">®</sup></a>
+            <a href="https://lemondeaime.com/" onClick={(event) => { if (dirty && !window.confirm('Revenir à l’accueil sans appliquer le brouillon local ?')) event.preventDefault(); }} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#f5f4f8] hover:underline" aria-label="AIME® — Retour à l’accueil" title="Retour à lemondeaime.com">AIME<sup className="text-[8px] text-[#a6cfff]">®</sup><span className="ml-1 text-[12px] font-normal text-[#d5d3dd]">Accueil</span></a>
             <span className="h-4 w-px bg-white/15" />
             <strong className="text-[13px] font-semibold text-[#f5f4f8]">Mon cadran</strong>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${showPublicView ? 'bg-[#222129] text-[#d5d3dd]' : 'bg-emerald-950 text-emerald-300'}`}>
+            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${showPublicView ? 'bg-[#222129] text-[#d5d3dd]' : 'bg-[#1d2b3a] text-[#a6dfff]'}`}>
               {showPublicView ? 'Démo publique' : 'Espace personnel'}
             </span>
           </div>
@@ -124,7 +124,7 @@ export function CadranPage() {
 
       {showPublicView ? (
         <div data-testid="cadran-public-dial-state" className="flex min-h-0 flex-1 flex-col">
-          <div className="mx-auto flex w-full max-w-[1360px] min-h-0 flex-1 flex-col px-2 sm:px-4">
+          <div className="mx-auto flex w-full max-w-[1920px] min-h-0 flex-1 flex-col px-2 sm:px-4">
             <div className="min-h-0 flex-1">
               {publicSandboxReady ? (
                 <React.Suspense fallback={<div className="flex min-h-[380px] items-center justify-center gap-2 text-[14px] text-[#aaa9b6]"><Loader2 size={20} className="animate-spin text-[#a6cfff]" /> Chargement de la rosace…</div>}>
@@ -137,17 +137,17 @@ export function CadranPage() {
       ) : (
         <div data-testid="cadran-personal-state" className="flex min-h-0 flex-1 flex-col">
           {personalErr && (
-            <div className="mx-auto mt-3 max-w-3xl rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-900" role="alert">
+            <div className="mx-auto mt-3 max-w-3xl rounded-2xl bg-[#30243a] px-4 py-3 text-[13px] text-[#f5a8d7]" role="alert">
               <p>Données personnelles indisponibles : {personalErr} (le bureau classique n’est pas affecté).</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" onClick={() => void loadPersonal()} className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold">Réessayer</button>
-                <button type="button" onClick={() => setView('public')} className="rounded-full bg-white px-3 py-1 text-[12px] font-medium">Voir les données publiques</button>
+                <button type="button" onClick={() => void loadPersonal()} className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#131217]">Réessayer</button>
+                <button type="button" onClick={() => setView('public')} className="rounded-full bg-white px-3 py-1 text-[12px] font-medium text-[#131217]">Voir les données publiques</button>
               </div>
             </div>
           )}
           {personalReady && !personalErr && personalSlug ? (
             <>
-              <div className="mx-auto flex w-full max-w-[1360px] min-h-0 flex-1 flex-col px-2 sm:px-4">
+              <div className="mx-auto flex w-full max-w-[1920px] min-h-0 flex-1 flex-col px-2 sm:px-4">
                 <div className="min-h-0 flex-1">
                   <React.Suspense fallback={<div className="flex min-h-[380px] items-center justify-center gap-2 text-[14px] text-[#aaa9b6]"><Loader2 size={20} className="animate-spin text-[#a6cfff]" /> Chargement de la rosace…</div>}>
                     <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} actionScope={{ kind: 'personal', slug: personalSlug }} />
@@ -172,7 +172,7 @@ export function CadranPage() {
           <button type="button" className="rounded-full bg-white/10 px-3 py-1 text-[20px]" aria-label="Fermer le guide" onClick={() => infoRef.current?.close()}>×</button>
         </div>
         <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-[#d5d3dd]">
-          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. « Détails et actions » ouvre le panneau latéral, sans quitter le cadran.</p>
+          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. « Détails et actions » ouvre le panneau latéral sans déplacer la rosace. Sur les écrans étroits, le panneau est placé sous le cadran.</p>
           <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » ouvre les détails à côté de la rosace. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
           <p><strong className="text-white">Jour J</strong> · Les horaires du programme réel remplacent les outils. Choisissez une phase, puis un instrument, une table et un invité. Le marqueur reste à l’heure de la phase. Les arrivées sont pointées en mémoire de session uniquement ; le placement et le RSVP sont enregistrés via le bureau existant.</p>
           <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour fermer le panneau puis remonter d’un niveau. Le chemin en bas ramène à la racine.</p>

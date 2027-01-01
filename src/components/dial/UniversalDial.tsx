@@ -240,7 +240,10 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     setDetailsOpen(false);
     setPanelApp(null);
     setValueInputOpen(false);
-    if (restoreFocus) window.requestAnimationFrame(() => { if (panelTriggerRef.current?.isConnected) panelTriggerRef.current.focus({preventScroll:true}); });
+    if (restoreFocus) window.requestAnimationFrame(() => {
+      if (panelTriggerRef.current?.isConnected) panelTriggerRef.current.focus({preventScroll:true});
+      if (heritage) rootRef.current?.querySelector('.un-dial-body')?.scrollTo({top:0, behavior:'instant'});
+    });
   };
   const sideOpen = heritage && (detailsOpen || panelApp !== null);
   const openApp = (id: AppId, context?: string, credit = false) => {
@@ -1951,7 +1954,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
                 <circle r="115" fill="none" stroke={heritage ? '#22222a' : '#fffc'} strokeWidth=".7" />
                 <g>
                   {dialMode === 'jour' && (depthActive ? actualPhases.map(p=>({...p,at:p.t})) : agendaNow.list).filter((e) => e.at >= 0 && e.at < 1440).map((ev) => (
-                    <circle key={ev.id} r="5" cy="-215" fill={ev.fixed ? '#a4562d' : '#155c67'} stroke="#fff" strokeWidth="2" transform={`rotate(${ev.at / 4})`} />
+                    <circle key={ev.id} r="5" cy="-215" fill={heritage ? (ev.fixed ? '#f16cb9' : '#50bfff') : (ev.fixed ? '#a4562d' : '#155c67')} stroke="#fff" strokeWidth="2" transform={`rotate(${ev.at / 4})`} />
                   ))}
                 </g>
                 <circle className="un-dial-arc" r="215" fill="none" stroke={heritage ? '#a6cfff' : '#203f54'} strokeWidth="3" strokeLinecap="round" pathLength="360" transform="rotate(-90)" strokeDasharray={`${targetAngle} 360`} />

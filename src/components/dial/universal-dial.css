@@ -1124,11 +1124,16 @@ html.a11y-reduce-motion .un-dial *::after {
 /* AIME® V5. The tool is a non-modal sibling of the dial, never a layer over it.
    Business data/actions are shared with the existing desktop; styles stay scoped. */
 .un-dial.ud-heritage {
-  --ud-side-width: clamp(330px, 30vw, 390px);
-}
-.un-dial.ud-heritage.ud-side-open .un-dial-body {
-  gap: 20px;
-  padding-bottom: 76px;
+  --ud-side-width: clamp(292px, 22vw, 365px);
+  --ud-cyan: #50bfff;
+  --ud-violet: #8b72ff;
+  --ud-pink: #f16cb9;
+  --ud-cyan-ink: #a6dfff;
+  --ud-violet-ink: #c3acfa;
+  --ud-pink-ink: #f5a8d7;
+  --ud-cyan-tint: color-mix(in srgb, var(--ud-cyan) 13%, #1b1a20);
+  --ud-violet-tint: color-mix(in srgb, var(--ud-violet) 14%, #1b1a20);
+  --ud-pink-tint: color-mix(in srgb, var(--ud-pink) 13%, #1b1a20);
 }
 .un-dial.ud-heritage .ud-side-panel {
   flex: 0 0 var(--ud-side-width);
@@ -1202,15 +1207,15 @@ html.a11y-reduce-motion .un-dial *::after {
   width:100%;
   box-sizing:border-box;
 }
-.un-dial.ud-heritage .ud-side-panel input[type=search] {padding-left:34px;}
+.un-dial.ud-heritage .ud-side-panel input[type=search] {padding-left:34px !important;}
 .ud-side-panel input[type=checkbox],.ud-side-panel input[type=range] {accent-color:#aec6ff;}
 .ud-side-panel :is(input,textarea)::placeholder {color:#a6a3b2;}
 .ud-side-panel .un-dial-box,
 .ud-side-panel .un-dial-preview-note {background:#232229;color:#f5f4f8;border:1px solid #383741;padding:12px;}
 .ud-side-panel .un-dial-row {border-color:#ffffff12;font-size:12px;color:#dddbe4;}
 .ud-side-panel .un-dial-row strong {color:#f5f4f8;}
-.ud-side-panel .un-dial-notice {background:#3a2c20;color:#ffd9a8;border:1px solid #6b4d2a;}
-.ud-side-panel .un-dial-success {background:#183c30;color:#95e6c1;}
+.ud-side-panel .un-dial-notice {background:var(--ud-violet-tint);color:var(--ud-violet-ink);border:1px solid var(--ud-violet);}
+.ud-side-panel .un-dial-success {background:var(--ud-cyan-tint);color:var(--ud-cyan-ink);}
 .un-dial.ud-heritage .ud-side-panel :is(button.ud-pill,button.ud-chip,.un-dial-schedule button) {background:#292830;color:#f5f4f8;border:1px solid #494752;box-shadow:none;padding:7px 10px;min-height:34px;font-size:12px;}
 .un-dial.ud-heritage .ud-side-panel :is(button.ud-dark,button.ud-on) {background:#fff;color:#131217;border-color:#fff;}
 .un-dial.ud-heritage .ud-side-panel button:hover {filter:brightness(1.12);}
@@ -1275,15 +1280,15 @@ html.a11y-reduce-motion .un-dial *::after {
 .ud-app-content :is([class*="text-[#1d1d1f]"],[class*="text-[#424245]"]) {color:#f5f4f8;}
 .ud-app-content :is([class*="text-[#6e6e73]"],[class*="text-[#86868b]"]) {color:#b7b4c3;}
 .ud-app-content :is([class*="text-[#0071e3]"],[class*="text-blue-"],[class*="text-[#6366f1]"]) {color:#a6cfff;}
-.ud-app-content :is([class*="bg-blue-50"],[class*="bg-[#0071e3]/"]) {background:#26334a;}
-.ud-app-content :is([class*="bg-emerald-50"],[class*="bg-green-50"]) {background:#17372e;}
-.ud-app-content :is([class*="text-emerald-"],[class*="text-green-"]) {color:#91e3b9;}
-.ud-app-content :is([class*="bg-amber-50"],[class*="bg-orange-50"]) {background:#473323;}
-.ud-app-content :is([class*="text-amber-"],[class*="text-orange-"],[class*="text-[#ea580c]"]) {color:#ffd39b;}
-.ud-app-content :is([class*="bg-red-50"],[class*="bg-rose-50"]) {background:#45292e;}
-.ud-app-content :is([class*="text-red-"],[class*="text-rose-"]) {color:#ffb1b8;}
-.ud-app-content :is([class*="bg-pink-50"],[class*="bg-purple-50"]) {background:#39304a;}
-.ud-app-content :is([class*="text-pink-"],[class*="text-purple-"]) {color:#e2aefb;}
+.ud-app-content :is([class*="bg-blue-50"],[class*="bg-[#0071e3]/"]) {background:var(--ud-cyan-tint);}
+.ud-app-content :is([class*="bg-emerald-50"],[class*="bg-green-50"]) {background:var(--ud-cyan-tint);}
+.ud-app-content :is([class*="text-emerald-"],[class*="text-green-"]) {color:var(--ud-cyan-ink);}
+.ud-app-content :is([class*="bg-amber-50"],[class*="bg-orange-50"]) {background:var(--ud-violet-tint);}
+.ud-app-content :is([class*="text-amber-"],[class*="text-orange-"],[class*="text-[#ea580c]"]) {color:var(--ud-violet-ink);}
+.ud-app-content :is([class*="bg-red-50"],[class*="bg-rose-50"]) {background:var(--ud-pink-tint);}
+.ud-app-content :is([class*="text-red-"],[class*="text-rose-"]) {color:var(--ud-pink-ink);}
+.ud-app-content :is([class*="bg-pink-50"],[class*="bg-purple-50"]) {background:var(--ud-violet-tint);}
+.ud-app-content :is([class*="text-pink-"],[class*="text-purple-"]) {color:var(--ud-violet-ink);}
 .ud-app-content :is([class*="border-black/"],[class*="divide-black/"]) {border-color:#3d3b46;--tw-divide-opacity:1;}
 .ud-app-content [class*="divide-black/"] > :not(:last-child) {border-color:#3d3b46;}
 .ud-app-content [class*="ring-black/"] {--tw-ring-color:#3d3b46;}
@@ -1292,11 +1297,11 @@ html.a11y-reduce-motion .un-dial *::after {
 .ud-app-content button.apple-pill, .ud-app-content button[aria-pressed=true] {background:#fff;color:#131217;box-shadow:none;border-color:#fff;}
 .ud-app-content button.apple-pill:hover, .ud-app-content button[aria-pressed=true]:hover {background:#e5e3eb;color:#131217;}
 .ud-app-content button:is([class~="bg-[#1d1d1f]"],[class~="bg-[#0071e3]"]) {background:#fff;color:#131217;}
-.ud-app-content button[class~="bg-red-600"] {background:#ae2634;color:#fff;}
-.ud-app-content button[class~="bg-emerald-500"] {background:#22724f;color:#fff;}
-.ud-app-content button[class~="bg-amber-500"] {background:#875719;color:#fff;}
+.ud-app-content button[class~="bg-red-600"] {background:var(--ud-pink);color:#131217;}
+.ud-app-content button[class~="bg-emerald-500"] {background:var(--ud-cyan);color:#131217;}
+.ud-app-content button[class~="bg-amber-500"] {background:var(--ud-violet);color:#131217;}
 .ud-app-content button:has(>img) {padding:0;min-height:0;}
-.ud-app-content button[class*="hover:bg-"]:hover:not([aria-pressed=true]):not(.apple-pill) {background:#3c3948;color:#fff;}
+.ud-app-content button[class*="hover:bg-"]:hover:not([aria-pressed=true]):not(.apple-pill):not([class~="bg-emerald-500"]):not([class~="bg-amber-500"]):not([class~="bg-red-500"]):not([class~="bg-red-600"]) {background:#3c3948;color:#fff;}
 .ud-app-content input[type=file].hidden {display:none;}
 .ud-app-content input[type=checkbox] {width:16px;height:16px;}
 .ud-app-content .ud-budget-item > div:first-child {flex-basis:100%;}
@@ -1306,43 +1311,48 @@ html.a11y-reduce-motion .un-dial *::after {
 .ud-app-content .ud-disclosure {width:100%;}
 .ud-app-content .overflow-x-auto {max-width:100%;}
 .ud-app-content a {color:#a6cfff;}
-@media (min-width: 900px) {
-  .un-dial.ud-heritage.ud-side-open .un-dial-topbar,
-  .un-dial.ud-heritage.ud-side-open .ud-depth-trail,
-  .un-dial.ud-heritage.ud-side-open .ud-draft-indicator {
-    right:calc(var(--ud-side-width) + 22px);
+/* V6: three equal-axis columns, the central grid cell never changes.
+   On narrow screens the panel flows below the fixed-height first row. */
+@media (min-width: 1160px) {
+  .un-dial.ud-heritage .un-dial-body {
+    display:grid;
+    grid-template-columns:var(--ud-side-width) minmax(0,1fr) var(--ud-side-width);
+    grid-template-rows:minmax(0,1fr);
+    gap:12px;
+    padding:54px 4px 54px;
   }
-  .un-dial.ud-heritage.ud-side-open .un-dial-tool-list {right:calc(var(--ud-side-width) + 22px);}
+  .un-dial.ud-heritage .un-dial-measure {grid-column:2;grid-row:1;}
+  .un-dial.ud-heritage .ud-side-panel {grid-column:3;grid-row:1;align-self:stretch;margin-bottom:20px;}
+  .un-dial.ud-heritage .ud-depth-caption {max-width:clamp(62px,7vw,118px);}
 }
-@media (max-width:899px) {
-  .un-dial.ud-heritage.ud-side-open .un-dial-body {
-    flex-direction:column;
-    align-items:center;
-    padding:64px 0 14px;
+@media (max-width:1159px) {
+  .un-dial.ud-heritage .un-dial-body {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:100%;
+    grid-auto-rows:max-content;
+    padding:54px 4px 54px;
+    gap:12px;
     overflow-y:auto;
     overflow-x:hidden;
-    gap:10px;
+    scrollbar-gutter:stable both-edges;
   }
-  .un-dial.ud-heritage.ud-side-open .un-dial-measure {
-    flex:0 0 auto;
-    height:clamp(330px,78vw,530px);
-    min-height:clamp(330px,78vw,530px);
-    width:100%;
-  }
-  .un-dial.ud-heritage.ud-side-open .ud-side-panel {
-    flex:0 0 auto;
+  .un-dial.ud-heritage .un-dial-measure {grid-column:1;grid-row:1;}
+  .un-dial.ud-heritage .ud-side-panel {
+    grid-column:1;
+    grid-row:2;
     width:100%;
     max-width:560px;
+    justify-self:center;
     height:auto;
     max-height:none;
-    align-self:center;
+    margin-bottom:12px;
   }
-  .un-dial.ud-heritage.ud-side-open .ud-side-content {max-height:57dvh;min-height:100px;}
-  .un-dial.ud-heritage.ud-side-open .ud-side-footer {max-height:none;}
-  .un-dial.ud-heritage.ud-side-open .ud-depth-trail {position:relative;inset:auto;min-height:38px;flex-shrink:0;max-width:100%;}
+  .un-dial.ud-heritage .ud-side-content {max-height:none;overflow:visible;}
+  .un-dial.ud-heritage .ud-side-footer {max-height:none;}
 }
 @media (max-width:459px) {
-  .un-dial.ud-heritage.ud-side-open .un-dial-body {padding-top:88px;}
+  .un-dial.ud-heritage .un-dial-body {padding:90px 0 54px;}
 }
 .ud-app-content .ud-return-list {align-self:flex-start;display:inline-flex;align-items:center;gap:6px;color:#a6cfff;background:#25242c;border:1px solid #3b3944;border-radius:999px;padding:7px 12px;font-size:12px;}
 
@@ -1374,6 +1384,29 @@ html.a11y-reduce-motion .un-dial *::after {
 .ud-app-content .ud-task-card > button:nth-of-type(3) {grid-column:3;}
 .ud-app-content .ud-vendor-card > div:first-child > div:first-child {flex-wrap:wrap;align-items:flex-start;}
 .ud-app-content .ud-vendor-card > div:first-child > div:first-child > div {flex:1 1 175px;}
-@media (max-width: 899px) {
-  .un-dial.ud-heritage.ud-side-open .ud-side-content {max-height:none;overflow:visible;}
-}
+
+/* The only chromatic accents belong to the woven AIME ring. Neutrals remain
+   for navigation, cards and secondary labels. Keep names/status labels. */
+.un-dial.ud-heritage .un-dial-tool.ud-arrived {box-shadow:0 0 0 3px var(--ud-cyan);}
+.un-dial.ud-heritage .un-dial-tool.ud-arrived.ud-active {box-shadow:0 0 0 3px var(--ud-violet),0 0 0 6px var(--ud-cyan);}
+.un-dial.ud-heritage .ud-action-feedback {color:var(--ud-cyan-ink);}
+.un-dial.ud-heritage .ud-action-error {color:var(--ud-pink-ink);}
+.ud-app-content :is([class*="bg-emerald-"],[class*="bg-green-"],[class*="bg-teal-"]) {background:var(--ud-cyan-tint);}
+.ud-app-content :is([class*="text-emerald-"],[class*="text-green-"],[class*="text-teal-"]) {color:var(--ud-cyan-ink);}
+.ud-app-content :is([class*="bg-amber-"],[class*="bg-orange-"],[class*="bg-yellow-"],[class*="bg-purple-"],[class*="bg-indigo-"]) {background:var(--ud-violet-tint);}
+.ud-app-content :is([class*="text-amber-"],[class*="text-orange-"],[class*="text-yellow-"],[class*="text-purple-"],[class*="text-indigo-"],[class*="text-[#ea580c]"]) {color:var(--ud-violet-ink);}
+.ud-app-content :is([class*="bg-red-"],[class*="bg-rose-"],[class*="bg-pink-"]) {background:var(--ud-pink-tint);}
+.ud-app-content :is([class*="text-red-"],[class*="text-rose-"],[class*="text-pink-"]) {color:var(--ud-pink-ink);}
+.ud-app-content :is([class*="bg-blue-"],[class*="bg-[#0071e3]/"]) {background:var(--ud-cyan-tint);}
+.ud-app-content :is([class*="text-blue-"],[class*="text-[#0071e3]"]) {color:var(--ud-cyan-ink);}
+.ud-app-content :is([class*="border-emerald-"],[class*="ring-emerald-"]) {border-color:var(--ud-cyan);--tw-ring-color:var(--ud-cyan);}
+.ud-app-content :is([class*="border-amber-"],[class*="ring-amber-"]) {border-color:var(--ud-violet);--tw-ring-color:var(--ud-violet);}
+.ud-app-content button:is([class~="bg-emerald-500"],[class~="bg-amber-500"],[class~="bg-red-500"],[class~="bg-red-600"]) {color:#131217;}
+.ud-app-content button[class~="bg-emerald-500"] {background:var(--ud-cyan);}
+.ud-app-content button[class~="bg-amber-500"] {background:var(--ud-violet);}
+.ud-app-content button:is([class~="bg-red-500"],[class~="bg-red-600"]) {background:var(--ud-pink);}
+.ud-app-content .ud-contact-card :is([class*="bg-orange-50"],[class*="bg-blue-50"],[class*="bg-purple-50"]) {background:#302e38;color:#dddbe4;}
+.ud-app-content .ud-contact-card button[class*="text-[#0071e3]"] {color:#f5f4f8;background:#35333e;}
+.ud-app-content .ud-contact-card button[class*="hover:text-red-"]:hover {color:var(--ud-pink-ink);}
+.ud-app-content .ud-contact-card button[class~="bg-[#1d1d1f]"] {background:var(--ud-pink);color:#131217;}
+.ud-app-content .ud-contact-card button[class~="bg-[#1d1d1f]"]:hover {background:var(--ud-pink);color:#131217;}
