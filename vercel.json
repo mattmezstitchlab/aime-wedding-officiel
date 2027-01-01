@@ -16,6 +16,8 @@
     { "source": "/disponibilites/", "destination": "/index.html" },
     { "source": "/conditions", "destination": "/index.html" },
     { "source": "/conditions/", "destination": "/index.html" },
+    { "source": "/ensemble", "destination": "/index.html" },
+    { "source": "/ensemble/", "destination": "/index.html" },
     { "source": "/causalite", "destination": "/index.html" },
     { "source": "/causalite/", "destination": "/index.html" },
     { "source": "/budget", "destination": "/index.html" },

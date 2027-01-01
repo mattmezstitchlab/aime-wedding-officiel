@@ -2,10 +2,8 @@ import React from 'react';
 import { Navbar } from '../components/landing/Navbar';
 import { HeroSection } from '../components/landing/HeroSection';
 import { useLaunch } from '../contexts/LaunchContext';
-import { CausalitySection } from '../components/landing/CausalitySection';
-import { BudgetSection } from '../components/landing/BudgetSection';
-import { InclusionSection } from '../components/landing/InclusionSection';
-import { ParticipationEditorialSection } from '../components/landing/ParticipationEditorialSection';
+import { editorials } from '../lib/editorials';
+import { EditorialSection } from '../components/landing/EditorialSection';
 import { Footer } from '../components/landing/Footer';
 
 export function HomePage() {
@@ -21,10 +19,9 @@ export function HomePage() {
       <Navbar />
       <main>
         <HeroSection />
-        {cockpit.sections.causality && <CausalitySection />}
-        {cockpit.sections.budget && <BudgetSection />}
-        {cockpit.sections.inclusion && <InclusionSection />}
-        {cockpit.sections.participation && <ParticipationEditorialSection />}
+        {editorials.map(page => cockpit.sections[page.section] && (
+          <EditorialSection key={page.id} page={page} />
+        ))}
       </main>
       <Footer />
     </div>

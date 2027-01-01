@@ -5,7 +5,7 @@ export const DEFAULT_COCKPIT = {
   website: { welcome_message: 'Bienvenue à notre table.', program_note: '', access_notes: '' },
   accessibility: { fontScale: 1, highContrast: false, reduceMotion: false, voiceGuide: false, simplified: false, largeTargets: false },
   design: { accent: '#0064C8', radius: 24 },
-  sections: { causality: true, budget: true, inclusion: true, participation: true }
+  sections: { ensemble: true, causality: true, budget: true, inclusion: true, participation: true }
 };
 export const ACCENTS = ['#0064C8', '#2459A6', '#6941A5', '#972752', '#17171B'];
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -18,12 +18,12 @@ export function normalizeCockpit(value) {
   const h = obj(x.hero), f = obj(x.finance), w = obj(x.website), a = obj(x.accessibility), s = obj(x.sections), t = obj(x.design);
   const target = typeof h.target === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(h.target) && Number.isFinite(Date.parse(h.target)) ? new Date(h.target).toISOString() : d.hero.target;
   return {
-    hero: { title: str(h.title,d.hero.title), subtitle: str(h.subtitle,d.hero.subtitle), countdown: bool(h.countdown,true), target, cta: str(h.cta,d.hero.cta,65), href: choice(h.href,d.hero.href,['https://cadran.lemondeaime.com/cadran','#participer','#budget','#accessibilite','/participer','/budget','/accessibilite','/causalite']), ended: str(h.ended,d.hero.ended,120) },
+    hero: { title: str(h.title,d.hero.title), subtitle: str(h.subtitle,d.hero.subtitle), countdown: bool(h.countdown,true), target, cta: str(h.cta,d.hero.cta,65), href: choice(h.href,d.hero.href,['https://cadran.lemondeaime.com/cadran','/ensemble','#participer','#budget','#accessibilite','/participer','/budget','/accessibilite','/causalite']), ended: str(h.ended,d.hero.ended,120) },
     finance: { annualRate: num(f.annualRate,5.4,0,20), duration: choice(f.duration,24,[12,24,36,48,60]), insurance: num(f.insurance,0,0,500), guestCost: num(f.guestCost,0,0,2000), reserve: num(f.reserve,0,0,30) },
     website: { welcome_message: str(w.welcome_message,d.website.welcome_message,500), program_note: str(w.program_note,'',500), access_notes: str(w.access_notes,'',500) },
     accessibility: { fontScale: choice(a.fontScale,1,[1,1.1,1.2]), highContrast: bool(a.highContrast,false), reduceMotion: bool(a.reduceMotion,false), voiceGuide: bool(a.voiceGuide,false), simplified: bool(a.simplified,false), largeTargets: bool(a.largeTargets,false) },
     design: { accent: choice(t.accent,d.design.accent,ACCENTS), radius: num(t.radius,24,12,32) },
-    sections: { causality: bool(s.causality,true), budget: bool(s.budget,true), inclusion: bool(s.inclusion,true), participation: bool(s.participation,true) }
+    sections: { ensemble: bool(s.ensemble,true), causality: bool(s.causality,true), budget: bool(s.budget,true), inclusion: bool(s.inclusion,true), participation: bool(s.participation,true) }
   };
 }
 export { eventFunding } from './projectFinance.js';

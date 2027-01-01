@@ -4,7 +4,7 @@ import { PublicParticipationSection } from '../components/landing/PublicParticip
 
 export function ParticipationPage() {
   return (
-    <EditorialPageShell>
+    <EditorialPageShell section="participation">
       <PublicParticipationSection />
     </EditorialPageShell>
   );

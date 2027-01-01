@@ -1,3 +1,4 @@
+import { editorials } from '../lib/editorials';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type {
@@ -35,8 +36,8 @@ const CANONICAL_SLUGS: Record<WorkspaceMode, string> = {
   universal: 'studio-lumiere',
 };
 
-const PUBLIC_EDITORIAL_ROUTES = new Set(['/', '/causalite', '/budget', '/accessibilite', '/participer']);
-export const isPublicEditorialRoute = (pathname: string) => PUBLIC_EDITORIAL_ROUTES.has(pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname);
+const PUBLIC_EDITORIAL_ROUTES = new Set(['/', ...editorials.map(page => page.href)]);
+export const isPublicEditorialRoute = (pathname: string) => PUBLIC_EDITORIAL_ROUTES.has(pathname.toLowerCase().replace(/\/+$/, '') || '/');
 
 const DEFAULT_A11Y: AccessibilitySettings = {
   fontScale: 1,
