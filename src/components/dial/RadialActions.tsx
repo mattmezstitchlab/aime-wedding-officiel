@@ -95,7 +95,7 @@ export function RadialActions({ tool, scope, blocked, onSimulate, onOpenTool }: 
           {tool === 1 ? '+ Invité' : tool === 2 ? 'Placer un invité' : '+ Poste prévu'}
         </button>}
       {feedback ? <span role="status" className="ud-action-feedback">{feedback}</span> :
-        <button type="button" className="ud-central-link" onClick={onOpenTool}>Outil complet</button>}
+        <button type="button" className="ud-central-link" onClick={onOpenTool}>Détails et actions</button>}
     </>
   );
 

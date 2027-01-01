@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Images, Link2, Loader2, Trash2, UploadCloud, X } from 'lucide-react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
+import { PanelDetails, usePanelSurface } from '../ui/PanelSurface';
 import { FieldError, fieldClass, labelClass } from '../ui/Modal';
 
-export function AlbumApp() {
+export function AlbumApp({ focusId }: { focusId?: number } = {}) {
   const { media, uploadPhoto, addMedia, deleteMedia, workspace, notify } = useWorkspace();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -12,11 +13,12 @@ export function AlbumApp() {
   const [urlMode, setUrlMode] = useState(false);
   const [externalUrl, setExternalUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [lightbox, setLightbox] = useState<number | null>(null);
+  const [lightbox, setLightbox] = useState<number | null>(() => { const i = media.findIndex(m => m.id === focusId); return i >= 0 ? i : null; });
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
 
+  const panel = usePanelSurface();
   useEffect(() => {
-    if (lightbox === null) return;
+    if (lightbox === null || panel) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightbox(null);
       if (e.key === 'ArrowRight') setLightbox((i) => (i !== null && media.length ? (i + 1) % media.length : i));
@@ -24,7 +26,7 @@ export function AlbumApp() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lightbox, media.length]);
+  }, [lightbox, media.length, panel]);
 
   const handleFile = async (file?: File) => {
     if (!file) return;
@@ -83,7 +85,7 @@ export function AlbumApp() {
         >
           <UploadCloud size={34} className="mx-auto text-[#0071e3]" />
           <p className="mt-2 text-[16px] font-semibold text-[#1d1d1f]">Chaque invité contribue au souvenir.</p>
-          <p className="mt-1 text-[12.5px] text-[#6e6e73]">Glissez une photo ici ou sélectionnez-la depuis votre téléphone ou ordinateur. Elle est optimisée automatiquement pour tous les écrans.</p>
+          {!panel && <p className="mt-1 text-[12.5px] text-[#6e6e73]">Glissez une photo ici ou sélectionnez-la depuis votre téléphone ou ordinateur. Elle est optimisée automatiquement pour tous les écrans.</p>}
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input type="text" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Légende (ex. L’ouverture du bal)" aria-label="Légende de la photo" className={`${fieldClass} py-2 text-[13px]`} />
             <input type="text" value={uploader} onChange={(e) => setUploader(e.target.value)} placeholder="Votre prénom" aria-label="Votre prénom" className={`${fieldClass} py-2 text-[13px]`} />
@@ -117,6 +119,7 @@ export function AlbumApp() {
           <FieldError message={error} />
         </div>
 
+        <PanelDetails title={`Contributions (${media.length} photos)`}>
         <div className="flex flex-col justify-between rounded-[24px] bg-gradient-to-br from-[#fdf2f8] to-[#eff6ff] p-6 lg:col-span-5">
           <div>
             <Images size={28} className="text-pink-500" />
@@ -134,6 +137,7 @@ export function AlbumApp() {
             </div>
           </div>
         </div>
+        </PanelDetails>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -165,7 +169,7 @@ export function AlbumApp() {
       </div>
 
       {lightbox !== null && media[lightbox] && (
-        <div className="fixed inset-0 z-[110] flex flex-col bg-black/90 p-4 backdrop-blur-sm" data-aime-ignore onClick={() => setLightbox(null)}>
+        <div className={panel ? "ud-inline-photo flex flex-col" : "fixed inset-0 z-[110] flex flex-col bg-black/90 p-4 backdrop-blur-sm"} data-panel-form={panel ? true : undefined} data-aime-ignore onClick={() => { if (!panel) setLightbox(null); }} onKeyDown={e => { if (panel && e.key === 'Escape') { e.stopPropagation(); setLightbox(null); } }}>
           <div className="flex justify-end">
             <button type="button" onClick={() => setLightbox(null)} className="rounded-full bg-white/15 p-2 text-white hover:bg-white/25" aria-label="Fermer la photo">
               <X size={22} />

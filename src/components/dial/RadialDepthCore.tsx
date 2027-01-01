@@ -6,9 +6,9 @@ import { tableOf, tableLabel } from './radialDepthModel';
 
 const RSVP: Record<Attendance,string>={ confirmed:'Confirmé', pending:'En attente', declined:'Décliné' };
 
-export function GuestDepthCore({ guest, scope, blocked, arrived, onToggleArrival, onMove, onBack, time }: {
+export function GuestDepthCore({ guest, scope, blocked, arrived, onToggleArrival, onMove, onBack, onDetails, time }: {
   guest: Contact; scope: ActionScope; blocked: boolean; arrived: boolean; onToggleArrival: () => void;
-  onMove: (table: number) => void; onBack: () => void; time?: string;
+  onMove: (table: number) => void; onBack: () => void; onDetails?: () => void; time?: string;
 }) {
   const { workspace, workspaceSlug, dataSource, loading, error: workspaceError, mode, updateContact }=useWorkspace();
   const [edit,setEdit]=useState<'table'|'rsvp'|null>(null);
@@ -54,6 +54,6 @@ export function GuestDepthCore({ guest, scope, blocked, arrived, onToggleArrival
     {arrived&&time&&<span className="ud-action-feedback" role="status">Arrivé · session locale</span>}
     {feedback&&<span className="ud-action-feedback" role="status">{feedback}</span>}
     {blocked&&<span className="ud-depth-note">Brouillon de simulation en attente</span>}
-    <button type="button" className="ud-central-link" onClick={onBack}>← Retour</button>
+    <div className="ud-depth-guest-links">{onDetails && <button type="button" className="ud-central-link" onClick={onDetails} disabled={!ready()}>Fiche</button>}<button type="button" className="ud-central-link" onClick={onBack}>← Retour</button></div>
   </div>;
 }

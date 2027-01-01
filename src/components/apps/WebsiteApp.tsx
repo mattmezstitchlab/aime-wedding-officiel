@@ -2,10 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, Globe2, Save } from 'lucide-react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { frDate } from '../../lib/format';
+import { PanelDetails, usePanelInvite, usePanelSurface } from '../ui/PanelSurface';
 import { FieldError, fieldClass, labelClass } from '../ui/Modal';
 
 export function WebsiteApp() {
   const { workspace, tasks, openPublicInvite, updateWorkspace, notify, reportContext } = useWorkspace();
+  const panel = usePanelSurface();
+  const panelInvite = usePanelInvite();
   const [profile, setProfile] = useState({
     welcome_message: '', story: '', dress_code: '', program_note: '', access_notes: '', hashtag: '', contact_email: '',
   });
@@ -64,6 +67,11 @@ export function WebsiteApp() {
           <h4 className="text-[15px] font-semibold text-[#1d1d1f]">Contenu du site public</h4>
           <p className="mt-0.5 text-[12px] text-[#6e6e73]">Publiez une fois. Invitations, RSVP et infos pratiques suivent.</p>
         </div>
+        {panel && <div>
+          <label htmlFor="web-prog" className={labelClass}>Programme résumé</label>
+          <textarea id="web-prog" rows={5} value={profile.program_note} onChange={(e) => setProfile({ ...profile, program_note: e.target.value })} className={fieldClass} />
+        </div>}
+        <PanelDetails title="Autres informations du site">
         <div>
           <label htmlFor="web-welcome" className={labelClass}>Message d’accueil</label>
           <textarea id="web-welcome" rows={2} value={profile.welcome_message} onChange={(e) => setProfile({ ...profile, welcome_message: e.target.value })} className={fieldClass} />
@@ -82,10 +90,10 @@ export function WebsiteApp() {
             <input id="web-tag" value={profile.hashtag} onChange={(e) => setProfile({ ...profile, hashtag: e.target.value })} className={fieldClass} />
           </div>
         </div>
-        <div>
+        {!panel && <div>
           <label htmlFor="web-prog" className={labelClass}>Programme résumé</label>
           <input id="web-prog" value={profile.program_note} onChange={(e) => setProfile({ ...profile, program_note: e.target.value })} className={fieldClass} />
-        </div>
+        </div>}
         <div>
           <label htmlFor="web-access" className={labelClass}>Informations d’accessibilité</label>
           <textarea id="web-access" rows={2} value={profile.access_notes} onChange={(e) => setProfile({ ...profile, access_notes: e.target.value })} className={fieldClass} />
@@ -94,6 +102,7 @@ export function WebsiteApp() {
           <label htmlFor="web-email" className={labelClass}>E-mail de contact</label>
           <input id="web-email" type="email" value={profile.contact_email} onChange={(e) => setProfile({ ...profile, contact_email: e.target.value })} className={fieldClass} />
         </div>
+        </PanelDetails>
         <FieldError message={error} />
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" onClick={save} disabled={saving} className="apple-pill inline-flex items-center gap-2 px-4 py-2.5 text-[13px]">
@@ -106,10 +115,11 @@ export function WebsiteApp() {
       </div>
 
       {/* Live preview */}
+      <PanelDetails title="Aperçu de la page publique">
       <div className="lg:col-span-7">
         <div className="mb-2 flex items-center justify-between px-1">
           <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-emerald-600"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Aperçu public en direct</span>
-          <button type="button" onClick={() => openPublicInvite()} className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0071e3] hover:underline">
+          <button type="button" onClick={() => panelInvite ? panelInvite() : openPublicInvite()} className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0071e3] hover:underline">
             Ouvrir la page RSVP <ExternalLink size={12} />
           </button>
         </div>
@@ -148,13 +158,14 @@ export function WebsiteApp() {
             </div>
             <div className="flex items-center justify-between pt-1">
               <span className="text-[12px] font-semibold text-[#0071e3]">{profile.hashtag}</span>
-              <button type="button" onClick={() => { reportContext('Bouton RSVP du site public', 'site-rsvp', workspace?.name, 'website'); openPublicInvite(); }} className="apple-pill px-4 py-2 text-[12px]">
+              <button type="button" onClick={() => { reportContext('Bouton RSVP du site public', 'site-rsvp', workspace?.name, 'website'); if (panelInvite) panelInvite(); else openPublicInvite(); }} className="apple-pill px-4 py-2 text-[12px]">
                 Répondre à l’invitation
               </button>
             </div>
           </div>
         </div>
       </div>
+      </PanelDetails>
     </div>
   );
 }

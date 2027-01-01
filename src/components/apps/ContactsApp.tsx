@@ -3,12 +3,16 @@ import { Check, Copy, Download, ExternalLink, Mail, Plus, Search, Send, Trash2, 
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { Contact } from '../../types';
 import { attendanceLabel, downloadCsv, frDate } from '../../lib/format';
+import { PanelDetails, usePanelInvite, usePanelSurface } from '../ui/PanelSurface';
 import { Modal, FieldError, fieldClass, labelClass } from '../ui/Modal';
 
-export function ContactsApp() {
+export function ContactsApp({ focusId }: { focusId?: number } = {}) {
   const {
     contacts, mode, workspace, workspaceSlug, addContact, updateContact, deleteContact, openPublicInvite, notify, reportContext,
   } = useWorkspace();
+  const panel = usePanelSurface();
+  const [focusedId, setFocusedId] = useState(focusId);
+  const panelInvite = usePanelInvite();
   const [filter, setFilter] = useState<'all' | 'confirmed' | 'pending' | 'declined'>('all');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -34,6 +38,7 @@ export function ContactsApp() {
   }, [contacts]);
 
   const filtered = contacts.filter((c) => {
+    if (focusedId !== undefined && c.id !== focusedId) return false;
     if (filter !== 'all' && c.attendance !== filter) return false;
     if (search && !`${c.name} ${c.group_name} ${c.email} ${c.role}`.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
@@ -112,8 +117,9 @@ export function ContactsApp() {
 
   return (
     <div data-app-context="contacts" className="space-y-5">
+      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => setFocusedId(undefined)}>← Tous les invités</button>}
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {focusedId === undefined && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { id: 'confirmed', label: 'Confirmés', value: counts.confirmed, sub: `${counts.seats} personnes avec accompagnants`, color: 'text-emerald-600', bg: 'bg-emerald-50' },
           { id: 'pending', label: 'En attente', value: counts.pending, sub: 'À relancer en un clic', color: 'text-amber-600', bg: 'bg-amber-50' },
@@ -125,17 +131,17 @@ export function ContactsApp() {
             type="button"
             onClick={() => setFilter(c.id as typeof filter)}
             className={`rounded-[20px] p-4 text-left transition ring-2 ${filter === c.id ? 'bg-white ring-[#0071e3] shadow-sm' : 'bg-white ring-black/[0.06] hover:ring-black/15'}`}
-            data-aime-label={`Filtrer ${c.label}`}
+            aria-pressed={filter === c.id} data-aime-label={`Filtrer ${c.label}`}
           >
             <span className={`inline-block rounded-lg px-2 py-0.5 text-[11px] font-semibold ${c.bg} ${c.color}`}>{c.label}</span>
             <p className={`mt-2 text-[30px] font-bold tracking-tight ${c.color}`}>{c.value}</p>
-            <p className="text-[11px] text-[#6e6e73]">{c.sub}</p>
+            {!panel && <p className="text-[11px] text-[#6e6e73]">{c.sub}</p>}
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Action toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {focusedId === undefined && <div className="ud-contact-toolbar flex flex-wrap items-center justify-between gap-2">
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#6e6e73]" />
           <input
@@ -148,6 +154,8 @@ export function ContactsApp() {
           />
         </div>
         <div className="flex flex-wrap gap-2">
+          {panel && <button type="button" onClick={openAdd} className="apple-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px]"><UserPlus size={14}/> Ajouter</button>}
+          <PanelDetails title="Partager et exporter">
           {pendingList.length > 0 && (
             <button
               type="button"
@@ -168,7 +176,7 @@ export function ContactsApp() {
           </button>
           <button
             type="button"
-            onClick={() => openPublicInvite()}
+            onClick={() => panelInvite ? panelInvite() : openPublicInvite()}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f5f7] px-3.5 py-2 text-[12px] font-semibold text-[#0071e3] hover:bg-blue-50"
             data-aime-label="Aperçu de la vue invité sans compte"
           >
@@ -189,11 +197,12 @@ export function ContactsApp() {
           >
             <Download size={15} />
           </button>
-          <button type="button" onClick={openAdd} className="apple-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px]">
+          </PanelDetails>
+          {!panel && <button type="button" onClick={openAdd} className="apple-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px]">
             <UserPlus size={14} /> Ajouter
-          </button>
+          </button>}
         </div>
-      </div>
+      </div>}
 
       {/* Contacts list */}
       <div className="space-y-2.5">
@@ -201,7 +210,7 @@ export function ContactsApp() {
           <div
             key={c.id}
             onClick={() => reportContext(c.name, `contact-${c.id}`, `${attendanceLabel(c.attendance)} · Table ${c.table_number}`, 'contacts')}
-            className="rounded-2xl bg-white p-4 ring-1 ring-black/[0.06] transition hover:ring-[#0071e3]/30"
+            className="ud-contact-card rounded-2xl bg-white p-4 ring-1 ring-black/[0.06] transition hover:ring-[#0071e3]/30"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-[180px] flex-1">
@@ -211,7 +220,7 @@ export function ContactsApp() {
                   {c.plus_one && <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10.5px] font-medium text-purple-700">+1 accompagnant</span>}
                 </div>
                 <p className="mt-0.5 text-[11.5px] text-[#6e6e73]">
-                  {c.email || c.phone || c.role} · Table {c.table_number || 1}
+                  {panel && focusedId === undefined ? c.role : c.email || c.phone || c.role} · Table {c.table_number || 1}
                 </p>
                 {(c.dietary || c.accessibility_needs) && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -281,17 +290,8 @@ export function ContactsApp() {
               <input id="c-group" value={form.group_name} onChange={(e) => setForm({ ...form, group_name: e.target.value })} className={fieldClass} placeholder="Famille, amis, équipe…" />
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="c-email" className={labelClass}>E-mail</label>
-              <input id="c-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={fieldClass} />
-            </div>
-            <div>
-              <label htmlFor="c-phone" className={labelClass}>Téléphone</label>
-              <input id="c-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={fieldClass} />
-            </div>
-          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className={panel ? 'ud-two-fields' : 'contents'}>
             <div>
               <label htmlFor="c-status" className={labelClass}>Réponse</label>
               <select id="c-status" value={form.attendance} onChange={(e) => setForm({ ...form, attendance: e.target.value })} className={fieldClass}>
@@ -304,6 +304,7 @@ export function ContactsApp() {
               <label htmlFor="c-table" className={labelClass}>N° de table / place</label>
               <input id="c-table" type="number" min={1} value={form.table_number} onChange={(e) => setForm({ ...form, table_number: e.target.value })} className={fieldClass} />
             </div>
+            </div>
             <div>
               <label htmlFor="c-role" className={labelClass}>Rôle</label>
               <input id="c-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={fieldClass} />
@@ -313,6 +314,17 @@ export function ContactsApp() {
             <input type="checkbox" checked={form.plus_one} onChange={(e) => setForm({ ...form, plus_one: e.target.checked })} className="h-4 w-4 accent-[#0071e3]" />
             Vient avec un accompagnant (+1)
           </label>
+          <PanelDetails title="Coordonnées et besoins particuliers">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="c-email" className={labelClass}>E-mail</label>
+              <input id="c-email" type={panel ? "text" : "email"} inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={fieldClass} />
+            </div>
+            <div>
+              <label htmlFor="c-phone" className={labelClass}>Téléphone</label>
+              <input id="c-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={fieldClass} />
+            </div>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="c-diet" className={labelClass}>Contraintes alimentaires</label>
@@ -323,6 +335,7 @@ export function ContactsApp() {
               <input id="c-access" value={form.accessibility_needs} onChange={(e) => setForm({ ...form, accessibility_needs: e.target.value })} className={fieldClass} />
             </div>
           </div>
+          </PanelDetails>
           <FieldError message={error} />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setModalOpen(false)} className="rounded-full bg-[#f5f5f7] px-5 py-2.5 text-[14px] font-medium">Annuler</button>

@@ -32,12 +32,12 @@
   overscroll-behavior: contain;
 }
 
-.un-dial button, .un-dial input, .un-dial select, .un-dial textarea {
+.un-dial button:where(:not(.ud-app-content *)), .un-dial input:where(:not(.ud-app-content *)), .un-dial select:where(:not(.ud-app-content *)), .un-dial textarea:where(:not(.ud-app-content *)) {
   font-family: inherit;
   color: var(--ud-ink);
 }
 
-.un-dial button {
+.un-dial button:where(:not(.ud-app-content *)) {
   cursor: pointer;
   border: 0;
   background: none;
@@ -596,9 +596,9 @@
   font-weight: 550;
   color: var(--ud-ink);
 }
-.un-dial input,
-.un-dial select,
-.un-dial textarea {
+.un-dial input:where(:not(.ud-app-content *)),
+.un-dial select:where(:not(.ud-app-content *)),
+.un-dial textarea:where(:not(.ud-app-content *)) {
   width: 100%;
   min-width: 0;
   border-radius: 10px;
@@ -955,7 +955,6 @@ html.a11y-reduce-motion .un-dial *::after {
   white-space: nowrap;
   clip-path: inset(50%);
 }
-.un-dial.ud-heritage .ud-focus-dialog,
 .aime-heritage-guide {
   position: fixed;
   inset: 0;
@@ -972,27 +971,7 @@ html.a11y-reduce-motion .un-dial *::after {
   overflow-y: auto;
   user-select: text;
 }
-.un-dial.ud-heritage .ud-focus-dialog::backdrop,
 .aime-heritage-guide::backdrop { background: rgba(15, 14, 19, .40); }
-.un-dial.ud-heritage .ud-focus-heading {
-  position: sticky;
-  top: -16px;
-  z-index: 2;
-  margin: -16px -16px 12px;
-  padding: 13px 16px;
-  background: #222129;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid #ffffff20;
-}
-.un-dial.ud-heritage .ud-focus-heading h2 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  color: #f5f4f8;
-}
 .un-dial.ud-heritage button.ud-focus-close {
   color: #131217;
   background: #fff;
@@ -1002,22 +981,6 @@ html.a11y-reduce-motion .un-dial *::after {
   width: 32px;
   flex: 0 0 32px;
   line-height: 1;
-}
-.un-dial.ud-heritage .un-dial-panel.ud-focus-content {
-  color-scheme: light;
-  width: 100%;
-  max-height: none;
-  min-width: 0;
-  max-width: none;
-  overflow: visible;
-  flex: initial;
-  align-self: stretch;
-  background: #f8f7f5;
-  border: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-  border-radius: 16px;
-  padding: 14px;
 }
 .aime-heritage-guide { padding: 22px; color-scheme: dark; }
 @media (max-width: 459px) {
@@ -1156,3 +1119,261 @@ html.a11y-reduce-motion .un-dial *::after {
   .un-dial.ud-heritage .ud-depth-trail {gap:3px; inset-inline:4px;}
 }
 .un-dial.ud-heritage .ud-depth-guest-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;max-width:100%;}
+
+
+/* AIME® V5. The tool is a non-modal sibling of the dial, never a layer over it.
+   Business data/actions are shared with the existing desktop; styles stay scoped. */
+.un-dial.ud-heritage {
+  --ud-side-width: clamp(330px, 30vw, 390px);
+}
+.un-dial.ud-heritage.ud-side-open .un-dial-body {
+  gap: 20px;
+  padding-bottom: 76px;
+}
+.un-dial.ud-heritage .ud-side-panel {
+  flex: 0 0 var(--ud-side-width);
+  width: var(--ud-side-width);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  overflow: hidden;
+  border: 1px solid #393842;
+  background: #1b1a20;
+  color: #f5f4f8;
+  --ud-ink: #f5f4f8;
+  --ud-dim: #b7b4c3;
+  --ud-rule: #3a3944;
+  border-radius: 20px;
+  color-scheme: dark;
+  user-select: text;
+  -webkit-user-select: text;
+  font-family: Outfit, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ud-side-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex:0 0 auto;
+  gap:12px;
+  padding:15px 16px;
+  border-bottom:1px solid #393842;
+}
+.ud-side-heading h2 {
+  font-size:19px;
+  font-weight:550;
+  margin:0;
+  line-height:1.2;
+  overflow-wrap:anywhere;
+}
+.ud-side-content {
+  flex:1 1 auto;
+  min-height:0;
+  min-width:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+  scrollbar-color:#514e5a transparent;
+  overscroll-behavior:contain;
+  padding:14px;
+}
+.ud-side-settings {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  font-size:13px;
+}
+.ud-side-settings h4 {margin:0;font-size:15px;font-weight:600;}
+.ud-side-settings p {font-size:12px;color:#b7b4c3;margin:0;}
+.ud-side-settings [style*="color: #12283c"], .ud-side-settings [style*="color: #3f5366"] {color:#b7b4c3!important;}
+.ud-side-settings .un-dial-field {font-size:12px;color:#dddbe4;gap:6px;}
+.un-dial.ud-heritage .ud-side-panel :is(input:not([type=checkbox]):not([type=range]):not([type=file]),select,textarea) {
+  border-radius:10px;
+  border:1px solid #4b4955;
+  background:#131217;
+  color:#f5f4f8;
+  font-size:14px;
+  padding:9px 10px;
+  min-width:0;
+  width:100%;
+  box-sizing:border-box;
+}
+.un-dial.ud-heritage .ud-side-panel input[type=search] {padding-left:34px;}
+.ud-side-panel input[type=checkbox],.ud-side-panel input[type=range] {accent-color:#aec6ff;}
+.ud-side-panel :is(input,textarea)::placeholder {color:#a6a3b2;}
+.ud-side-panel .un-dial-box,
+.ud-side-panel .un-dial-preview-note {background:#232229;color:#f5f4f8;border:1px solid #383741;padding:12px;}
+.ud-side-panel .un-dial-row {border-color:#ffffff12;font-size:12px;color:#dddbe4;}
+.ud-side-panel .un-dial-row strong {color:#f5f4f8;}
+.ud-side-panel .un-dial-notice {background:#3a2c20;color:#ffd9a8;border:1px solid #6b4d2a;}
+.ud-side-panel .un-dial-success {background:#183c30;color:#95e6c1;}
+.un-dial.ud-heritage .ud-side-panel :is(button.ud-pill,button.ud-chip,.un-dial-schedule button) {background:#292830;color:#f5f4f8;border:1px solid #494752;box-shadow:none;padding:7px 10px;min-height:34px;font-size:12px;}
+.un-dial.ud-heritage .ud-side-panel :is(button.ud-dark,button.ud-on) {background:#fff;color:#131217;border-color:#fff;}
+.un-dial.ud-heritage .ud-side-panel button:hover {filter:brightness(1.12);}
+.ud-side-panel .un-dial-schedule {gap:6px;max-height:300px;}
+.ud-side-panel .un-dial-schedule button {white-space:normal;}
+.ud-side-panel .un-dial-schedule button span {white-space:normal;overflow:visible;}
+.ud-side-footer {flex:0 0 auto;border-top:1px solid #393842;padding:10px;max-height:44%;overflow-y:auto;}
+.ud-side-footer .un-dial-action-bar {margin:0 0 4px;padding:8px;background:#232229!important;border:1px solid #393842;box-shadow:none;}
+.ud-side-footer .un-dial-action-bar .un-dial-chips {width:100%;justify-content:flex-end;}
+.ud-side-footer .un-dial-action-bar > div:first-child {flex-basis:100%!important;}
+.ud-disclosure {border:1px solid #3b3944;border-radius:12px;background:#201f26;min-width:0;max-width:100%;overflow:hidden;}
+.ud-disclosure > summary {cursor:pointer;color:#d9d7e1;font-size:12px;font-weight:500;padding:10px 12px;list-style-position:inside;}
+.ud-disclosure > summary:hover {background:#2b2933;}
+.ud-disclosure > summary:focus-visible {outline:2px solid #a6cfff;outline-offset:-2px;}
+.ud-disclosure-content {display:flex;flex-direction:column;gap:9px;padding:8px 10px 10px;}
+.ud-disclosure > .un-dial-box {margin:0 8px 8px;padding:8px;border:0;}
+.ud-disclosure > p {padding:0 12px 10px;font-size:12px;color:#c1becb;}
+.ud-impact-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+.ud-impact-grid > div {display:flex;flex-direction:column;gap:3px;padding:10px 11px;background:#232229;border:1px solid #373640;border-radius:11px;min-width:0;}
+.ud-impact-grid span {font-size:11px;color:#b7b4c3;}
+.ud-impact-grid strong {font-size:21px;font-weight:550;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.ud-impact-grid small {font-size:11px;color:#b7b4c3;}
+.ud-impact-grid .ud-impact-wide {grid-column:1/-1;}
+.ud-budget-summary {display:flex;flex-direction:column;gap:7px;}
+.ud-budget-summary > strong {font-size:29px;font-weight:600;line-height:1.2;}
+.ud-budget-summary > span {color:#b7b4c3;}
+.ud-budget-summary .ud-impact-grid {margin:6px 0;}
+/* No nested overlay: forms and album photos replace the content of their own tool only. */
+.ud-app-content [data-app-context]:has(> [data-panel-form]) > :not([data-panel-form]) {display:none!important;}
+.ud-inline-form {display:flex;flex-direction:column;gap:12px;outline:none!important;}
+.ud-inline-form-heading {display:flex;align-items:center;justify-content:space-between;gap:9px;}
+.ud-inline-form-heading h3 {font-size:17px;font-weight:550;margin:0;}
+.ud-app-content .ud-inline-back {width:32px;height:32px;border-radius:50%;background:#302e38;color:white;display:grid;place-items:center;flex-shrink:0;}
+.ud-inline-photo img {max-height:46vh;object-fit:contain;}
+.ud-inline-photo > div {gap:8px;flex-wrap:wrap;}
+.ud-inline-photo > div:last-of-type {padding:9px 0;}
+.ud-embedded-invite {position:relative;min-width:0;overflow:hidden;}
+.ud-embedded-invite .glass-bar {position:relative;background:#232229;border-color:#3a3944;padding:8px;min-height:0;height:auto;}
+.ud-embedded-invite [class*="min-h-[70vh]"] {min-height:120px;}
+.ud-app-content [hidden] {display:none!important;}
+/* Compact dark design tokens. Only inside the existing tools mounted by DialToolContent. */
+.ud-app-content {font-family:Outfit,sans-serif;min-width:0;color:#f5f4f8;font-size:13px;}
+.ud-app-content * {min-width:0;}
+.ud-app-content :is(p,h3,h4,label) {overflow-wrap:anywhere;}
+.ud-app-content [data-app-context] {display:flex;flex-direction:column;gap:12px;min-width:0;}
+.ud-app-content [data-app-context] > * {margin-block:0!important;}
+.ud-app-content .grid {grid-template-columns:minmax(0,1fr);gap:8px;}
+.ud-app-content .grid:is(.grid-cols-2,.grid-cols-3,.grid-cols-4) {grid-template-columns:repeat(2,minmax(0,1fr));}
+.ud-app-content [class*=":col-span-"] {grid-column:auto;}
+.ud-app-content .col-span-full {grid-column:1/-1;}
+.ud-app-content [class*="min-w-["] {min-width:0!important;}
+.ud-app-content [class*="max-w-["] {max-width:100%;}
+.ud-app-content :is(.w-40,.w-32) {width:auto;flex:1 0 90px;}
+.ud-app-content :is(.p-4,.p-5,.p-6) {padding:12px;}
+.ud-app-content :is(.px-5,.px-6) {padding-inline:11px;}
+.ud-app-content :is(.py-10,.py-24) {padding-block:20px;}
+.ud-app-content :is(.space-y-5,.space-y-4,.space-y-3) > :not(:last-child) {margin-block-end:10px;}
+.ud-app-content :is(.text-\[30px\],.text-\[28px\],.text-\[26px\],.text-\[24px\],.text-\[22px\]) {font-size:21px;line-height:1.2;}
+.ud-app-content :is(.text-\[11px\],.text-\[10px\],.text-\[10\.5px\]) {font-size:11px;line-height:1.4;}
+.ud-app-content :is(h1,h2,h3,h4,.sf-title) {font-family:Outfit,sans-serif;letter-spacing:normal;}
+.ud-app-content :is([class~="bg-white"],[class*="bg-white/"],[class*="bg-[#f5f5f7]"],[class*="bg-[#fafafc]"],[class*="bg-[#e8e8ed]"],[class*="bg-[#ececf0]"],[class*="bg-gradient-to-"],[class~="bg-black/5"]) {background:#28272f;box-shadow:none;}
+.ud-app-content :is([class*="text-[#1d1d1f]"],[class*="text-[#424245]"]) {color:#f5f4f8;}
+.ud-app-content :is([class*="text-[#6e6e73]"],[class*="text-[#86868b]"]) {color:#b7b4c3;}
+.ud-app-content :is([class*="text-[#0071e3]"],[class*="text-blue-"],[class*="text-[#6366f1]"]) {color:#a6cfff;}
+.ud-app-content :is([class*="bg-blue-50"],[class*="bg-[#0071e3]/"]) {background:#26334a;}
+.ud-app-content :is([class*="bg-emerald-50"],[class*="bg-green-50"]) {background:#17372e;}
+.ud-app-content :is([class*="text-emerald-"],[class*="text-green-"]) {color:#91e3b9;}
+.ud-app-content :is([class*="bg-amber-50"],[class*="bg-orange-50"]) {background:#473323;}
+.ud-app-content :is([class*="text-amber-"],[class*="text-orange-"],[class*="text-[#ea580c]"]) {color:#ffd39b;}
+.ud-app-content :is([class*="bg-red-50"],[class*="bg-rose-50"]) {background:#45292e;}
+.ud-app-content :is([class*="text-red-"],[class*="text-rose-"]) {color:#ffb1b8;}
+.ud-app-content :is([class*="bg-pink-50"],[class*="bg-purple-50"]) {background:#39304a;}
+.ud-app-content :is([class*="text-pink-"],[class*="text-purple-"]) {color:#e2aefb;}
+.ud-app-content :is([class*="border-black/"],[class*="divide-black/"]) {border-color:#3d3b46;--tw-divide-opacity:1;}
+.ud-app-content [class*="divide-black/"] > :not(:last-child) {border-color:#3d3b46;}
+.ud-app-content [class*="ring-black/"] {--tw-ring-color:#3d3b46;}
+.ud-app-content button {cursor:pointer;min-height:30px;font-family:Outfit,sans-serif;max-width:100%;overflow-wrap:anywhere;}
+.ud-app-content button:disabled {cursor:default;}
+.ud-app-content button.apple-pill, .ud-app-content button[aria-pressed=true] {background:#fff;color:#131217;box-shadow:none;border-color:#fff;}
+.ud-app-content button.apple-pill:hover, .ud-app-content button[aria-pressed=true]:hover {background:#e5e3eb;color:#131217;}
+.ud-app-content button:is([class~="bg-[#1d1d1f]"],[class~="bg-[#0071e3]"]) {background:#fff;color:#131217;}
+.ud-app-content button[class~="bg-red-600"] {background:#ae2634;color:#fff;}
+.ud-app-content button[class~="bg-emerald-500"] {background:#22724f;color:#fff;}
+.ud-app-content button[class~="bg-amber-500"] {background:#875719;color:#fff;}
+.ud-app-content button:has(>img) {padding:0;min-height:0;}
+.ud-app-content button[class*="hover:bg-"]:hover:not([aria-pressed=true]):not(.apple-pill) {background:#3c3948;color:#fff;}
+.ud-app-content input[type=file].hidden {display:none;}
+.ud-app-content input[type=checkbox] {width:16px;height:16px;}
+.ud-app-content .ud-budget-item > div:first-child {flex-basis:100%;}
+.ud-app-content .ud-budget-item .w-32 {text-align:left;}
+.ud-app-content .ud-budget-item .w-40 {max-width:90px;}
+.ud-app-content .ud-budget-item > div:first-child > div {flex-wrap:wrap;}
+.ud-app-content .ud-disclosure {width:100%;}
+.ud-app-content .overflow-x-auto {max-width:100%;}
+.ud-app-content a {color:#a6cfff;}
+@media (min-width: 900px) {
+  .un-dial.ud-heritage.ud-side-open .un-dial-topbar,
+  .un-dial.ud-heritage.ud-side-open .ud-depth-trail,
+  .un-dial.ud-heritage.ud-side-open .ud-draft-indicator {
+    right:calc(var(--ud-side-width) + 22px);
+  }
+  .un-dial.ud-heritage.ud-side-open .un-dial-tool-list {right:calc(var(--ud-side-width) + 22px);}
+}
+@media (max-width:899px) {
+  .un-dial.ud-heritage.ud-side-open .un-dial-body {
+    flex-direction:column;
+    align-items:center;
+    padding:64px 0 14px;
+    overflow-y:auto;
+    overflow-x:hidden;
+    gap:10px;
+  }
+  .un-dial.ud-heritage.ud-side-open .un-dial-measure {
+    flex:0 0 auto;
+    height:clamp(330px,78vw,530px);
+    min-height:clamp(330px,78vw,530px);
+    width:100%;
+  }
+  .un-dial.ud-heritage.ud-side-open .ud-side-panel {
+    flex:0 0 auto;
+    width:100%;
+    max-width:560px;
+    height:auto;
+    max-height:none;
+    align-self:center;
+  }
+  .un-dial.ud-heritage.ud-side-open .ud-side-content {max-height:57dvh;min-height:100px;}
+  .un-dial.ud-heritage.ud-side-open .ud-side-footer {max-height:none;}
+  .un-dial.ud-heritage.ud-side-open .ud-depth-trail {position:relative;inset:auto;min-height:38px;flex-shrink:0;max-width:100%;}
+}
+@media (max-width:459px) {
+  .un-dial.ud-heritage.ud-side-open .un-dial-body {padding-top:88px;}
+}
+.ud-app-content .ud-return-list {align-self:flex-start;display:inline-flex;align-items:center;gap:6px;color:#a6cfff;background:#25242c;border:1px solid #3b3944;border-radius:999px;padding:7px 12px;font-size:12px;}
+
+/* Contact cards: information and actions each have a full row, including narrow panels. */
+.ud-app-content .ud-contact-toolbar {display:flex;flex-direction:column;align-items:stretch;gap:8px;}
+.ud-app-content .ud-contact-toolbar > div:first-child {flex:0 0 auto;width:100%;max-width:none;min-width:0;}
+.ud-app-content .ud-contact-toolbar > div:last-child {width:100%;align-items:center;}
+.ud-app-content .ud-contact-toolbar > div:last-child > .ud-disclosure {flex:1 1 190px;}
+.ud-app-content .ud-contact-toolbar > div:last-child > button {flex:0 0 auto;}
+.ud-app-content .ud-contact-card > div {flex-direction:column;align-items:stretch;gap:10px;}
+.ud-app-content .ud-contact-card > div > div:first-child {flex:0 0 auto;width:100%;}
+.ud-app-content .ud-contact-card > div > div:last-child {width:100%;justify-content:flex-start;gap:5px;}
+.ud-app-content .ud-contact-card > div > div:last-child > div {flex:1 0 auto;}
+.ud-app-content [data-app-context="contacts"] > .grid button[aria-pressed=true] {
+  background:#2b2a34;color:#f5f4f8;box-shadow:inset 0 0 0 1px #a6cfff;
+}
+.ud-app-content [data-app-context="contacts"] > .grid button[aria-pressed=true]:hover {background:#32313c;}
+.ud-app-content [data-app-context="contacts"] .ud-contact-card p {overflow-wrap:anywhere;}
+.ud-app-content .ud-two-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.ud-app-content .ud-contact-card [class*="text-"][class*="10.5px"] {font-size:11px;}
+.ud-app-content .ud-inline-form form > .flex.justify-end {position:sticky;bottom:-14px;margin-inline:-14px;padding:12px 14px;background:#1b1a20;border-top:1px solid #393842;z-index:2;}
+.ud-app-content .ud-inline-form > .ud-disclosure {order:10;}
+.ud-side-panel .un-dial-badge {background:#2b2934;border-color:#494752;color:#d9d7e1;}
+.ud-side-settings label[style*="background: rgba(255"] {background:#28272f!important;color:#dddbe4!important;}
+.ud-side-settings [style*="background: #fff"] {background:#28272f!important;}
+.ud-app-content .ud-task-card {display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:start;gap:8px;}
+.ud-app-content .ud-task-card > div {grid-column:2/4;}
+.ud-app-content .ud-task-card > button:nth-of-type(2) {grid-column:2;justify-self:start;}
+.ud-app-content .ud-task-card > button:nth-of-type(3) {grid-column:3;}
+.ud-app-content .ud-vendor-card > div:first-child > div:first-child {flex-wrap:wrap;align-items:flex-start;}
+.ud-app-content .ud-vendor-card > div:first-child > div:first-child > div {flex:1 1 175px;}
+@media (max-width: 899px) {
+  .un-dial.ud-heritage.ud-side-open .ud-side-content {max-height:none;overflow:visible;}
+}
