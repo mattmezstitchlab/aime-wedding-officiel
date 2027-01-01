@@ -16,7 +16,7 @@ export function CadranPage() {
   const navigate = useNavigate();
   const { user, session, signOut, loading:authLoading } = useAuth();
   const { launch } = useLaunch();
-  const { enterPersonalWorkspace, enterLocalDemo } = useWorkspace();
+  const { enterPersonalWorkspace, enterLocalDemo, setAimeOpen } = useWorkspace();
 
   const url = new URLSearchParams(window.location.search);
   const initialToolValue = url.get('tool');
@@ -29,6 +29,7 @@ export function CadranPage() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const infoRef = useRef<HTMLDialogElement>(null);
+  useEffect(()=>{const show=()=>infoRef.current?.showModal();window.addEventListener('aime:cadran-info',show);return()=>window.removeEventListener('aime:cadran-info',show);},[]);
   const initialAuthResolved=useRef(false);
   const personalRequest=useRef(0);
   useEffect(()=>{
@@ -152,7 +153,7 @@ export function CadranPage() {
             <button type="button" onClick={() => setFeedbackOpen(true)} className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[12px] font-semibold text-[#a6cfff] hover:bg-[#222129]" data-testid="cadran-feedback-btn">
               <MessageSquarePlus size={14} /> <span className="hidden sm:inline">Remarque</span><span className="sr-only sm:hidden">Remarque</span>
             </button>
-            <button type="button" onClick={() => infoRef.current?.showModal()} className="rounded-full p-2 text-[#d5d3dd] hover:bg-[#222129]" aria-label="Guide Rosace et informations" aria-haspopup="dialog"><CircleHelp size={18}/></button>
+            <button type="button" onClick={() => setAimeOpen(true)} className="rounded-full p-2 text-[#d5d3dd] hover:bg-[#222129]" aria-label="Ouvrir le guide Rosace" aria-haspopup="dialog"><CircleHelp size={18}/></button>
             {user ? (
               <details ref={accountRef} className="aime-account-menu" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();if(accountRef.current){accountRef.current.open=false;accountRef.current.querySelector('summary')?.focus();}}}}>
                 <summary aria-label="Mon profil" title="Mon profil" data-testid="account-profile-toggle"><ProfileAvatar name={currentName}/><span className="hidden sm:inline">{currentName}</span><ChevronDown size={13} aria-hidden="true"/></summary>
@@ -227,10 +228,10 @@ export function CadranPage() {
           <button type="button" className="rounded-full bg-white/10 px-3 py-1 text-[20px]" aria-label="Fermer le guide" onClick={() => infoRef.current?.close()}>×</button>
         </div>
         <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-[#d5d3dd]">
-          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. Les actions principales se trouvent au centre ; le bouton d’information ou « Ouvrir » affiche le panneau latéral sans déplacer la rosace. La flèche sous le centre remonte d’un niveau. Sur les écrans étroits, le panneau est placé sous le cadran.</p>
+          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. Les actions principales se trouvent au centre ; le crayon à 12 heures permet de modifier et les détails s’ouvrent dans un panneau sans déplacer la rosace. La flèche sous le centre remonte d’un niveau. Sur les écrans étroits, le panneau est placé sous le cadran.</p>
           <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » ouvre les détails à côté de la rosace. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
           <p><strong className="text-white">Jour J</strong> · Les horaires du programme réel remplacent les outils. Choisissez une phase, puis un instrument, une table et un invité. Le marqueur reste à l’heure de la phase. Les arrivées sont pointées en mémoire de session uniquement ; le placement et le RSVP sont enregistrés via le bureau existant.</p>
-          <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour fermer le panneau puis remonter d’un niveau. Le fil d’Ariane en haut permet de revenir à chaque niveau. Le dock donne accès au cadran, à la synthèse et aux instruments utiles.</p>
+          <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour fermer le panneau puis remonter d’un niveau. Le fil d’Ariane en haut permet de revenir à chaque niveau. Le dock donne accès au cadran, à la synthèse et à l’accessibilité.</p>
           <div className="border-t border-white/10 pt-3" data-testid="cadran-collective-strip">
             <strong className="text-white">Expérimentation publique</strong>
             <p>Du 1er au 17 janvier 2027 inclus (heure de Paris). Présentation envisagée le 18 janvier à 13 h 13.</p>

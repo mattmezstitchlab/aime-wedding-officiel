@@ -483,6 +483,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   // Global click observation: AIME adapts to what the user clicks.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
+      if (window.location.pathname === '/cadran') return;
       const target = e.target as HTMLElement | null;
       if (!target || !(target instanceof Element)) return;
       if (target.closest('[data-aime-ignore]')) return;
@@ -706,18 +707,20 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const requestOpenApp = useCallback(
     (appId: AppId) => {
+      if (location.pathname === '/cadran' && appId !== 'causality') {
+        window.dispatchEvent(new CustomEvent('aime:dial-app', {detail:{id:appId}}));
+        return;
+      }
       setPendingApp({ appId, nonce: Date.now() + Math.random() });
       if (location.pathname !== '/bureau' && location.pathname !== '/') {
         navigate(`/bureau?app=${appId}`);
         return;
       }
       if (location.pathname === '/') {
-        const desktopEl = document.getElementById('bureau-interactif');
-        if (desktopEl) {
-          desktopEl.scrollIntoView({ behavior: accessibility.reduceMotion ? 'auto' : 'smooth', block: 'start' });
-        } else {
-          navigate(`/bureau?app=${appId}`);
-        }
+        const tool:Partial<Record<AppId,number>>={planning:0,contacts:1,seating:2,budget:3,vendors:5,contracts:6,logistics:7,album:10};
+        if(tool[appId]!==undefined)navigate('/cadran?tool='+tool[appId]);
+        else if(appId==='overview')navigate('/cadran?surface=overview');
+        else navigate('/bureau?app='+appId);
       }
     },
     [location.pathname, navigate, accessibility.reduceMotion]
@@ -725,8 +728,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const openCreditSimulator = useCallback(() => {
     setCreditFocusNonce(Date.now());
-    requestOpenApp('budget');
-  }, [requestOpenApp]);
+    if(location.pathname==='/cadran')window.dispatchEvent(new CustomEvent('aime:dial-app',{detail:{id:'budget',credit:true}}));
+    else requestOpenApp('budget');
+  }, [requestOpenApp,location.pathname]);
 
   const openPublicInvite = useCallback((slug?: string) => {
     setPublicInviteSlug(slug || slugRef.current);

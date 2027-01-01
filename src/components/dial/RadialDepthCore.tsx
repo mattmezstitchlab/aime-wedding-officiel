@@ -1,11 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Info, Pencil } from 'lucide-react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { Attendance, Contact } from '../../types';
 import { actionScopeMatches, type ActionScope } from './RadialActions';
 import { tableOf, tableLabel } from './radialDepthModel';
 import { ProfileAvatar } from '../ui/ProfileAvatar';
-import { DepthBack } from './DepthBack';
+import { DepthBack, DepthEdit } from './DepthBack';
 
 const RSVP: Record<Attendance,string>={ confirmed:'Confirmé', pending:'En attente', declined:'Décliné' };
 
@@ -50,8 +49,9 @@ export function GuestDepthCore({ guest, scope, blocked, arrived, onToggleArrival
     </div>
     <div className="ud-core-actions">
       <button className="ud-pill ud-dark ud-mini" type="submit" disabled={busy||!ready()}>{busy?'En cours…':'Enregistrer'}</button>
-      {onDetails&&<button type="button" className="ud-core-secondary" aria-label="Voir le profil complet" title="Voir le profil complet" disabled={busy||!ready()} onClick={()=>{cancel();onDetails();}}><Info size={16}/></button>}
+      
     </div>
+    {onDetails&&<button type="button" className="ud-central-link" disabled={busy||!ready()} onClick={()=>{cancel();onDetails();}}>Profil complet</button>}
     {error&&<span role="alert" className="ud-action-error" title={error}>{error}</span>}
     <DepthBack onClick={cancel} label="Annuler les modifications" disabled={busy}/>
   </form>;
@@ -60,10 +60,8 @@ export function GuestDepthCore({ guest, scope, blocked, arrived, onToggleArrival
     <div className="ud-depth-name" data-testid="dial-core-big" title={guest.name}>{guest.name}</div>
     <div className="ud-unit">{tableLabel(tableOf(guest),mode)} · {RSVP[guest.attendance]||'Réponse inconnue'}{guest.plus_one?' · +1':''}</div>
     {(feedback || (arrived&&time) || blocked) && <span className="ud-action-feedback" role="status">{blocked?'Brouillon en attente':feedback||'Arrivé · local'}</span>}
-    <div className="ud-core-actions">
-      {time?<><button type="button" className="ud-pill ud-dark ud-mini" disabled={!ready()} onClick={onToggleArrival} title="Pointage local, non enregistré sur le serveur">{arrived?'Annuler arrivée':'Confirmer arrivée'}</button><button type="button" className="ud-core-secondary" aria-label="Modifier l’invité" title="Modifier l’invité" disabled={!ready()} onClick={start}><Pencil size={15}/></button></>:<button type="button" className="ud-pill ud-dark ud-mini" disabled={!ready()} onClick={start}>Modifier</button>}
-    </div>
-    {time&&<span className="ud-local-label">Pointage local</span>}
+    <DepthEdit label="Modifier l’invité" disabled={!ready()} onClick={start}/>
+    {time&&<><button type="button" className="ud-pill ud-dark ud-mini" disabled={!ready()} onClick={onToggleArrival} title="Pointage local, non enregistré sur le serveur">{arrived?'Annuler arrivée':'Confirmer arrivée'}</button><span className="ud-local-label">Pointage local</span></>}
     <DepthBack onClick={onBack}/>
   </div>;
 }

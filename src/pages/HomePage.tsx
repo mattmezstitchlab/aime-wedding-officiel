@@ -12,10 +12,10 @@ export function HomePage() {
   return (
     <div className="bg-white text-[#1d1d1f]">
       <a
-        href="#bureau-interactif"
+        href="/cadran"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:rounded-full focus:bg-[#0071e3] focus:px-4 focus:py-2 focus:text-white"
       >
-        Aller directement au bureau interactif
+        Aller directement au cadran
       </a>
       <Navbar />
       <main>
