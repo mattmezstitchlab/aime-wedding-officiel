@@ -19,6 +19,9 @@ export interface WorkspaceProfile {
   program_note?: string;
   organization?: string;
   contact_email?: string;
+  /** Contexte métier choisi à la création. N’accorde aucun droit. */
+  universe?: 'mariage' | 'famille' | 'association' | 'entreprise';
+  preferred_role?: string;
 }
 
 export interface Workspace {

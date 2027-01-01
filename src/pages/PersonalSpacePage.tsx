@@ -6,6 +6,8 @@ import { useWorkspace, apiFetch } from '../contexts/WorkspaceContext';
 import { fieldClass, labelClass } from '../components/ui/Modal';
 import { useNavigate } from 'react-router-dom';
 import { ProfileAvatar } from '../components/ui/ProfileAvatar';
+import { safeInternalNext } from '../lib/safeNext';
+import { isUniverseId, universeById } from '../lib/universes';
 
 interface ProfilePayload {
   profile: {
@@ -32,11 +34,14 @@ function frDateTime(iso?: string) {
 export function PersonalSpacePage() {
   const { launch } = useLaunch();
   const { user, session, loading: authLoading, requestMagicOtp, verifyEmailOtp, signOut } = useAuth();
-  const { enterLocalDemo, enterPersonalWorkspace, reportContext } = useWorkspace();
+  const { enterLocalDemo, enterPersonalWorkspace, reportContext, openWorkspaceCreator } = useWorkspace();
   const navigate = useNavigate();
 
   const signupsOpen = launch.features.signups;
   const nextParam = new URLSearchParams(window.location.search).get('next') || (window.location.hostname === 'cadran.lemondeaime.com' ? '/cadran' : null);
+  const pendingUniverse = new URLSearchParams(window.location.search).get('univers');
+  const pendingCreate = new URLSearchParams(window.location.search).get('creer') === '1';
+  const universeHint = isUniverseId(pendingUniverse) ? universeById(pendingUniverse) : null;
   const initialHashRef = useRef(typeof window !== 'undefined' ? window.location.hash : '');
   const magicHashHandledRef = useRef(false);
   const afterVerifyRedirectRef = useRef(false);
@@ -58,8 +63,10 @@ export function PersonalSpacePage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const targetAfterAuth = useCallback((slug: string) => {
-    return nextParam === '/cadran' ? '/cadran' : `/bureau?espace=${encodeURIComponent(slug)}`;
-  }, [nextParam]);
+    if (pendingCreate) return `/espace-personnel?creer=1${universeHint ? `&univers=${universeHint.id}` : ''}`;
+    if (nextParam === '/cadran') return '/cadran';
+    return safeInternalNext(nextParam) || `/bureau?espace=${encodeURIComponent(slug)}`;
+  }, [nextParam, pendingCreate, universeHint]);
 
   // Gérer les liens magiques expirés / refusés renvoyés dans l’URL par Supabase Auth
   useEffect(() => {
@@ -118,13 +125,18 @@ export function PersonalSpacePage() {
         const prof = await fetchProfile(session.access_token!);
         applyProfile(prof);
         enterPersonalWorkspace(prof.personalWorkspaceSlug);
+        if (pendingCreate) {
+          setRedirecting(false);
+          openWorkspaceCreator(universeHint?.id ?? null);
+          return;
+        }
         navigate(targetAfterAuth(prof.personalWorkspaceSlug), { replace: true });
       } catch (e) {
         setRedirecting(false);
         setError(e instanceof Error ? e.message : 'Impossible de préparer votre profil. Réessayez.');
       }
     })();
-  }, [authLoading, user, session?.access_token, fetchProfile, applyProfile, enterPersonalWorkspace, navigate, targetAfterAuth]);
+  }, [authLoading, user, session?.access_token, fetchProfile, applyProfile, enterPersonalWorkspace, navigate, targetAfterAuth, pendingCreate, universeHint, openWorkspaceCreator]);
 
   // Si déjà connecté et arrivant sur ?next=/cadran explicitement, permettre l’accès direct demandé
   useEffect(() => {
@@ -133,6 +145,15 @@ export function PersonalSpacePage() {
       navigate('/cadran', { replace: true });
     }
   }, [authLoading, user, session?.access_token, nextParam, navigate]);
+
+  const creatorOpenedRef = useRef(false);
+  useEffect(() => {
+    if (authLoading || !user || !pendingCreate || creatorOpenedRef.current) return;
+    if (initialHashRef.current.includes('access_token=')) return;
+    creatorOpenedRef.current = true;
+    openWorkspaceCreator(universeHint?.id ?? null);
+    window.history.replaceState({}, '', '/espace-personnel');
+  }, [authLoading, user, pendingCreate, universeHint, openWorkspaceCreator]);
 
   // Chargement profil affiché uniquement sur la page de compte non redirigée automatiquement
   useEffect(() => {
@@ -181,6 +202,12 @@ export function PersonalSpacePage() {
       applyProfile(prof);
       enterPersonalWorkspace(prof.personalWorkspaceSlug);
       reportContext('Connexion sans mot de passe réussie', 'otp-verify', 'E-mail vérifié par Supabase Auth et profil créé');
+      if (pendingCreate) {
+        setRedirecting(false);
+        openWorkspaceCreator(universeHint?.id ?? null);
+        window.history.replaceState({}, '', '/espace-personnel');
+        return;
+      }
       navigate(targetAfterAuth(prof.personalWorkspaceSlug), { replace: true });
     } catch (e) {
       setRedirecting(false);
@@ -261,6 +288,11 @@ export function PersonalSpacePage() {
           </span>
         </div>
         <h1 className="sf-headline mt-3 text-[38px] text-[#1d1d1f] sm:text-[54px]">Accéder à mon bureau personnel.</h1>
+        {universeHint && (
+          <p className="mt-4 max-w-2xl rounded-2xl bg-[#f5f5f7] px-5 py-4 text-[15px] leading-relaxed text-[#1d1d1f]" data-testid="pending-universe">
+            Univers présélectionné : <strong>{universeHint.label}</strong> — {universeHint.verb}. Après le profil, vous nommerez l’espace. La place choisie n’accorde aucun droit d’administration.
+          </p>
+        )}
         <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#6e6e73]">
           Une seule adresse e-mail suffit : recevez un lien magique et un code temporaire, sans mot de passe. Le bureau de démonstration fictif Camille &amp; Gabriel reste ouvert sans compte.
         </p>

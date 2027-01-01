@@ -21,9 +21,12 @@ export function Footer() {
           <div>
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Découvrir</p>
             <ul className="space-y-2">
+              <li><a href="/mariage" className="hover:underline">Mariage</a></li>
+              <li><a href="/famille" className="hover:underline">Famille</a></li>
+              <li><a href="/association" className="hover:underline">Association</a></li>
+              <li><a href="/entreprise" className="hover:underline">Entreprise</a></li>
               <li><a href="https://cadran.lemondeaime.com/cadran" className="hover:underline">Le cadran</a></li>
-              {cockpit.sections.ensemble && <li><a href="/ensemble" className="hover:underline">Ensemble · Cockpit collectif</a></li>}
-              <li><a href="/causalite" className="hover:underline">Causalité intelligente</a></li>
+              {cockpit.sections.ensemble && <li><a href="/ensemble" className="hover:underline">Manifeste Ensemble</a></li>}
               <li><a href="/disponibilites" className="hover:underline">Disponibilités</a></li>
               
             </ul>
@@ -32,8 +35,10 @@ export function Footer() {
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Usages</p>
             <ul className="space-y-2">
               <li><a href="/budget" className="hover:underline">Budget & financement</a></li>
-              <li><a href="/espace-personnel" className="hover:underline">Espace personnel</a></li>
-              <li><button type="button" onClick={() => requestOpenApp('vendors')} className="hover:underline">Prestataires & briefs</button></li>
+              <li><a href="/causalite" className="hover:underline">Intelligence · causalité</a></li>
+              <li><a href="/architecture" className="hover:underline">Architecture</a></li>
+              <li><a href="/memoire" className="hover:underline">Mémoire</a></li>
+              <li><a href="/espace-personnel" className="hover:underline">Connexion</a></li>
             </ul>
           </div>
           <div>

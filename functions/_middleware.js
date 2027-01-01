@@ -4,6 +4,8 @@
 const appRoutes = new Set([
   '/bureau', '/admin', '/connexion', '/espace-personnel', '/cadran',
   '/ensemble', '/causalite', '/budget', '/accessibilite', '/participer',
+  '/mariage', '/famille', '/association', '/entreprise',
+  '/architecture', '/memoire', '/intelligence',
   '/confidentialite', '/conditions', '/disponibilites',
 ]);
 const privateRoutes = new Set(['/admin', '/connexion', '/espace-personnel', '/cadran']);

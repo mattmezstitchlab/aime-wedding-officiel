@@ -1,5 +1,7 @@
 import { examples, projectImpact } from '../src/lib/collective.ts';
 import { editorials } from '../src/lib/editorials.ts';
+import { UNIVERS, isUniverseId } from '../src/lib/universes.ts';
+import { safeInternalNext } from '../src/lib/safeNext.ts';
 import { normalizeCockpit } from '../src/lib/cockpitConfig.js';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -107,6 +109,10 @@ try {
   check(projectImpact('association', 60, 15).balance === 0, 'Atelier · équilibre à 60 participants');
   const extra = projectImpact('association', 70, 15);
   check(extra.balance === -150 && extra.actions[1].includes('150') && extra.actions[2].includes('70 kits'), 'Atelier · même impact pour la trésorerie et les bénévoles');
+  check(UNIVERS.length === 4 && UNIVERS.every((item) => isUniverseId(item.id) && existsSync(new URL('../public' + item.image, import.meta.url))), 'Quatre univers avec visuel existant');
+  check(new Set(UNIVERS.map((item) => item.mode)).size === 2, 'Mariage sur le moteur mariage, les trois autres sur le moteur universel');
+  check(UNIVERS.every((item) => item.roles.length >= 4 && item.instruments.length === 12), 'Rôles et douze instruments par univers');
+  check(safeInternalNext('/famille?creer=1') === '/famille?creer=1' && safeInternalNext('https://evil.example') === null && safeInternalNext('//evil.example') === null, 'Redirection interne limitée aux chemins connus');
 
   console.log(`FINANCE CHECKS: ${checks} validations locales, 0 échec`);
 } finally {

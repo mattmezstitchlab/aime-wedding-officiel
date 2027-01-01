@@ -364,6 +364,7 @@ body, button, input, select, textarea, optgroup, table, code, pre, kbd, samp {
 .aime-finance-controls > div { background:#fff; border-radius:var(--aime-radius,24px); padding:16px; box-shadow:0 0 0 1px rgba(0,0,0,.06); }
 
 .editorial-frame { min-height: clamp(32rem, 66svh, 52rem); }
+.universe-hero { min-height: calc(100svh - 44px); }
 .editorial-shade { background: linear-gradient(90deg, rgb(5 10 18 / .81), rgb(5 10 18 / .58) 38%, transparent 80%); }
 @media (max-width: 760px) {
   .editorial-shade { background: linear-gradient(0deg, rgb(5 10 18 / .93), rgb(5 10 18 / .63) 55%, transparent 100%); }

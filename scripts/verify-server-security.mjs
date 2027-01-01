@@ -327,7 +327,8 @@ async function runAll() {
   const { onRequest } = await import('../functions/_middleware.js');
   const appPaths = ['/bureau', '/admin', '/connexion', '/espace-personnel?next=/cadran',
     '/cadran', '/cadran/', '/conditions', '/confidentialite', '/disponibilites',
-    '/ensemble', '/ensemble/', '/causalite', '/causalite/', '/budget', '/budget/', '/accessibilite', '/accessibilite/', '/participer', '/participer/'];
+    '/ensemble', '/ensemble/', '/causalite', '/causalite/', '/budget', '/budget/', '/accessibilite', '/accessibilite/', '/participer', '/participer/',
+    '/mariage', '/famille', '/association', '/entreprise', '/architecture', '/memoire', '/intelligence'];
   for (const route of appPaths) {
     let fetchedPath = '';
     const res = await onRequest({
