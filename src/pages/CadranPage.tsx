@@ -128,7 +128,7 @@ export function CadranPage() {
             <div className="min-h-0 flex-1">
               {publicSandboxReady ? (
                 <React.Suspense fallback={<div className="flex min-h-[380px] items-center justify-center gap-2 text-[14px] text-[#aaa9b6]"><Loader2 size={20} className="animate-spin text-[#a6cfff]" /> Chargement de la rosace…</div>}>
-                  <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} />
+                  <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} actionScope={{ kind: 'demo' }} />
                 </React.Suspense>
               ) : null}
             </div>
@@ -150,7 +150,7 @@ export function CadranPage() {
               <div className="mx-auto flex w-full max-w-[1360px] min-h-0 flex-1 flex-col px-2 sm:px-4">
                 <div className="min-h-0 flex-1">
                   <React.Suspense fallback={<div className="flex min-h-[380px] items-center justify-center gap-2 text-[14px] text-[#aaa9b6]"><Loader2 size={20} className="animate-spin text-[#a6cfff]" /> Chargement de la rosace…</div>}>
-                    <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} />
+                    <UniversalDialLazy openApp={openBusinessApp} theme="heritage" onDraftChange={setDirty} initialTool={initialTool} actionScope={{ kind: 'personal', slug: personalSlug }} />
                   </React.Suspense>
                 </div>
               </div>
@@ -173,6 +173,7 @@ export function CadranPage() {
         </div>
         <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-[#d5d3dd]">
           <p><strong className="text-white">Consulter</strong> · Un pictogramme affiche sa synthèse au centre. « Ouvrir l’outil » ouvre volontairement le bureau classique, où « Retour au cadran » permet de revenir. Cliquez à nouveau sur Consulter pour retrouver l’accueil.</p>
+          <p><strong className="text-white">Agir</strong> · Ajoutez un invité, changez son placement ou créez un poste prévu depuis le centre. La démo reste en mémoire locale ; vos actions personnelles sont enregistrées dans votre espace. Les autres instruments restent consultables et leur outil complet est accessible.</p>
           <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » donne accès aux détails. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
           <p><strong className="text-white">Jour J</strong> · 144 crans de dix minutes ; le centre affiche le moment en cours et le suivant. « Programme » dévoile la liste et ses réglages.</p>
           <p>Navigation clavier : flèches sur la couronne, Entrée pour sélectionner, Échap pour revenir.</p>

@@ -1043,3 +1043,65 @@ html.a11y-reduce-motion .un-dial *::after {
 @media (max-width: 459px) {
   .un-dial.ud-heritage .un-dial-tool-list { top: 90px; }
 }
+
+/* V3 — une seule étape de saisie dans le centre, sans toucher à la géométrie. */
+.un-dial.ud-heritage .ud-action-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, .7cqw, 8px);
+  width: 82%;
+  max-height: 94%;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.un-dial.ud-heritage .ud-action-form input,
+.un-dial.ud-heritage .ud-action-form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  max-height: 40px;
+  border-radius: 999px;
+  background: #222129;
+  border: 1px solid #6c697b;
+  color: #fff;
+  padding: 4px 9px;
+  font-size: clamp(12px, 2.7cqw, 16px);
+  touch-action: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.un-dial.ud-heritage .ud-action-label,
+.un-dial.ud-heritage .ud-action-note,
+.un-dial.ud-heritage .ud-action-feedback,
+.un-dial.ud-heritage .ud-action-error {
+  max-width: 94%;
+  font-size: clamp(10px, 2.15cqw, 13px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.un-dial.ud-heritage .ud-action-note {
+  color: #c4c3ce;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.un-dial.ud-heritage .ud-action-feedback { color: #94e5c4; }
+.un-dial.ud-heritage .ud-action-error {
+  color: #ffabb7;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 459px) {
+  .un-dial.ud-heritage .un-dial-modes button { gap: 3px; padding-inline: 8px; font-size: 12px; }
+  .un-dial.ud-heritage .un-dial-modes button svg { width: 12px; height: 12px; }
+  .un-dial.ud-heritage .ud-action-form { width: 86%; gap: 3px; }
+  .un-dial.ud-heritage .ud-action-form input,
+  .un-dial.ud-heritage .ud-action-form select { min-height: 26px; font-size: 16px; padding: 2px 6px; }
+  .un-dial.ud-heritage .ud-action-form .ud-action-note { font-size: 9px; }
+}
