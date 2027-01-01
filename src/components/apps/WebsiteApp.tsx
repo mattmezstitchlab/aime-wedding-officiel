@@ -1,3 +1,4 @@
+import { useLaunch } from '../../contexts/LaunchContext';
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, Globe2, Save } from 'lucide-react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
@@ -7,6 +8,7 @@ import { FieldError, fieldClass, labelClass } from '../ui/Modal';
 
 export function WebsiteApp() {
   const { workspace, tasks, openPublicInvite, updateWorkspace, notify, reportContext } = useWorkspace();
+  const { cockpit } = useLaunch();
   const panel = usePanelSurface();
   const panelInvite = usePanelInvite();
   const [profile, setProfile] = useState({
@@ -74,6 +76,7 @@ export function WebsiteApp() {
         <PanelDetails title="Autres informations du site">
         <div>
           <label htmlFor="web-welcome" className={labelClass}>Message d’accueil</label>
+          <button type="button" className="mb-2 rounded-full bg-[#f5f5f7] px-3 py-2 text-xs font-medium text-[#0071e3]" onClick={()=>setProfile(p=>({...p,...cockpit.website}))}>Appliquer le modèle LE MONDE AIME au brouillon</button>
           <textarea id="web-welcome" rows={2} value={profile.welcome_message} onChange={(e) => setProfile({ ...profile, welcome_message: e.target.value })} className={fieldClass} />
         </div>
         <div>

@@ -355,3 +355,10 @@ body, button, input, select, textarea, optgroup, table, code, pre, kbd, samp {
 .font-sans, .font-mono, .font-serif {
   font-family: 'Outfit' !important;
 }
+
+/* Réglages de vitrine publiés par le cockpit. Le cadran conserve son identité. */
+.aime-home .apple-pill { background:var(--aime-accent,#0064C8); }
+.aime-home .apple-link { color:var(--aime-accent,#0064C8); }
+.aime-home .aime-setting { border-radius:var(--aime-radius,24px); }
+.aime-home .aime-setting input[type=range] { accent-color:var(--aime-accent,#0064C8); }
+.aime-finance-controls > div { background:#fff; border-radius:var(--aime-radius,24px); padding:16px; box-shadow:0 0 0 1px rgba(0,0,0,.06); }

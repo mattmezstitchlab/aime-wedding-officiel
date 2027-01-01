@@ -1,3 +1,4 @@
+import { useLaunch } from '../../contexts/LaunchContext';
 import React, { useEffect, useState } from 'react';
 import { Accessibility, Check, Contrast, Eye, Hand, Keyboard, Save, Square, Type, Volume2, Zap } from 'lucide-react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
@@ -5,6 +6,7 @@ import { fieldClass } from '../ui/Modal';
 
 export function AccessibilityPanel({ compact = false }: { compact?: boolean }) {
   const { accessibility, updateAccessibility, speak, contacts, workspace, updateWorkspace, notify } = useWorkspace();
+  const { cockpit } = useLaunch();
   const [accessNotes, setAccessNotes] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
 
@@ -35,7 +37,7 @@ export function AccessibilityPanel({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <div data-app-context="accessibility" className="space-y-5">
+    <div data-app-context="accessibility" className="space-y-5"><button type="button" onClick={()=>updateAccessibility(cockpit.accessibility)} className="rounded-full bg-[#f5f5f7] px-4 py-2 text-sm font-medium text-[#0071e3]">Appliquer le profil de confort recommandé</button>
       <div className={`grid grid-cols-1 gap-4 ${compact ? '' : 'lg:grid-cols-12'}`}>
         <div className={`space-y-4 ${compact ? '' : 'lg:col-span-7'}`}>
           <div className="rounded-[24px] bg-white p-5 ring-1 ring-black/[0.06]">

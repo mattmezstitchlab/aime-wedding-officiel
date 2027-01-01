@@ -1,3 +1,5 @@
+import { readCockpit } from './_cockpit.js';
+import { DEFAULT_COCKPIT } from '../src/lib/cockpitConfig.js';
 import supabase from './db-client.js';
 import { setCors, handleOptions } from './_helpers.js';
 import { CATEGORIES } from '../src/lib/launchShared.js';
@@ -79,6 +81,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         ...state,
+        cockpit: await readCockpit().catch(() => DEFAULT_COCKPIT),
         rawSettingsUpdatedAt: settings?.updated_at || null,
         community: {
           totalContributions: Number(countRes.count || 0),

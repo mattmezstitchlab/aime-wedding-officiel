@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ChevronRight, Menu, Search, X } from 'lucide-react';
+import { useLaunch } from '../../contexts/LaunchContext';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { AppId } from '../../types';
 
 const NAV_LINKS = [
   { label: 'Vue d’ensemble', href: '#top' },
-  { label: 'Cadran', href: '#bureau' },
   { label: 'Causalité', href: '#causalite' },
   { label: 'Budget', href: '#budget' },
   { label: 'Accessibilité', href: '#accessibilite' },
@@ -24,6 +24,8 @@ export function UnMark({ size = 22, className = '' }: { size?: number; className
 
 export function Navbar() {
   const navigate = useNavigate();
+  const { cockpit } = useLaunch();
+  const links = useMemo(() => NAV_LINKS.filter(l => ({'#causalite':cockpit.sections.causality,'#budget':cockpit.sections.budget,'#accessibilite':cockpit.sections.inclusion,'#participer':cockpit.sections.participation} as Record<string,boolean>)[l.href] !== false), [cockpit.sections]);
   const { requestOpenApp, setNewWorkspaceModalOpen } = useWorkspace();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -46,9 +48,9 @@ export function Navbar() {
 
   const searchItems = useMemo(() => {
     const base = [
-      ...NAV_LINKS.map((l) => ({ label: l.label, desc: `Aller à la section ${l.label}`, run: () => { document.querySelector(l.href)?.scrollIntoView({ behavior: 'smooth' }); } })),
+      ...links.map((l) => ({ label: l.label, desc: `Aller à la section ${l.label}`, run: () => { document.querySelector(l.href)?.scrollIntoView({ behavior: 'smooth' }); } })),
       { label: 'Ouvrir mon cadran', desc: 'Bureau radial AIME®', run: () => { window.location.href = 'https://cadran.lemondeaime.com/cadran'; } },
-      { label: 'Simuler un crédit', desc: 'Mensualité, TAEG, durée et amortissement', run: () => { document.querySelector('#budget')?.scrollIntoView({ behavior: 'smooth' }); } },
+      { label: 'Simuler un crédit', desc: 'Mensualité, taux nominal, durée et amortissement', run: () => { document.querySelector('#budget')?.scrollIntoView({ behavior: 'smooth' }); } },
       { label: 'Créer mon espace', desc: 'Espace personnel (ouverture progressive)', run: () => setNewWorkspaceModalOpen(true) },
       { label: 'Disponibilités des fonctions', desc: 'Voir ce qui est ouvert aujourd’hui', run: () => { window.location.href = '/disponibilites'; } },
     ];
@@ -62,20 +64,20 @@ export function Navbar() {
     appShortcuts.forEach((a) => base.push({ label: a.label, desc: 'Ouvrir dans le cadran', run: () => requestOpenApp(a.appId) }));
     const q = query.trim().toLowerCase();
     return q ? base.filter((i) => `${i.label} ${i.desc}`.toLowerCase().includes(q)) : base.slice(0, 7);
-  }, [query, navigate, requestOpenApp, setNewWorkspaceModalOpen]);
+  }, [query, navigate, requestOpenApp, setNewWorkspaceModalOpen, links]);
 
   return (
     <>
       {/* Global Apple-like nav */}
       <header className="glass-bar fixed top-0 right-0 left-0 z-[70] h-11 border-b border-black/[0.06] no-print">
-        <div className="mx-auto flex h-full max-w-[1024px] items-center justify-between px-4 sm:px-6">
-          <a href="#top" className="flex items-center gap-2 text-[#1d1d1f]" aria-label="AIME® — Retour en haut">
+        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-4 sm:px-6">
+          <a href="#top" className="flex items-center gap-2 text-[#1d1d1f]" aria-label="LE MONDE AIME — Retour en haut">
             <UnMark size={21} />
-            <span className="text-[16px] font-semibold tracking-tight">AIME<sup className="ml-0.5 text-[10px] font-semibold text-[#0071e3]">®</sup></span>
+            <span className="text-[16px] font-semibold tracking-tight">LE MONDE AIME</span>
           </a>
 
           <nav className="hidden items-center gap-4 whitespace-nowrap xl:gap-6 2xl:gap-7 lg:flex" aria-label="Navigation principale">
-            {NAV_LINKS.map((l) => (
+            {links.map((l) => (
               <a key={l.href} href={l.href} className="whitespace-nowrap text-[12px] font-normal text-[#1d1d1f]/90 transition hover:text-[#0071e3]">
                 {l.label}
               </a>
@@ -113,7 +115,7 @@ export function Navbar() {
         {mobileOpen && (
           <div className="absolute top-11 right-0 left-0 border-b border-black/10 bg-white/95 px-6 py-5 shadow-xl backdrop-blur-2xl lg:hidden">
             <nav className="flex flex-col gap-1" aria-label="Navigation mobile">
-              {NAV_LINKS.map((l) => (
+              {links.map((l) => (
                 <a
                   key={l.href}
                   href={l.href}

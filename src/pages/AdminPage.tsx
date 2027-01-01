@@ -1,3 +1,4 @@
+import { CockpitPanel } from '../components/admin/CockpitPanel';
 import React, { useCallback, useState } from 'react';
 import { ArrowLeft, Loader2, Lock, RefreshCw, Save, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../contexts/WorkspaceContext';
@@ -36,6 +37,7 @@ interface AdminRelease {
 }
 
 interface AdminData {
+  cockpit?: unknown;
   admin: { kind: string; label: string };
   diagnostics: { serviceRoleConfigured: boolean; adminTokenConfigured: boolean };
   settings: {
@@ -147,40 +149,22 @@ export function AdminPage() {
 
   const filteredContributions = (data?.contributions || []).filter((c) => filterStatus === 'all' || c.status === filterStatus);
 
-  const absoluteDownloadUrl = typeof window !== 'undefined' ? `${window.location.origin}/downloads/aime-launch-export.zip` : '/downloads/aime-launch-export.zip';
 
   return (
     <div className="min-h-screen bg-[#f5f5f7] px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <a href="/" className="inline-flex items-center gap-2 text-[14px] font-medium text-[#0071e3] hover:underline"><ArrowLeft size={16} /> Site public</a>
-          <a href="/bureau" className="text-[13px] font-medium text-[#0071e3]">Ouvrir le bureau</a>
+          <a href="/cadran" className="text-[13px] font-medium text-[#0071e3]">Ouvrir le cadran</a>
         </div>
 
         <div className="mt-6 flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#12283c] text-white"><ShieldCheck size={22} /></div>
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#0071e3]">AIME® · Privé</p>
-            <h1 className="sf-headline text-[34px] text-[#1d1d1f] sm:text-[44px]">Administration du lancement.</h1>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#0071e3]">LE MONDE AIME · Privé</p>
+            <h1 className="sf-headline text-[34px] text-[#1d1d1f] sm:text-[44px]">Cockpit d’administration.</h1>
             <p className="mt-1 text-[14px] text-[#6e6e73]">Authentification vérifiée côté serveur. Aucune clé de service n’est présente dans cette page.</p>
           </div>
-        </div>
-
-        {/* Bouton temporaire de téléchargement de la VRAIE archive complète (pas le ZIP standard) */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-[#0071e3]/20 bg-white p-5 shadow-sm" data-testid="admin-download-box">
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-[#1d1d1f]">Téléchargement temporaire — archive complète <code>aime-launch-export.zip</code></p>
-            <p className="mt-1 text-[12px] text-[#6e6e73]">Ce bouton sert directement le fichier binaire <code>/downloads/aime-launch-export.zip</code> (pas le ZIP standard de 413 Kio). Chemin annoncé : <code>/downloads/aime-launch-export.zip</code>.</p>
-            <a href={absoluteDownloadUrl} className="apple-link mt-1.5 inline-block break-all text-[12px]">{absoluteDownloadUrl}</a>
-          </div>
-          <a
-            href={absoluteDownloadUrl}
-            download="aime-launch-export.zip"
-            className="apple-pill shrink-0 px-5 py-2.5 text-[14px]"
-            data-testid="admin-download-archive"
-          >
-            Télécharger aime-launch-export.zip
-          </a>
         </div>
 
         {!data ? (
@@ -208,6 +192,8 @@ export function AdminPage() {
             {notice && <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-[13.5px] font-medium text-emerald-800" role="status">{notice}</div>}
             {actionError && <div className="rounded-2xl bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-800" role="alert">{actionError}</div>}
 
+            <CockpitPanel initial={data.cockpit} onSave={config=>runAction({action:"save_cockpit",config})}/>
+            <details className="space-y-5"><summary className="cursor-pointer rounded-2xl bg-white p-5 font-semibold">Administration historique · lancement, modération et diagnostics</summary>
             {/* 1. Configuration sécurisée des 6 activations indépendantes */}
             {flagsDraft && (
               <section className="rounded-[28px] bg-white p-6 shadow-sm sm:p-8" aria-label="Configuration des activations">
@@ -427,6 +413,7 @@ export function AdminPage() {
                 <p className="mt-3 text-[13px] text-[#6e6e73]">{privacyAdmin ? String((privacyAdmin as { error?: unknown }).error || '') : 'Chargement…'}</p>
               )}
             </section>
+            </details>
           </div>
         )}
       </div>

@@ -17,7 +17,7 @@ function buildScheduleInternal(input) {
   const p = capitalizedPrincipalFor(input);
   const n = Math.max(1, Math.round(Number(input.durationMonths) || 1));
   const r = Math.max(0, Number(input.annualRate) || 0) / 100 / 12;
-  const ins = Math.max(0, Number(input.insuranceMonthly) || 0);
+  const ins = p > 0 ? Math.max(0, Number(input.insuranceMonthly) || 0) : 0;
   const baseRaw = p === 0 ? 0 : r === 0 ? p / n : (p * r) / (1 - Math.pow(1 + r, -n));
   const mBase = round2(baseRaw); // mensualité hors assurance arrondie au centime
 
@@ -43,7 +43,7 @@ function buildScheduleInternal(input) {
   const sum = (fn) => round2(rows.reduce((acc, row) => acc + fn(row), 0));
   const totalPaid = sum((r) => r.payment);
   const insuranceTotal = round2(ins * n);
-  const totalInterest = round2(sum((r) => r.interest));
+  const totalInterest = round2(sum((r) => r.interest) + Math.max(0, round2(p) - round2(Number(input.principal) || 0)));
   const totalCost = round2(totalInterest + insuranceTotal);
   const firstBasePrincipalInterest = n > 0 ? rows[0].payment - round2(ins) : 0;
   const monthlyPayment = round2(mBase + ins);
