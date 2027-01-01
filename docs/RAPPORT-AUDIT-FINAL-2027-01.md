@@ -48,8 +48,7 @@
 
 ## B. Corrigé pendant cet audit
 
-Aucune correction de code n’a été nécessaire.  
-L’inspection et les suites de tests n’ont révélé aucun défaut fonctionnel, de navigation, de routage, de Design System ou de sécurité justifiant une modification dans cette branche. Les pages et composants existants fonctionnent comme attendu dans le cadre de l’expérimentation contrôlée.
+- **Hero** : les quatre pastilles de navigation (Mariage, Famille, Association, Entreprise) étaient collées en bas du hero, au-dessus des commandes vidéo. Elles masquaient Précédent, Lecture et Suivant. Elles sont retirées. Les quatre univers restent dans la barre du haut et dans les portes juste sous le hero. Le voile sombre s’arrête au-dessus de la barre de lecture, qui reste visible et cliquable.
 
 ## C. Encore nécessaire avant ouverture complète au public
 
