@@ -58,6 +58,14 @@ function seedTables(): LocalTables {
       dress_code: 'Élégance estivale (exemple fictif)',
       access_notes: 'Domaine fictif de plain-pied, chemin accessible aux fauteuils roulants, navettes adaptées sur réservation (données de démonstration).',
       program_note: '14h30 Cérémonie laïque · 16h00 Cocktail sous les oliviers · 19h30 Dîner · 22h30 Ouverture du bal',
+      music_playlist: [
+        { id:'demo-1', title:'Premier regard', artist:'Exemple fictif', seconds:208, phase:'Cérémonie laïque', cover:0 },
+        { id:'demo-2', title:'Au fil de nous', artist:'Exemple fictif', seconds:195, phase:'Cérémonie laïque', cover:1 },
+        { id:'demo-3', title:'Les oliviers', artist:'Exemple fictif', seconds:244, phase:'Cocktail sous les oliviers', cover:2 },
+        { id:'demo-4', title:'Lumière du soir', artist:'Exemple fictif', seconds:231, phase:'Dîner', cover:3 },
+        { id:'demo-5', title:'Notre constellation', artist:'Exemple fictif', seconds:217, phase:'Ouverture du bal', cover:4 },
+        { id:'demo-6', title:'Jusqu’au matin', artist:'Exemple fictif', seconds:260, phase:'Ouverture du bal', cover:5 },
+      ],
       hashtag: '#DemoCamilleGabriel',
       contact_email: 'demo-camille-gabriel@aime-demo.invalid',
     } as WorkspaceProfile,
@@ -307,7 +315,7 @@ export async function localDemoApiFetch(url: string, init?: RequestInit): Promis
       }
       if (body.profile && typeof body.profile === 'object') {
         ws.profile = { ...ws.profile, ...(body.profile as object) };
-        (FIELD_DESTINATIONS.profile || []).forEach((d) => destinationsSet.add(d));
+        if(Object.keys(body.profile).some(k=>k!=='music_playlist'))(FIELD_DESTINATIONS.profile || []).forEach((d) => destinationsSet.add(d));
       }
       ws.updated_at = new Date().toISOString();
       if (body.headcount !== undefined) {

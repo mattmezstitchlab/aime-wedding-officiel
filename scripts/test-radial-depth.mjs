@@ -31,3 +31,14 @@ data.phases=[];assert.equal(nodes([]).length,0);
 data.contacts=Array.from({length:26},(_,i)=>guest(i+1,'Invité '+i,1));
 assert.equal(nodes([...path,{kind:'table',number:1}]).length,26);
 console.log('OK: 12 instruments, heures exactes, relations table/invité, déplacement, arrivée locale, catégories et collections >12 sans troncature.');
+
+// Playlist : ordre réel, titres filtrés par phase, niveau sélectionné stable.
+data.phases=[{id:1,t:931,title:'Dîner',d:90,fixed:false,share:false},{id:2,t:1320,title:'Bal',d:90,fixed:false,share:false}];
+data.music=[{id:'a',title:'A',artist:'',seconds:120,phase:'Dîner',cover:0},{id:'b',title:'B',artist:'',seconds:180,phase:'Bal',cover:1},{id:'c',title:'C',artist:'',seconds:90,phase:'Dîner',cover:2}];
+const musicPath=[{kind:'tool',index:8}];
+assert.deepEqual(nodes(musicPath).map(n=>n.name),['A','B','C']);
+const dinnerMusic=[{kind:'phase',id:1},...musicPath];
+assert.deepEqual(nodes(dinnerMusic).map(n=>n.name),['A','C']);
+assert.equal(nodes([...dinnerMusic,{kind:'track',id:'c'}]).find(n=>n.name==='C').selected,true);
+assert.deepEqual(nodes([{kind:'phase',id:2},...musicPath]).map(n=>n.name),['B']);
+console.log('OK: playlist ordonnée, pochette associée, contexte Jour J et sélection.');

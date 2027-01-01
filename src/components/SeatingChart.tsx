@@ -88,13 +88,13 @@ export function SeatingChart({ mini = false }: { mini?: boolean }) {
               }}
               className={`group flex flex-col items-center rounded-[20px] border p-3 text-center transition ${
                 selectedId
-                  ? 'cursor-pointer border-[#0071e3]/35 bg-[#0071e3]/[0.04] hover:scale-[1.03] hover:bg-[#0071e3]/10'
+                  ? 'cursor-pointer border-black/8 bg-white hover:border-[#0071e3] hover:scale-[1.03]'
                   : 'border-black/8 bg-white'
               }`}
               aria-label={`Table ${t}, ${seated.length} personnes`}
               data-aime-label={`Table ${t}`}
             >
-              <div className={`flex h-11 w-11 items-center justify-center rounded-full text-[14px] font-semibold shadow-inner transition ${selectedId ? 'bg-[#0071e3] text-white' : 'bg-[#f5f5f7] text-[#1d1d1f]'}`}>
+              <div className={`flex h-11 w-11 items-center justify-center rounded-full text-[14px] font-semibold shadow-inner transition ${selectedId ? 'bg-[#f5f5f7] text-[#1d1d1f] group-hover:bg-[#0071e3] group-hover:text-white' : 'bg-[#f5f5f7] text-[#1d1d1f]'}`}>
                 {t}
               </div>
               {!mini && (

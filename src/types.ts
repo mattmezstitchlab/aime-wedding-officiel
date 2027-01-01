@@ -1,6 +1,16 @@
 export type WorkspaceMode = 'wedding' | 'universal';
 
+export interface PlaylistTrack {
+  id: string;
+  title: string;
+  artist: string;
+  seconds: number;
+  phase: string;
+  cover: number;
+}
+
 export interface WorkspaceProfile {
+  music_playlist?: PlaylistTrack[];
   welcome_message?: string;
   story?: string;
   dress_code?: string;

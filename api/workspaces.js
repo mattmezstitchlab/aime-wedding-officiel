@@ -164,6 +164,21 @@ export default async function handler(req, res) {
       const isDemo = isDemoWorkspaceRow(current);
       if (!(await authorizeWorkspaceAccess(req, res, current, { isWrite: true, demoFlag: 'demo', roleFeature: 'workspace' }))) return;
 
+      if (patch.profile && Object.prototype.hasOwnProperty.call(patch.profile, 'music_playlist')) {
+        const playlist = patch.profile.music_playlist;
+        const ids = new Set();
+        if (!Array.isArray(playlist) || playlist.length > 96 || playlist.some(t => {
+          if (!t || typeof t.id !== 'string' || !t.id || t.id.length > 120 || ids.has(t.id) ||
+            typeof t.title !== 'string' || !t.title.trim() || t.title.length > 100 ||
+            typeof t.artist !== 'string' || t.artist.length > 100 ||
+            !Number.isInteger(t.seconds) || t.seconds < 0 || t.seconds > 3600 ||
+            typeof t.phase !== 'string' || t.phase.length > 160 ||
+            !Number.isInteger(t.cover) || t.cover < 0 || t.cover > 5) return true;
+          ids.add(t.id);
+          return false;
+        })) return res.status(400).json({ error: 'Playlist invalide.' });
+        patch.profile = { ...patch.profile, music_playlist: playlist.map(({id,title,artist,seconds,phase,cover}) => ({id,title,artist,seconds,phase,cover})) };
+      }
       const cleanPatch = { updated_at: new Date().toISOString() };
       for (const k of ['name', 'subtitle', 'event_date', 'location', 'headcount', 'budget_total', 'owner_name', 'profile', 'currency']) {
         if (patch[k] !== undefined) cleanPatch[k] = patch[k];
@@ -194,7 +209,7 @@ export default async function handler(req, res) {
         }
       }
 
-      if (patch.profile && JSON.stringify(patch.profile) !== JSON.stringify(current.profile || {})) {
+      if (patch.profile && Object.entries(patch.profile).some(([k,v]) => k !== 'music_playlist' && JSON.stringify(v) !== JSON.stringify(current.profile?.[k]))) {
         ['Site public', 'Vue invité', 'AIME'].forEach((d) => destinationsSet.add(d));
         await recordPropagation(supabase, {
           workspace_slug: slug,
