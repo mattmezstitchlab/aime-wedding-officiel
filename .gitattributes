@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.mp4 binary
+*.webm binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.woff2 binary
+*.zip binary
+package-lock.json text eol=lf

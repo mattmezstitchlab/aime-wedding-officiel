@@ -1,0 +1,16 @@
+/bureau /index.html 200
+/bureau/ /index.html 200
+/bureau/* /index.html 200
+/admin /index.html 200
+/admin/ /index.html 200
+/connexion /index.html 200
+/confidentialite /index.html 200
+/confidentialite/ /index.html 200
+/conditions /index.html 200
+/conditions/ /index.html 200
+/espace-personnel /index.html 200
+/espace-personnel/ /index.html 200
+/cadran /index.html 200
+/cadran/ /index.html 200
+/disponibilites /index.html 200
+/disponibilites/ /index.html 200

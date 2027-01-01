@@ -1,0 +1,11 @@
+# Cloudflare Pages + Functions (ou Workers) — AUCUN SECRET DANS CE FICHIER.
+# Définir les secrets avec : npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY (ou via console Cloudflare Pages)
+# et : npx wrangler secret put ADMIN_API_TOKEN
+name = "aime-launch"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+# Variables non secrètes à compléter dans les paramètres Cloudflare Pages (ou section vars pour environnement non secret) :
+[vars]
+NEXT_PUBLIC_SUPABASE_URL = "https://VOTRE-PROJET.supabase.co"
