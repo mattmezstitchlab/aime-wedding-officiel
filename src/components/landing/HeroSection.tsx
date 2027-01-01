@@ -1,11 +1,9 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { HeroVideos } from './HeroVideos';
-import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { useLaunch } from '../../contexts/LaunchContext';
 
 export function HeroSection() {
-  const { requestOpenApp, enterLocalDemo } = useWorkspace();
   const { launch, now } = useLaunch();
 
   const beforeOpening = launch.timePeriod === 'prelaunch' && !launch.previewMode;
@@ -28,11 +26,6 @@ export function HeroSection() {
     { v: totalSec % 60, l: 's' },
   ];
 
-  const openBureauDemo = () => {
-    enterLocalDemo();
-    requestOpenApp('overview');
-  };
-
   return (
     <section id="top" className="bg-white pt-11">
       {/* Titre accessible aux lecteurs d’écran / SEO uniquement — le bloc texte répétitif de l’intro est supprimé visuellement */}
@@ -44,14 +37,13 @@ export function HeroSection() {
 
         {/* Boutons conservés, posés proprement sur le haut du slider vidéo (aucun bloc de texte répétitif) */}
         <div className="pointer-events-none absolute inset-x-0 top-4 z-30 flex flex-wrap items-center justify-center gap-3 px-4 sm:top-6" data-testid="hero-buttons-row">
-          <button
-            type="button"
-            onClick={openBureauDemo}
+          <a
+            href="https://cadran.lemondeaime.com/cadran"
             className="apple-pill pointer-events-auto px-6 py-3 text-[15px] shadow-lg sm:text-[16px]"
             data-testid="cta-explorer"
           >
-            Explorer le bureau
-          </button>
+            Explorer le cadran
+          </a>
           <a
             href="#participer"
             className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white/95 px-6 py-3 text-[15px] font-semibold text-[#1d1d1f] shadow-lg backdrop-blur-md transition hover:bg-white sm:text-[16px]"

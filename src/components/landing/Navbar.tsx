@@ -47,7 +47,8 @@ export function Navbar() {
   const searchItems = useMemo(() => {
     const base = [
       ...NAV_LINKS.map((l) => ({ label: l.label, desc: `Aller à la section ${l.label}`, run: () => { document.querySelector(l.href)?.scrollIntoView({ behavior: 'smooth' }); } })),
-      { label: 'Ouvrir le bureau complet', desc: 'Plein écran, dock et dossiers interactifs', run: () => navigate('/bureau') },
+      { label: 'Ouvrir mon cadran', desc: 'Bureau radial AIME®', run: () => { window.location.href = 'https://cadran.lemondeaime.com/cadran'; } },
+      { label: 'Ouvrir le bureau classique', desc: 'Plein écran, dock et dossiers interactifs', run: () => navigate('/bureau') },
       { label: 'Simuler un crédit', desc: 'Mensualité, TAEG, durée et amortissement', run: () => { document.querySelector('#budget')?.scrollIntoView({ behavior: 'smooth' }); } },
       { label: 'Créer mon espace', desc: 'Espace personnel (ouverture progressive)', run: () => setNewWorkspaceModalOpen(true) },
       { label: 'Disponibilités des fonctions', desc: 'Voir ce qui est ouvert aujourd’hui', run: () => { window.location.href = '/disponibilites'; } },
@@ -91,14 +92,13 @@ export function Navbar() {
             >
               <Search size={15} />
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('/bureau')}
+            <a
+              href="https://cadran.lemondeaime.com/cadran"
               className="apple-pill hidden px-3.5 py-1.5 text-[12px] sm:inline-flex"
-              data-aime-label="Ouvrir le bureau plein écran"
+              data-aime-label="Ouvrir mon cadran AIME®"
             >
-              Ouvrir le bureau
-            </button>
+              Mon cadran
+            </a>
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
@@ -124,8 +124,11 @@ export function Navbar() {
                   {l.label}
                 </a>
               ))}
-              <button type="button" onClick={() => { setMobileOpen(false); navigate('/bureau'); }} className="apple-pill mt-3 py-3 text-[15px]">
-                Ouvrir le bureau en plein écran
+              <a href="https://cadran.lemondeaime.com/cadran" className="apple-pill mt-3 py-3 text-center text-[15px]">
+                Ouvrir mon cadran
+              </a>
+              <button type="button" onClick={() => { setMobileOpen(false); navigate('/bureau'); }} className="mt-2 rounded-full bg-[#f5f5f7] py-3 text-[14px] font-medium text-[#1d1d1f]">
+                Bureau classique
               </button>
               <button type="button" onClick={() => { setMobileOpen(false); setNewWorkspaceModalOpen(true); }} className="mt-2 rounded-full bg-[#f5f5f7] py-3 text-[14px] font-medium text-[#1d1d1f]">
                 Créer mon espace
