@@ -799,3 +799,80 @@ html.a11y-reduce-motion .un-dial *::after {
   transition: none !important;
   animation: none !important;
 }
+
+/* AIME Universal — thème histoire, limité au cadran indépendant.
+   Les panneaux métier restent clairs et la logique / les données ne changent pas. */
+.un-dial.ud-heritage .un-dial-face {
+  filter: none;
+}
+.un-dial.ud-heritage .un-dial-modes {
+  background: #222129;
+  border-color: #3e3d48;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.un-dial.ud-heritage .un-dial-modes button {
+  color: #e8e7ed;
+}
+.un-dial.ud-heritage .un-dial-modes button:hover {
+  background: #34333e;
+}
+.un-dial.ud-heritage .un-dial-modes button.ud-on {
+  background: #fff;
+  color: #131217;
+  box-shadow: none;
+}
+.un-dial.ud-heritage .un-dial-topbar > .un-dial-badge {
+  background: #222129;
+  color: #e8e7ed;
+  border-color: #3e3d48;
+}
+/* Spécificité volontaire : le reset .un-dial button ne doit pas annuler le fond. */
+.un-dial.ud-heritage button.un-dial-tool,
+.un-dial.ud-heritage button.un-dial-tool.ud-active,
+.un-dial.ud-heritage button.un-dial-tool:focus-visible,
+.un-dial.ud-heritage button.un-dial-tool:hover {
+  background: #ffffff !important;
+  color: #131217 !important;
+  border: 1px solid #fff;
+  box-shadow: none;
+}
+.un-dial.ud-heritage button.un-dial-tool.ud-active {
+  box-shadow: 0 0 0 3px #8b72ff;
+}
+.un-dial.ud-heritage button.un-dial-tool:hover,
+.un-dial.ud-heritage button.un-dial-tool:focus-visible {
+  outline: 2px solid #a6cfff;
+  outline-offset: 3px;
+  z-index: 4;
+}
+.un-dial.ud-heritage .un-dial-caption {
+  color: #f5f4f8 !important;
+  text-shadow: none;
+}
+.un-dial.ud-heritage .un-dial-core {
+  --ud-ink: #f5f4f8;
+  --ud-dim: #c4c3ce;
+}
+.un-dial.ud-heritage .un-dial-core button.ud-pill,
+.un-dial.ud-heritage .un-dial-core button.ud-circle {
+  background: #fff;
+  color: #131217;
+  border-color: #fff;
+  box-shadow: none;
+}
+.un-dial.ud-heritage .un-dial-core button.ud-pill:hover,
+.un-dial.ud-heritage .un-dial-core button.ud-circle:hover {
+  background: #e8e7ed;
+  color: #131217;
+}
+.un-dial.ud-heritage .un-dial-hint {
+  background: #222129;
+  color: #d5d3dd;
+  border-color: #3e3d48;
+  box-shadow: none;
+}
+.un-dial.ud-heritage button:focus-visible,
+.un-dial.ud-heritage [tabindex]:focus-visible {
+  outline-color: #a6cfff;
+}
