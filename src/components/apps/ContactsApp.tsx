@@ -6,18 +6,18 @@ import { attendanceLabel, downloadCsv, frDate } from '../../lib/format';
 import { PanelDetails, usePanelInvite, usePanelSurface } from '../ui/PanelSurface';
 import { Modal, FieldError, fieldClass, labelClass } from '../ui/Modal';
 
-export function ContactsApp({ focusId }: { focusId?: number } = {}) {
+export function ContactsApp({ focusId, initialReminder = false }: { focusId?: number; initialReminder?: boolean } = {}) {
   const {
     contacts, mode, workspace, workspaceSlug, addContact, updateContact, deleteContact, openPublicInvite, notify, reportContext,
   } = useWorkspace();
   const panel = usePanelSurface();
   const [focusedId, setFocusedId] = useState(focusId);
   const panelInvite = usePanelInvite();
-  const [filter, setFilter] = useState<'all' | 'confirmed' | 'pending' | 'declined'>('all');
+  const [filter, setFilter] = useState<'all' | 'confirmed' | 'pending' | 'declined'>(initialReminder ? 'pending' : 'all');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Contact | null>(null);
-  const [relanceOpen, setRelanceOpen] = useState(false);
+  const [relanceOpen, setRelanceOpen] = useState(initialReminder);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
