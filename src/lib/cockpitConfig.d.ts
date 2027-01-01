@@ -4,7 +4,7 @@ export interface CockpitConfig {
   website: { welcome_message: string; program_note: string; access_notes: string };
   accessibility: { fontScale: number; highContrast: boolean; reduceMotion: boolean; voiceGuide: boolean; simplified: boolean; largeTargets: boolean };
   design: { accent: string; radius: number };
-  sections: { causality: boolean; budget: boolean; inclusion: boolean; participation: boolean };
+  sections: { ensemble: boolean; causality: boolean; budget: boolean; inclusion: boolean; participation: boolean };
 }
 export const DEFAULT_COCKPIT: CockpitConfig;
 export const ACCENTS: string[];

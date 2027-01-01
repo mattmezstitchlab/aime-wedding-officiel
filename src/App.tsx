@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { WorkspaceProvider, useWorkspace } from './contexts/WorkspaceContext';
+import { WorkspaceProvider, useWorkspace, isPublicEditorialRoute } from './contexts/WorkspaceContext';
 import { LaunchProvider } from './contexts/LaunchContext';
 import { AdminPage } from './pages/AdminPage';
 import { PersonalSpacePage } from './pages/PersonalSpacePage';
@@ -8,6 +8,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { LegalPage } from './pages/LegalPage';
 import { TermsPage } from './pages/TermsPage';
 import { DisponibilitesPage } from './pages/DisponibilitesPage';
+import { EnsemblePage } from './pages/EnsemblePage';
 import { CausalityPage } from './pages/CausalityPage';
 import { BudgetPage } from './pages/BudgetPage';
 import { AccessibilityPage } from './pages/AccessibilityPage';
@@ -58,6 +59,11 @@ function AppShell() {
   const location = useLocation();
 
   React.useEffect(() => {
+    const anchor = document.getElementById(location.hash.slice(1));
+    if (anchor) {
+      anchor.scrollIntoView({ behavior: 'instant' });
+      return;
+    }
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
@@ -76,6 +82,8 @@ function AppShell() {
       ? 'AIME® — Conditions d’utilisation'
       : location.pathname === '/disponibilites'
       ? 'AIME® Wedding — Disponibilités des fonctions'
+      : /^\/ensemble\/*$/i.test(location.pathname)
+      ? 'AIME® — Ensemble · Le cockpit collectif'
       : location.pathname === '/causalite'
       ? 'AIME® — Causalité'
       : location.pathname === '/budget'
@@ -91,6 +99,7 @@ function AppShell() {
     <>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/ensemble" element={<EnsemblePage />} />
         <Route path="/causalite" element={<CausalityPage />} />
         <Route path="/budget" element={<BudgetPage />} />
         <Route path="/accessibilite" element={<AccessibilityPage />} />
@@ -127,9 +136,7 @@ function AppShell() {
   if (location.pathname === '/' && window.location.hostname === 'cadran.lemondeaime.com' && !location.search.includes('invite=')) {
     return <Navigate to="/cadran" replace />;
   }
-  const publicPath = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, '') : location.pathname;
-  const isPublicEditorial = ['/', '/causalite', '/budget', '/accessibilite', '/participer'].includes(publicPath);
-  return isPublicEditorial ? <PublicDemoGuard>{content}</PublicDemoGuard> : content;
+  return isPublicEditorialRoute(location.pathname) ? <PublicDemoGuard>{content}</PublicDemoGuard> : content;
 }
 
 export default function App() {

@@ -1,3 +1,7 @@
+import { examples, projectImpact } from '../src/lib/collective.ts';
+import { editorials } from '../src/lib/editorials.ts';
+import { normalizeCockpit } from '../src/lib/cockpitConfig.js';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createMockWorld, callHandler } from './verify-server-security.mjs';
 import {
@@ -88,6 +92,21 @@ try {
   resetLocalDemoStore();
   const resetBundle = await localDemoApiFetch(`/api/workspace?slug=${LOCAL_DEMO_WEDDING_SLUG}`);
   check(resetBundle.loanScenarios.length === 0 && resetBundle.workspace.headcount === 120, 'Scénario et modifications de démo sont limités à la session');
+
+  check(editorials.length === 5 && editorials.every(p => existsSync(new URL('../public' + p.image, import.meta.url))), 'Visuels des cinq pages éditoriales présents');
+  check(normalizeCockpit({}).sections.ensemble === true, 'Ensemble visible avec la configuration existante');
+  const hidden = normalizeCockpit({ sections: { ensemble: false }, hero: { href: '/ensemble' } });
+  check(!hidden.sections.ensemble && hidden.hero.href === '/ensemble', 'Destination et visibilité d’Ensemble configurables');
+  for (const [key, p] of Object.entries(examples)) {
+    const initial = projectImpact(key, p.people, p.unit);
+    const changed = projectImpact(key, p.people + 2, p.unit + 1);
+    check(initial.estimate === p.fixed + p.people * p.unit && changed.estimate === p.fixed + (p.people + 2) * (p.unit + 1)
+      && changed.actions.length === p.roles.length, p.name + ' · recalcul sans doublon et une action par rôle');
+  }
+  check(projectImpact('association', 40, 15).balance === 300, 'Atelier · marge de départ');
+  check(projectImpact('association', 60, 15).balance === 0, 'Atelier · équilibre à 60 participants');
+  const extra = projectImpact('association', 70, 15);
+  check(extra.balance === -150 && extra.actions[1].includes('150') && extra.actions[2].includes('70 kits'), 'Atelier · même impact pour la trésorerie et les bénévoles');
 
   console.log(`FINANCE CHECKS: ${checks} validations locales, 0 échec`);
 } finally {

@@ -8,12 +8,9 @@ export function AccessibilityPage() {
   const { openPublicInvite } = useWorkspace();
 
   return (
-    <EditorialPageShell>
+    <EditorialPageShell section="inclusion">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-[#0064C8]">Accessibilité</p>
-        <h1 className="sf-headline mt-3 max-w-3xl text-[40px] sm:text-[58px]">Pour Mamie. Et pour les ados.</h1>
-        <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-[#6e6e73] sm:text-[18px]">Réglez le confort de lecture, de navigation et de guidage. Les préférences s’appliquent à tout le site et au bureau.</p>
-        <div className="mt-8 rounded-[28px] bg-[#f5f5f7] p-3 sm:p-6">
+        <div className="rounded-[28px] bg-[#f5f5f7] p-3 sm:p-6">
           <AccessibilityPanel />
           <div className="mt-6 text-center">
             <button type="button" onClick={() => openPublicInvite()} className="apple-pill inline-flex items-center gap-2 px-5 py-3 text-[14px]">

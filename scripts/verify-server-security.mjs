@@ -271,7 +271,16 @@ async function runAll() {
   r = await callHandler(fb, 'POST', { body: { type: 'probleme', surface: 'cadran', context_label: 'Rosace /cadran', message: 'Le bouton central ne répondait pas chez moi.', contact_email: 'marc@exemple.fr' }, headers: { 'x-forwarded-for': '203.0.113.11' } });
   check(r.statusCode === 201 && world.tables.launch_contributions[world.tables.launch_contributions.length - 1].kind === 'signalement', 'Signalement de problème depuis /cadran enregistré comme signalement jamais publiable publiquement');
 
+  r = await callHandler(launchApi, 'POST', { body: {
+    kind: 'contribution', category: 'bureau', title: 'Ensemble · Animer un atelier',
+    message: 'Je peux préparer les instruments.', contact_email: 'atelier@example.org', consent_public: false, website: '',
+  } });
+  const proposal = world.tables.launch_contributions.at(-1);
+  check(r.statusCode === 201 && proposal.id === r.body.id && proposal.status === 'pending'
+    && !proposal.consent_public && !proposal.is_public, 'Ensemble · proposition privée en attente dans le cockpit');
   r = await callHandler(launchApi, 'GET');
+  check(r.statusCode === 200 && r.body.community.suggestions.every(s => s.id !== proposal.id)
+    && !JSON.stringify(r.body).includes('atelier@example.org'), 'Ensemble · aucun message ni e-mail dans le retour public');
   check(r.statusCode === 200 && r.body.community.suggestions.every((s) => s.id !== rowFb.id), 'API publique /api/launch n’expose pas les nouveaux retours non modérés');
 
   r = await callHandler(fb, 'POST', { body: { type: 'remarque', surface: 'bureau', message: 'IBAN FR7612345123456789012345678' } });
@@ -318,7 +327,7 @@ async function runAll() {
   const { onRequest } = await import('../functions/_middleware.js');
   const appPaths = ['/bureau', '/admin', '/connexion', '/espace-personnel?next=/cadran',
     '/cadran', '/cadran/', '/conditions', '/confidentialite', '/disponibilites',
-    '/causalite', '/causalite/', '/budget', '/budget/', '/accessibilite', '/accessibilite/', '/participer', '/participer/'];
+    '/ensemble', '/ensemble/', '/causalite', '/causalite/', '/budget', '/budget/', '/accessibilite', '/accessibilite/', '/participer', '/participer/'];
   for (const route of appPaths) {
     let fetchedPath = '';
     const res = await onRequest({

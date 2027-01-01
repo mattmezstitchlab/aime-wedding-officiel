@@ -34,12 +34,12 @@ export function CockpitPanel({initial,onSave}:{initial:unknown;onSave:(c:Cockpit
           <Field label="Date et heure ISO (avec fuseau)"><input className={input} value={draft.hero.target} onChange={e=>patch('hero',{target:e.target.value})}/><span className="mt-1 block text-xs text-[#6e6e73]">Paris : {dateLabel} · format 2027-01-18T13:13:00+01:00</span></Field>
           <Toggle title="Afficher le compte à rebours" checked={draft.hero.countdown} onChange={v=>patch('hero',{countdown:v})}/>
           <Field label="Bouton principal"><input className={input} value={draft.hero.cta} onChange={e=>patch('hero',{cta:e.target.value})}/></Field>
-          <Field label="Destination"><select className={input} value={draft.hero.href} onChange={e=>patch('hero',{href:e.target.value})}><option value="https://cadran.lemondeaime.com/cadran">Mon cadran</option><option value="#participer">Participer</option><option value="#budget">Financement</option><option value="#accessibilite">Accessibilité</option></select></Field>
+          <Field label="Destination"><select className={input} value={draft.hero.href} onChange={e=>patch('hero',{href:e.target.value})}><option value="https://cadran.lemondeaime.com/cadran">Mon cadran</option><option value="/ensemble">Ensemble</option><option value="#participer">Participer</option><option value="#budget">Financement</option><option value="#accessibilite">Accessibilité</option></select></Field>
           <Field label="Texte à l’échéance"><input className={input} value={draft.hero.ended} onChange={e=>patch('hero',{ended:e.target.value})}/></Field>
         </div>
         <div className="rounded-2xl bg-[#17171B] p-7 text-center text-white"><h4 className="text-2xl font-semibold">{draft.hero.title}</h4><p className="mt-2 text-sm text-white/80">{draft.hero.subtitle}</p>{draft.hero.countdown&&<p className="mt-4 text-xl tabular-nums">{dateLabel}</p>}<span className="mt-5 inline-block rounded-full bg-white px-4 py-2 text-sm text-[#17171B]">{draft.hero.cta}</span></div>
         <h4 className="pt-3 font-semibold">Sections publiques</h4>
-        {([['causality','Causalité'],['budget','Budget et simulateur'],['inclusion','Transmission et inclusion'],['participation','Participation']] as const).map(([id,label])=><Toggle key={id} title={label} checked={draft.sections[id]} onChange={v=>patch('sections',{[id]:v})}/>)}
+        {([['ensemble','Organisation collective'],['causality','Causalité'],['budget','Budget et simulateur'],['inclusion','Transmission et inclusion'],['participation','Participation']] as const).map(([id,label])=><Toggle key={id} title={label} checked={draft.sections[id]} onChange={v=>patch('sections',{[id]:v})}/>)}
         <p className="text-xs text-[#6e6e73]">Masquer une section ne désactive pas les permissions serveur ni la fonctionnalité du cadran.</p>
       </>}
       {tab==='finance'&&<>

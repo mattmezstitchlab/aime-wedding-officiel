@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
+import { useLaunch } from '../../contexts/LaunchContext';
 import { Modal } from '../ui/Modal';
 
 export function Footer() {
+  const { cockpit } = useLaunch();
   const { requestOpenApp, workspaceSlug } = useWorkspace();
   const [infoModal, setInfoModal] = useState<'legal' | 'privacy' | null>(null);
 
@@ -20,6 +22,7 @@ export function Footer() {
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Découvrir</p>
             <ul className="space-y-2">
               <li><a href="https://cadran.lemondeaime.com/cadran" className="hover:underline">Le cadran</a></li>
+              {cockpit.sections.ensemble && <li><a href="/ensemble" className="hover:underline">Ensemble · Cockpit collectif</a></li>}
               <li><a href="/causalite" className="hover:underline">Causalité intelligente</a></li>
               <li><a href="/disponibilites" className="hover:underline">Disponibilités</a></li>
               

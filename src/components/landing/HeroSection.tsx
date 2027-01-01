@@ -1,3 +1,4 @@
+import { editorials } from '../../lib/editorials';
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { HeroVideos } from './HeroVideos';
@@ -7,8 +8,9 @@ export function HeroSection() {
   const h = cockpit.hero;
   const seconds = Math.max(0, Math.floor((Date.parse(h.target)-now)/1000));
   const parts = [[Math.floor(seconds/86400),'jours'],[Math.floor(seconds%86400/3600),'heures'],[Math.floor(seconds%3600/60),'min'],[seconds%60,'sec']] as const;
-  const linkVisible = !((h.href==='#participer'&&!cockpit.sections.participation)||(h.href==='#budget'&&!cockpit.sections.budget)||(h.href==='#accessibilite'&&!cockpit.sections.inclusion));
-  const heroHref = h.href === '#participer' ? '/participer' : h.href === '#budget' ? '/budget' : h.href === '#accessibilite' ? '/accessibilite' : h.href;
+  const destination = editorials.find(page => page.href === h.href || '#' + page.id === h.href);
+  const linkVisible = !destination || cockpit.sections[destination.section];
+  const heroHref = destination?.href ?? h.href;
   return <section id="top" className="pt-11 bg-black"><div id="bureau" className="relative">
     <HeroVideos showSlideCopy={false}/>
     <div className="pointer-events-none absolute inset-0 z-[15] bg-black/35"/>

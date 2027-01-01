@@ -1,3 +1,4 @@
+import { editorials } from '../../lib/editorials';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ChevronRight, Menu, Search, X } from 'lucide-react';
@@ -6,11 +7,8 @@ import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { AppId } from '../../types';
 
 const NAV_LINKS = [
-  { label: 'Vue d’ensemble', href: '/' },
-  { label: 'Causalité', href: '/causalite', section: 'causality' },
-  { label: 'Budget', href: '/budget', section: 'budget' },
-  { label: 'Accessibilité', href: '/accessibilite', section: 'inclusion' },
-  { label: 'Participer', href: '/participer', section: 'participation' },
+  { label: 'Accueil', href: '/' },
+  ...editorials,
 ] as const;
 
 export function UnMark({ size = 22, className = '' }: { size?: number; className?: string }) {
@@ -51,7 +49,7 @@ export function Navbar() {
 
   const searchItems = useMemo(() => {
     const base = [
-      ...links.map((l) => ({ label: l.label, desc: l.href === '/' ? 'Revenir à l’accueil' : `Ouvrir ${l.label}`, run: () => { navigate(l.href); } })),
+      ...links.map((l) => ({ label: l.label, desc: l.href === '/' ? 'Revenir à l’accueil' : l.href === '/ensemble' ? 'Cockpit collectif, rôles et association' : `Ouvrir ${l.label}`, run: () => { navigate(l.href); } })),
       { label: 'Ouvrir mon cadran', desc: 'Bureau radial AIME®', run: () => { window.location.href = 'https://cadran.lemondeaime.com/cadran'; } },
       { label: 'Simuler un financement', desc: 'Mensualité, taux nominal, durée et amortissement', run: () => { navigate('/budget'); } },
       { label: 'Créer mon espace', desc: 'Espace personnel (ouverture progressive)', run: () => setNewWorkspaceModalOpen(true) },
