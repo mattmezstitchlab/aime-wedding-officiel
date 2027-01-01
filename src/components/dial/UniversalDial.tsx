@@ -33,6 +33,9 @@ import {
   type DialFieldSpec,
   type DialMode,
 } from '../../lib/dialModel';
+import { RadialActions, actionScopeMatches, type ActionScope } from './RadialActions';
+import { GuestDepthCore } from './RadialDepthCore';
+import { buildDepthNodes, stepLabel, tableOf, tableLabel, groupOf, categoryOf, type DepthStep } from './radialDepthModel';
 import './universal-dial.css';
 
 function DialIcon({ name, size = 18, strokeWidth = 1.65, className = '' }: { name: string; size?: number; strokeWidth?: number; className?: string }) {
@@ -93,13 +96,21 @@ interface TouchTrack {
   startSelectedTool: number;
 }
 
+/* Tracé officiel du dépôt AIME Universal, 30 cercles du groupe #woven-ring. */
+const HERITAGE_WOVEN_RING = [[119,100,70,0.78],[118.58,103.95,70,0.83],[117.36,107.73,70,0.88],[115.37,111.17,70,0.9],[112.71,114.12,70,0.91],[109.5,116.45,70,0.89],[105.87,118.07,70,0.85],[101.99,118.9,70,0.8],[98.01,118.9,70,0.75],[94.13,118.07,70,0.7],[90.5,116.45,70,0.66],[87.29,114.12,70,0.64],[84.63,111.17,70,0.65],[82.64,107.73,70,0.67],[81.42,103.95,70,0.72],[81,100,70,0.77],[81.42,96.05,70,0.83],[82.64,92.27,70,0.88],[84.63,88.83,70,0.9],[87.29,85.88,70,0.91],[90.5,83.55,70,0.89],[94.13,81.93,70,0.85],[98.01,81.1,70,0.8],[101.99,81.1,70,0.75],[105.87,81.93,70,0.7],[109.5,83.55,70,0.66],[112.71,85.88,70,0.64],[115.37,88.83,70,0.65],[117.36,92.27,70,0.67],[118.58,96.05,70,0.72]] as const;
+
 interface UniversalDialProps {
+  theme?: 'classic' | 'heritage';
   openApp: (appId: AppId, customContext?: string) => void;
+  onDraftChange?: (dirty: boolean) => void;
+  initialTool?: number;
+  actionScope?: ActionScope;
 }
 
-export function UniversalDial({ openApp }: UniversalDialProps) {
+export function UniversalDial({ openApp, theme = 'classic', onDraftChange, initialTool = -1, actionScope }: UniversalDialProps) {
+  const heritage = theme === 'heritage';
   const {
-    workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios,
+    workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios, dataSource,
     updateWorkspace, refresh, notify, openCreditSimulator,
   } = useWorkspace();
 
@@ -137,13 +148,59 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
     dayTime: number;
   };
   const makeFreshMemory = (d: DialDraft): ProjectMemory => ({
-    draft: d, baseline: d, dialMode: 'bureau', selectedTool: -1, simField: 'planned', stepIndex: 0, dayTime: d.programme[0]?.t ?? 540,
+    draft: d, baseline: d, dialMode: 'bureau', selectedTool: initialTool >= 0 && initialTool < 12 ? initialTool : -1, simField: 'planned', stepIndex: 0, dayTime: d.programme[0]?.t ?? 540,
   });
   const [session, setSession] = useState<{ slug: string; mem: ProjectMemory }>(() => ({
     slug: readyWorkspace ? workspaceSlug : '', mem: makeFreshMemory(initialDraft),
   }));
   const { draft, baseline, dialMode, selectedTool, simField, stepIndex, dayTime } = session.mem;
   const [hoverTool, setHoverTool] = useState<number>(-1);
+  // V4 : les actions font partie du Bureau ; les niveaux sont isolés par espace.
+  const [depthPath, setDepthPath] = useState<DepthStep[]>(() => initialTool >= 0 && initialTool < 12 ? [{kind:'tool',index:initialTool}] : []);
+  const [depthPage, setDepthPage] = useState(0);
+  const [arrivalState, setArrivalState] = useState<{ slug: string; scope: string; ids: Set<number> }>({slug:'',scope:'',ids:new Set()});
+  const scopeIdentity = actionScope?.kind === 'personal' ? 'personal:'+actionScope.slug : 'demo';
+  const scopeReady = Boolean(actionScope && actionScopeMatches(actionScope, workspaceSlug, readyWorkspace, dataSource));
+  const arrivals = arrivalState.slug === workspaceSlug && arrivalState.scope === scopeIdentity && scopeReady ? arrivalState.ids : new Set<number>();
+  const depthActive = heritage && Boolean(actionScope) && dialMode !== 'simuler';
+  // Le Jour J affiche le programme réel, jamais un programme de simulation non appliqué.
+  const actualPhases = useMemo(() => scopeReady ? parseProgramme(readyWorkspace?.profile?.program_note) : [], [scopeReady, readyWorkspace?.profile?.program_note]);
+  const depthData = {mode,phases:actualPhases,contacts:scopeReady?projContacts:[],budget:scopeReady?projBudgetItems:[],vendors:scopeReady?projVendors:[],tasks:scopeReady?projTasks:[],media:scopeReady?projMedia:[],arrivals};
+  const depthLeaf = depthPath.at(-1);
+  const depthPhaseStep = depthPath.find((step): step is Extract<DepthStep,{kind:'phase'}> => step.kind==='phase');
+  const depthPhase = depthPhaseStep ? actualPhases.find(p=>p.id===depthPhaseStep.id) : undefined;
+  const depthNodes = depthActive ? buildDepthNodes(dialMode === 'jour' ? 'jour' : 'bureau',depthPath,depthData) : [];
+  const pageCount = Math.max(1,Math.ceil(depthNodes.length/12));
+  const activePage = Math.min(depthPage,pageCount-1);
+  const visibleDepthNodes = depthNodes.slice(activePage*12,activePage*12+12);
+  const depthParentsBack = () => {setPlaying(false);setListOpen(false);setDepthPage(0);const next=depthPath.slice(0,-1);const tool=next.find((x):x is Extract<DepthStep,{kind:'tool'}>=>x.kind==='tool');setSelectedTool(tool?.index??-1);setDepthPath(next);};
+  const depthRoot = () => {setPlaying(false);setListOpen(false);setDepthPage(0);setDepthPath([]);setSelectedTool(-1);};
+  const navigateDepth = (step:DepthStep) => {
+    setListOpen(false);setPlaying(false);setHoverTool(-1);
+    if(step.kind==='phase'){
+      const phase=actualPhases.find(p=>p.id===step.id);
+      if(!phase)return;
+      setDialMode('jour');setDayTime(phase.t);setSelectedTool(-1);setDepthPath([step]);setDepthPage(0);return;
+    }
+    if(step.kind==='tool')setSelectedTool(step.index);
+    const sibling=depthLeaf?.kind==='guest'&&step.kind==='guest';
+    setDepthPath(prev=>sibling?[...prev.slice(0,-1),step]:[...prev,step]);
+    if(!sibling)setDepthPage(0);
+  };
+  const changeGuestTable = (guestId:number,table:number) => {
+    // Réécrire le parent table une fois l'écriture confirmée : la fiche suit la personne.
+    setDepthPath(prev=>prev.at(-1)?.kind==='guest' && (prev.at(-1) as {id:number}).id===guestId
+      ? prev.map(step=>step.kind==='table'?{kind:'table',number:table}:step) : prev);
+    setDepthPage(0);
+  };
+  const toggleArrival = (guestId:number) => {
+    if(!scopeReady||!depthData.contacts.some(c=>c.id===guestId))return;
+    setArrivalState(prev=>{
+      const ids=new Set(prev.slug===workspaceSlug&&prev.scope===scopeIdentity?prev.ids:[]);
+      if(ids.has(guestId))ids.delete(guestId);else ids.add(guestId);
+      return {slug:workspaceSlug,scope:scopeIdentity,ids};
+    });
+  };
 
   const patchMem = (fn: (mem: ProjectMemory) => ProjectMemory) => setSession((s) => ({ ...s, mem: fn(s.mem) }));
   const setDraft = (a: React.SetStateAction<DialDraft>) => patchMem((mem) => ({ ...mem, draft: typeof a === 'function' ? (a as (x: DialDraft) => DialDraft)(mem.draft) : a }));
@@ -160,6 +217,14 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   const [rootWidth, setRootWidth] = useState<number>(800);
   const [listOpen, setListOpen] = useState(false);
   const [valueInputOpen, setValueInputOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsRef = useRef<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    const el = detailsRef.current;
+    if (!heritage || !el) return;
+    if (detailsOpen && !el.open) el.showModal();
+    if (!detailsOpen && el.open) el.close();
+  }, [detailsOpen, heritage]);
   const [progEditorOpen, setProgEditorOpen] = useState(false);
   const [newMoment, setNewMoment] = useState({ title: '', time: '18:00', d: '60' });
   const [newFund, setNewFund] = useState({ name: '', amount: '100' });
@@ -175,6 +240,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
   const gradGold = `ud-gold-${uid}`;
   const gradSilk = `ud-silk-${uid}`;
+  const gradHeritage = `ud-heritage-${uid}`;
   const gradCrystal = `ud-crystal-${uid}`;
   const gradPearl = `ud-pearl-${uid}`;
   const hintId = `ud-hint-${uid}`;
@@ -205,17 +271,23 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
       loanInsurance: loanScenarios[0] ? Number(loanScenarios[0].insurance_monthly) : undefined,
     });
     setSession({ slug: workspaceSlug, mem: cached || makeFreshMemory(freshDraft) });
+    setDepthPath(initialTool >= 0 && initialTool < 12 ? [{kind:'tool',index:initialTool}] : []);
+    setDepthPage(0);
+    setArrivalState({slug:'',scope:'',ids:new Set()});
     setPlaying(false);
     setHoverTool(-1);
     setCoherenceBlock(null);
     setSuccessMsg(null);
     setLocalNotice(null);
     setListOpen(false);
+    setDetailsOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceSlug, readyWorkspace?.slug, session.slug]);
 
   // Si le projet est modifié ailleurs et qu’aucun brouillon n’est en cours, l’effectif suit le projet (mise à jour atomique).
   const isDirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(baseline), [draft, baseline]);
+  useEffect(() => { onDraftChange?.(isDirty); }, [isDirty, onDraftChange]);
+  useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
   useEffect(() => {
     if (!readyWorkspace || session.slug !== workspaceSlug || isDirty || applying) return;
     const wh = Math.max(1, Math.round(Number(readyWorkspace.headcount || 1)));
@@ -226,7 +298,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   }, [readyWorkspace?.headcount, readyWorkspace?.slug, workspaceSlug, session.slug, isDirty, applying]);
 
   // Mesure de la zone réellement libre par ResizeObserver.
-  const hasPanel = dialMode !== 'bureau';
+  const hasPanel = !heritage && dialMode !== 'bureau';
   const narrowBody = rootWidth < 1100;
   useLayoutEffect(() => {
     const rootEl = rootRef.current;
@@ -251,14 +323,15 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   const narrowMeasureHeight = Math.round(clamp(Math.min(dialBox.w / 1.36, 340), 210, 330));
 
   const dialSize = useMemo(() => {
+    if (heritage) return Math.max(170, Math.floor(Math.min(dialBox.w / (rootWidth < 460 ? 1.07 : 1.36), (dialBox.h - 26) / 1.14, 640)));
     if (hasPanel && narrowBody) {
       return Math.max(170, Math.floor(Math.min(dialBox.w / 1.34, narrowMeasureHeight / 1.04, 330)));
     }
     return Math.max(170, Math.floor(Math.min(dialBox.w / 1.36, (dialBox.h - 26) / 1.06, hasPanel ? 470 : 520)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialBox.w, dialBox.h, hasPanel, narrowBody, narrowMeasureHeight]);
+  }, [dialBox.w, dialBox.h, hasPanel, narrowBody, narrowMeasureHeight, heritage, rootWidth]);
 
-  const showCaptions = dialSize >= 330;
+  const showCaptions = dialSize >= 330 && (!heritage || rootWidth >= 460);
   const showToolListButton = 0.0955 * dialSize < 34 || rootWidth < 460;
 
   // Lecture vocale / guidage contextuel AIME via attributs data-aime-* natifs du bureau.
@@ -282,12 +355,12 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
 
   // Lecture Jour J (10 minutes par pas)
   useEffect(() => {
-    if (!playing || dialMode !== 'jour') return;
+    if (!playing || dialMode !== 'jour' || (depthActive && depthPath.length>0)) return;
     const id = window.setInterval(() => {
       setDayTime((t) => Math.min(1430, t + 10));
     }, 500);
     return () => window.clearInterval(id);
-  }, [playing, dialMode]);
+  }, [playing, dialMode, depthActive, depthPath.length]);
 
   useEffect(() => {
     if (playing && dayTime >= 1430) setPlaying(false);
@@ -305,6 +378,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   // Fonction de rotation centralisée (couronne, molette, flèches, boutons +/-)
   const turnBy = (delta: number) => {
     if (!Number.isFinite(delta) || delta === 0) return;
+    if (depthActive && (depthPath.length > 0 || dialMode === 'bureau')) return;
     if (dialMode === 'bureau') {
       setHoverTool(-1);
       setSelectedTool((prev) => mod((prev < 0 ? (delta > 0 ? -1 : 0) : prev) + delta, 12));
@@ -348,6 +422,8 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
     });
     clearTransientMessages();
   };
+  const depthWheelLocked = useRef(false);
+  depthWheelLocked.current = depthActive && (depthPath.length > 0 || dialMode === 'bureau');
   const turnByRef = useRef(turnBy);
   turnByRef.current = turnBy;
 
@@ -399,6 +475,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
 
   // Ouverture d’un instrument depuis un clic / Entrée sur un pictogramme
   const openSimTool = (index: number, explicitField?: string) => {
+    setDepthPath([]);setDepthPage(0);
     setPlaying(false);
     setDialMode('simuler');
     setSelectedTool(index);
@@ -420,12 +497,26 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
     }
     const def = DIAL_TOOLS[index];
     if (!def) return;
+    if (depthActive) { navigateDepth({kind:'tool',index}); return; }
+    if (heritage) {
+      setPlaying(false);
+      setDialMode('bureau');
+      setSelectedTool(index);
+      setHoverTool(-1);
+      return;
+    }
     // Mode Bureau : comportement habituel (fenêtre existante pour les outils mappés, cadran sinon).
     if (def.appId) {
       openApp(def.appId, `${toolLabel(index, mode)} (cadran AIME®)`);
       return;
     }
     openSimTool(index);
+  };
+  const openSelectedTool = (index: number) => {
+    const def = DIAL_TOOLS[index];
+    if (!def) return;
+    if (def.appId) openApp(def.appId, `Cadran : ${index}`);
+    else openSimTool(index);
   };
   const activateToolRef = useRef(activateTool);
   activateToolRef.current = activateTool;
@@ -472,7 +563,8 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || touchRef.current) return;
     const targetEl = e.target as HTMLElement;
-    if (targetEl.closest('[data-ud-core]')) return;
+    if (targetEl.closest('[data-ud-core], [data-depth-node]')) return;
+    if (depthActive && (depthPath.length > 0 || dialMode === 'bureau')) return;
     const target = (targetEl.closest('button') as HTMLElement | null) || wheelRef.current;
     if (!target) return;
 
@@ -602,7 +694,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
     if (!el) return;
     let spinIdle = 0;
     const onWheelNative = (ev: WheelEvent) => {
-      if (ev.ctrlKey || ev.metaKey || !ev.deltaY) return;
+      if (ev.ctrlKey || ev.metaKey || !ev.deltaY || depthWheelLocked.current) return;
       if ((ev.target as HTMLElement | null)?.closest('[data-ud-core], .un-dial-tool')) return;
       if (window.innerWidth <= 1000 && document.activeElement !== el) return;
       ev.preventDefault();
@@ -653,6 +745,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   };
 
   const enterBureau = () => {
+    setDepthPath([]);setDepthPage(0);
     setPlaying(false);
     setDialMode('bureau');
     setHoverTool(-1);
@@ -666,6 +759,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   };
 
   const enterDayJ = () => {
+    setDepthPath([]);setDepthPage(0);
     setListOpen(false);
     setHoverTool(-1);
     setPlaying(false);
@@ -720,6 +814,8 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
 
   // Résumé de couronne (bandeau #hint de la référence)
   const hintText = useMemo(() => {
+    if (depthActive) return 'Choisissez un pictogramme pour explorer ses éléments. Retour remonte d’un niveau.';
+    if (heritage && dialMode === 'bureau') return 'Choisissez un pictogramme pour consulter ses informations.';
     if (dialMode === 'bureau') return selectedTool < 0 ? 'Tournez la couronne ou choisissez un pictogramme · Clic ou Entrée ouvre l’outil' : 'Cliquer ou Entrée ouvre l’outil sélectionné dans la fenêtre du bureau';
     if (dialMode === 'jour') return `24 heures · 10 minutes par pas · ${draft.simulatedProgramme ? 'programme de simulation' : 'programme du projet'}`;
     if (selectedTool === 10) return 'Tournez pour parcourir les instruments à simuler';
@@ -743,7 +839,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
       case 'share': return 'Tournez pour parcourir les moments · cochez dans le panneau pour autoriser';
       default: return 'Simulation locale réversible';
     }
-  }, [dialMode, selectedTool, draft, fieldSpec, readyWorkspace, projBudgetItems, proj, mode, contactsConfirmed, agendaNow.clashes.length]);
+  }, [dialMode, selectedTool, draft, fieldSpec, readyWorkspace, projBudgetItems, proj, mode, contactsConfirmed, agendaNow.clashes.length, heritage, depthActive]);
 
   // Application réelle UNIQUEMENT de l’effectif, après confirmation, avec relecture du projet.
   const applyHeadcount = async () => {
@@ -854,7 +950,93 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   };
 
   // Rendu du contenu central (#core de la référence)
+  const centralDetailsButton = (label: string) => (
+    <button type="button" className="ud-central-link" onClick={() => setDetailsOpen(true)} aria-haspopup="dialog">{label} <span aria-hidden="true">›</span></button>
+  );
+  const shortImpact = () => {
+    if (!fieldSpec) return '';
+    switch (fieldSpec.key) {
+      case 'planned': case 'unit': case 'seats': return `${proj.newTables} ${mode === 'wedding' ? 'tables' : 'groupes'} · ${proj.newMeals} repas`;
+      case 'months': case 'rate': case 'initial': return hintText.split(' · ')[0];
+      case 'delay': return agendaNow.clashes.length ? `${agendaNow.clashes.length} conflit(s) à vérifier` : 'Aucun conflit horaire';
+      case 'bus': case 'busPrice': return draft.busCapacity > 0 ? `${proj.newTrips} trajets estimés` : '';
+      default: return '';
+    }
+  };
+  const simUnit = (label: string) => {
+    const choices = (TOOL_FIELD_CHOICES[Math.max(0, selectedTool)] || []).filter((field) => !(field === 'musicOption' && mode !== 'wedding'));
+    if (!heritage || choices.length < 2) return <div className="ud-unit">{label}</div>;
+    return <button type="button" className="ud-unit ud-field-cycle" aria-label={`Changer le réglage : ${label}`} onClick={() => {
+      setSimField(choices[(choices.indexOf(simField) + 1) % choices.length]);
+      setStepIndex(0);
+    }}>{label} <span aria-hidden="true">↔</span></button>;
+  };
+  const centralSimDetails = () => heritage && (
+    <>
+      {shortImpact() && <div className="ud-impact" aria-live="polite">{shortImpact()}</div>}
+      <span className="ud-local-label">Simulation locale</span>
+      {centralDetailsButton(isDirty ? 'Impacts · brouillon' : 'Réglages et impacts')}
+    </>
+  );
+  const renderDepthCore = (): React.ReactNode => {
+    const back = <button type="button" className="ud-central-link" onClick={depthParentsBack}>← Retour</button>;
+    const time = depthPhase ? hm(depthPhase.t) : undefined;
+    const label = depthLeaf ? stepLabel(depthLeaf, depthData) : '';
+    const metric = (key:string,big:string,unit:string,action?:React.ReactNode) => <>
+      <div className="ud-key" data-testid="dial-core-key">{key}</div>
+      <div className={`ud-big ${big.length>11?'ud-tiny':big.length>7?'ud-tight':''}`} data-testid="dial-core-big">{big}</div>
+      <div className="ud-unit">{unit}</div>{action}
+    </>;
+    if(!scopeReady) return metric('AIME®','—','Chargement de l’espace');
+    if(!depthLeaf){
+      if(dialMode==='bureau'){
+        const cd=countdownLabel(readyWorkspace?.event_date||'');
+        return metric(readyWorkspace?.name||'Mon espace',cd?.big||'AIME®',cd?.sub||(cd?(mode==='wedding'?'avant le mariage':'avant le jour J'):'Ajoutez une date au projet'),
+          <button type="button" className="ud-pill ud-mini" onClick={enterDayJ}><DialIcon name="play" size={11}/> Programme</button>);
+      }
+      const active=actualPhases.filter(p=>p.t<=dayTime&&p.t+p.d>dayTime).at(-1);
+      return metric('Jour J',hm(dayTime),actualPhases.length?(active?.title||'Choisissez une phase'):'Aucun horaire renseigné',
+        <button type="button" className="ud-pill ud-mini" onClick={()=>setDetailsOpen(true)}>{actualPhases.length?'Programme':'Configurer le programme'} ›</button>);
+    }
+    if(depthLeaf.kind==='phase')return metric('Phase · '+label,time||'—',`${depthNodes.length} instruments utiles`,back);
+    if(depthLeaf.kind==='tool'){
+      const index=depthLeaf.index;
+      if(actionScope&&index>=1&&index<=3)return <RadialActions key={workspaceSlug+':'+index} scope={actionScope} tool={index} blocked={isDirty} onSimulate={enterSim} onOpenTool={()=>openSelectedTool(index)}/>;
+      const m=index===0?{big:numFr(actualPhases.length),unit:'moments du programme réel'}:previewMetric(index);
+      return metric(label,m.big,m.unit,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(index)}>{DIAL_TOOLS[index].appId?'Outil complet':'Simuler'}</button>{back}</>);
+    }
+    if(depthLeaf.kind==='table'||depthLeaf.kind==='group'){
+      const people=depthData.contacts.filter(c=>depthLeaf.kind==='table'?tableOf(c)===depthLeaf.number:groupOf(c)===depthLeaf.name);
+      const n=people.filter(c=>c.attendance==='confirmed').length;
+      const arrived=people.filter(c=>arrivals.has(c.id)).length;
+      return metric(label,numFr(people.length),`${n} confirmés${time?' · '+arrived+' arrivés (local)':''}`,back);
+    }
+    if(depthLeaf.kind==='guest'&&actionScope){
+      const guest=depthData.contacts.find(c=>c.id===depthLeaf.id);
+      return guest?<GuestDepthCore key={workspaceSlug+':'+guest.id} guest={guest} scope={actionScope} blocked={isDirty} arrived={arrivals.has(guest.id)} onToggleArrival={()=>toggleArrival(guest.id)} onMove={n=>changeGuestTable(guest.id,n)} onBack={depthParentsBack} time={time}/>:metric('Invité','—','Fiche indisponible',back);
+    }
+    if(depthLeaf.kind==='budgetCategory'){
+      const items=depthData.budget.filter(b=>categoryOf(b)===depthLeaf.name);
+      return metric(label,euro(items.reduce((sum,b)=>sum+Number(b.planned||0),0)),items.length+' postes prévus',back);
+    }
+    if(depthLeaf.kind==='budgetItem'){
+      const item=depthData.budget.find(b=>b.id===depthLeaf.id);
+      return metric(label,item?euro(Number(item.planned||0)):'—',item?`${euro(Number(item.committed||0))} engagé · ${euro(Number(item.paid||0))} réglé`:'Poste indisponible',<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(3)}>Outil complet</button>{back}</>);
+    }
+    if(depthLeaf.kind==='vendorCategory'||depthLeaf.kind==='taskCategory')return metric(label,numFr(depthNodes.length),depthLeaf.kind==='vendorCategory'?'prestataires':'tâches',back);
+    if(depthLeaf.kind==='vendor'){
+      const v=depthData.vendors.find(c=>c.id===depthLeaf.id);
+      const status=v?({shortlist:'Présélection',contacted:'Contacté',booked:'Réservé'})[v.status]:'Indisponible';
+      return metric(label,v?euro(Number(v.quoted_amount||0)):'—',status,<><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(5)}>Outil complet</button>{back}</>);
+    }
+    if(depthLeaf.kind==='task'){
+      const t=depthData.tasks.find(c=>c.id===depthLeaf.id);
+      return <><div className="ud-key">Tâche</div><div className="ud-depth-name">{label}</div><div className="ud-unit">{t?({todo:'À faire',doing:'En cours',done:'Terminée'})[t.status]:'Indisponible'}{t?.due_date?' · '+frDate(t.due_date):''}</div><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(7)}>Outil complet</button>{back}</>;
+    }
+    return <><div className="ud-key">Souvenir</div><div className="ud-depth-name">{label}</div><button type="button" className="ud-pill ud-mini" onClick={()=>openSelectedTool(10)}>Ouvrir l’album</button>{back}</>;
+  };
   const renderCore = () => {
+    if(depthActive)return renderDepthCore();
     if (dialMode === 'bureau') {
       const idx = hoverTool >= 0 ? hoverTool : selectedTool;
       if (idx >= 0) {
@@ -866,12 +1048,12 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
             <DialIcon name={DIAL_TOOLS[idx].iconKey} size={22} strokeWidth={1.4} className="ud-top-icon" />
             <div className="ud-key" data-testid="dial-core-key">{toolLabel(idx, mode)}</div>
             <div className={`ud-big ${sizeCls}`} data-testid="dial-core-big">{m.big}</div>
-            <div className="ud-unit">{hoverTool >= 0 ? m.unit : m.unit}</div>
-            {hoverTool >= 0 ? (
+            <div className="ud-unit">{m.unit}</div>
+            {hoverTool >= 0 && !heritage ? (
               <div className="ud-unit" style={{ fontSize: 'clamp(9px, 2.1cqw, 12px)', marginTop: '0.8cqw' }}>{DIAL_TOOLS[idx].appId ? 'Aperçu · clic pour ouvrir' : 'Aperçu · clic pour simuler ici'}</div>
             ) : (
-              <button type="button" className="ud-pill ud-dark ud-mini" onClick={() => activateTool(idx)}>
-                {DIAL_TOOLS[idx].appId ? 'Ouvrir' : 'Simuler'} <DialIcon name="arrow-right" size={12} />
+              <button type="button" className="ud-pill ud-dark ud-mini" onClick={() => heritage ? openSelectedTool(idx) : activateTool(idx)}>
+                {DIAL_TOOLS[idx].appId ? (heritage ? 'Ouvrir l’outil' : 'Ouvrir') : 'Simuler'} <DialIcon name="arrow-right" size={12} />
               </button>
             )}
           </>
@@ -904,6 +1086,8 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
             <button type="button" className="ud-circle ud-dark" aria-label={playing ? 'Pause lecture jour J' : 'Lecture du jour J'} onClick={() => setPlaying((p) => !p)}><DialIcon name={playing ? 'pause' : 'play'} size={15} /></button>
             <button type="button" className="ud-circle" aria-label="Avancer de 10 minutes" onClick={() => { setPlaying(false); setDayTime((t) => mod(Math.round(t / 10) * 10 + 10, 144 * 10)); }}><DialIcon name="chevron-right" size={15} /></button>
           </div>
+          {heritage && nextEvent && <div className="ud-impact">À suivre · {hm(clamp(nextEvent.at, 0, 1439))} · {nextEvent.title}</div>}
+          {heritage && centralDetailsButton('Programme')}
         </>
       );
     }
@@ -919,9 +1103,10 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
           <div className="ud-unit">souvenirs partagés</div>
           <div className="un-dial-control">
             <button type="button" className="ud-circle" aria-label="Instrument précédent" onClick={() => turnBy(-1)}><DialIcon name="minus" size={14} /></button>
-            <button type="button" className="ud-circle ud-dark" aria-label="Ouvrir l’album partagé" onClick={() => activateTool(10)}><DialIcon name="arrow-up-right" size={14} /></button>
+            <button type="button" className="ud-circle ud-dark" aria-label="Ouvrir l’album partagé" onClick={() => heritage ? openSelectedTool(10) : activateTool(10)}><DialIcon name="arrow-up-right" size={14} /></button>
             <button type="button" className="ud-circle" aria-label="Instrument suivant" onClick={() => turnBy(1)}><DialIcon name="plus" size={14} /></button>
           </div>
+          {centralSimDetails()}
         </>
       );
     }
@@ -951,8 +1136,9 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
         <>
           <div className="ud-key">{tLabel}</div>
           <div className={`ud-big ${bigText.length > 9 ? 'ud-tiny' : 'ud-tight'}`} data-testid="dial-core-big">{bigText}</div>
-          <div className="ud-unit">{bottom}</div>
+          {simUnit(bottom)}
           {renderCoreControls('Diminuer', 'Augmenter')}
+          {centralSimDetails()}
         </>
       );
     }
@@ -961,8 +1147,9 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
       <>
         <div className="ud-key">{tLabel}</div>
         <div className={`ud-big ${len > 9 ? 'ud-tiny' : len > 6 ? 'ud-tight' : ''}`} data-testid="dial-core-big">{bigText}</div>
-        <div className="ud-unit">{s.name !== tLabel ? `${s.name} · ${bottom}` : bottom}</div>
+        {simUnit(s.name !== tLabel ? `${s.name} · ${bottom}` : bottom)}
         {renderCoreControls('Diminuer', 'Augmenter')}
+          {centralSimDetails()}
       </>
     );
   };
@@ -979,7 +1166,8 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
         }}><DialIcon name={simField === 'share' ? 'check' : 'arrow-up-right'} size={14} /></button>
       ) : (
         <button type="button" className="ud-circle ud-dark" aria-label="Saisir une valeur exacte" onClick={() => {
-          setValueInputOpen((v) => !v);
+          if (heritage) { setDetailsOpen(true); setValueInputOpen(true); }
+          else setValueInputOpen((v) => !v);
           window.setTimeout(() => valueInputRef.current?.focus({ preventScroll: true }), 30);
         }}><DialIcon name="pencil" size={14} /></button>
       )}
@@ -1035,12 +1223,12 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
     const choices = (TOOL_FIELD_CHOICES[idx] || []).filter((f) => !(f === 'musicOption' && mode !== 'wedding'));
     return (
       <>
-        <div className="un-dial-eyebrow">Simulation · instrument {idx + 1} / 12</div>
+        {!heritage && <><div className="un-dial-eyebrow">Simulation · instrument {idx + 1} / 12</div>
         <label className="un-dial-field">Instrument simulé
           <select aria-label="Instrument à simuler" value={idx} onChange={(e) => openSimTool(Number(e.target.value))}>
             {DIAL_TOOLS.map((t) => <option key={t.index} value={t.index}>{toolLabel(t.index, mode)}</option>)}
           </select>
-        </label>
+        </label></>}
 
         {choices.length > 1 && (
           <div className="un-dial-chips" role="group" aria-label="Champ réglé par la couronne">
@@ -1455,6 +1643,14 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   );
 
   const renderDayPanel = () => {
+    if(depthActive) return <>
+      <div className="un-dial-eyebrow">Programme réel du projet</div>
+      <h4>{frDate(readyWorkspace?.event_date)}</h4>
+      <div className="un-dial-schedule" style={{maxHeight:280}}>{actualPhases.map(p=><button type="button" key={p.id} onClick={()=>{navigateDepth({kind:'phase',id:p.id});setDetailsOpen(false);}}><time>{hm(p.t)}</time><span>{p.title}</span></button>)}</div>
+      {!actualPhases.length&&<p>Aucun horaire renseigné. Ajoutez les moments dans le Planning.</p>}
+      <button type="button" className="ud-pill" onClick={()=>openApp('planning')}>Modifier dans le Planning</button>
+      <button type="button" className="ud-pill" onClick={()=>{setDetailsOpen(false);openSimTool(0,'delay');}}>Simuler un retard</button>
+    </>;
     const projectHasTimes = parseProgramme(readyWorkspace?.profile?.program_note).length > 0;
     const showEmptyPrompt = !projectHasTimes && draft.programme.length === 0 && !draft.simulatedProgramme;
     return (
@@ -1479,7 +1675,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
                 key={ev.id}
                 type="button"
                 className={activeEvent && activeEvent.id === ev.id ? 'ud-on' : ''}
-                onClick={() => { setPlaying(false); setDayTime(clamp(Math.round(ev.at / 10) * 10, 0, 1430)); }}
+                onClick={() => { if(depthActive && actualPhases.some(p=>p.id===ev.id)){navigateDepth({kind:'phase',id:ev.id});}else{setPlaying(false);setDayTime(clamp(Math.round(ev.at / 10) * 10, 0, 1430));} if (heritage) setDetailsOpen(false); }}
               >
                 <time>{hm(clamp(ev.at, 0, 1439))}</time><span>{ev.title}</span>
               </button>
@@ -1512,11 +1708,63 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
     );
   };
 
+  const renderStatus = () => (<>
+          {isDirty ? (
+            <div className="un-dial-action-bar" data-testid="dial-draft-bar" role="region" aria-label="Brouillon de simulation">
+              <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                <strong style={{ fontSize: '11.5px' }}>Brouillon non appliqué · </strong>
+                <span style={{ fontSize: '11.5px' }}>
+                  {draft.planned !== proj.baseHeadcount
+                    ? `Effectif ${proj.baseHeadcount} → ${draft.planned} · Tables ${proj.baseTables} → ${proj.newTables} · Repas ${proj.baseMeals} → ${proj.newMeals}`
+                    : 'Hypothèses locales modifiées (hors effectif enregistrable)'}
+                </span>
+              </div>
+              <div className="un-dial-chips" style={{ flexShrink: 0 }}>
+                <button type="button" className="ud-pill" onClick={cancelDraft} data-testid="dial-cancel">Annuler</button>
+                {coherenceBlock && (
+                  <button type="button" className="ud-pill" onClick={reconcileAfterBlock} disabled={applying} data-testid="dial-reconcile">Relire le projet</button>
+                )}
+                <button
+                  type="button"
+                  className="ud-pill ud-dark"
+                  onClick={applyHeadcount}
+                  disabled={applying || coherenceBlock !== null || Boolean(draft.planned !== proj.baseHeadcount && proj.blockingReason)}
+                  data-testid="dial-apply"
+                >
+                  {applying ? 'Application…' : 'Appliquer'}
+                </button>
+              </div>
+            </div>
+          ) : !heritage ? (
+            <div className="un-dial-hint" role="status">
+              <DialIcon name="rotate-cw" size={14} />
+              <span>{hintText}</span>
+            </div>
+          ) : null}
+
+          {coherenceBlock && (
+            <div className="un-dial-notice" role="alert" data-testid="dial-coherence-error">{coherenceBlock}</div>
+          )}
+
+          {successMsg && (
+            <div className="un-dial-action-bar" role="status" style={{ background: '#e7f4ee' }} data-testid="dial-success-bar">
+              <div className="un-dial-success" style={{ background: 'transparent', padding: 0 }}>{successMsg}</div>
+              <button type="button" className="ud-chip" onClick={() => setSuccessMsg(null)} aria-label="Fermer la confirmation">OK</button>
+            </div>
+          )}
+          {!isDirty && localNotice && (
+            <div className="un-dial-action-bar" role="status">
+              <span style={{ fontSize: '11.5px' }}>{localNotice}</span>
+              <button type="button" className="ud-chip" onClick={() => setLocalNotice(null)} aria-label="Fermer la note">OK</button>
+            </div>
+          )}
+  </>);
+
   // Positionnement exact des 12 boutons et de leurs libellés extérieurs (formules de la référence)
   const activeIdx = hoverTool >= 0 ? hoverTool : selectedTool;
 
   return (
-    <div ref={rootRef} className={`un-dial ${dragging ? 'dragging' : ''}`} aria-label="Cadran universel AIME®" onKeyDown={(e) => {
+    <div ref={rootRef} className={`un-dial ${heritage ? 'ud-heritage' : ''} ${dragging ? 'dragging' : ''}`} aria-label="Cadran universel AIME®" onKeyDown={(e) => {
       if (e.key === 'Escape') {
         // Annulation d’un glisser en cours : libère la capture et restitue la valeur de départ.
         if (cancelActiveGesture()) {
@@ -1529,16 +1777,20 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
           e.stopPropagation();
           setListOpen(false);
           listButtonRef.current?.focus({ preventScroll: true });
+        } else if (depthActive && depthPath.length > 0 && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement) && !(e.target instanceof HTMLTextAreaElement)) {
+          e.preventDefault();e.stopPropagation();depthParentsBack();
         } else if (dialMode !== 'bureau' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLSelectElement)) {
           e.stopPropagation();
           enterBureau();
+        } else if (heritage && dialMode === 'bureau' && selectedTool >= 0 && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement)) {
+          setSelectedTool(-1);
         }
       }
     }}>
       {/* Sélecteur compact Bureau / Simuler / Jour J lié au cadran */}
       <div className="un-dial-topbar">
         <div className="un-dial-modes" role="group" aria-label="Mode du cadran AIME®">
-          <button type="button" className={dialMode === 'bureau' ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau'} onClick={enterBureau}>
+          <button type="button" className={dialMode === 'bureau' ? 'ud-on' : ''} aria-pressed={dialMode === 'bureau'} onClick={() => { if (heritage) setSelectedTool(-1); enterBureau(); }}>
             <DialIcon name="layout-grid" size={14} /> Bureau
           </button>
           <button type="button" className={dialMode === 'simuler' ? 'ud-on' : ''} aria-pressed={dialMode === 'simuler'} onClick={enterSim}>
@@ -1548,7 +1800,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
             <DialIcon name="clock-3" size={14} /> Jour J
           </button>
         </div>
-        <span className="un-dial-badge" style={{ fontWeight: 600, letterSpacing: '0.08em' }}>AIME<sup>®</sup></span>
+        {!heritage && <span className="un-dial-badge" style={{ fontWeight: 600, letterSpacing: '0.08em' }}>AIME<sup>®</sup></span>}
         {showToolListButton && (
           <button
             ref={listButtonRef}
@@ -1559,14 +1811,14 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
             onClick={() => setListOpen((v) => !v)}
             data-testid="dial-tools-list-toggle"
           >
-            <DialIcon name="list-checks" size={15} /> 12 outils
+            <DialIcon name="list-checks" size={15} /> {depthActive ? `${depthNodes.length} éléments` : '12 outils'}
           </button>
         )}
       </div>
 
       {listOpen && (
         <div id={`${hintId}-tools-list`} className="un-dial-tool-list" role="menu" aria-label="Liste des douze outils du cadran" data-testid="dial-tools-list">
-          {DIAL_TOOLS.map((t) => (
+          {depthActive ? depthNodes.map((n) => <button key={n.key} type="button" role="menuitem" onClick={()=>navigateDepth(n.step)}><DialIcon name={n.icon} size={17}/><span>{n.name}</span></button>) : DIAL_TOOLS.map((t) => (
             <button
               key={t.index}
               type="button"
@@ -1578,7 +1830,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
             >
               <DialIcon name={t.iconKey} size={17} />
               <span>{toolLabel(t.index, mode)}</span>
-              <small>{t.appId ? 'fenêtre' : 'dans le cadran'}</small>
+              <small>{heritage ? '' : t.appId ? 'fenêtre' : 'dans le cadran'}</small>
             </button>
           ))}
         </div>
@@ -1619,6 +1871,9 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
                   <linearGradient id={gradSilk} x2=".8" y2="1">
                     <stop stopColor="#fff" /><stop offset=".2" stopColor="#bd778b" /><stop offset=".4" stopColor="#976226" /><stop offset=".6" stopColor="#fff" /><stop offset=".8" stopColor="#58828c" /><stop offset="1" stopColor="#b3658c" />
                   </linearGradient>
+                  <linearGradient id={gradHeritage} x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop stopColor="#61e9c8" /><stop offset=".28" stopColor="#50bfff" /><stop offset=".52" stopColor="#8b72ff" /><stop offset=".76" stopColor="#f16cb9" /><stop offset="1" stopColor="#ffbf57" />
+                  </linearGradient>
                   <linearGradient id={gradCrystal} x2="0.35" y2="1">
                     <stop stopColor="white" stopOpacity=".47" /><stop offset=".5" stopColor="#fff" stopOpacity=".10" /><stop offset="1" stopColor="#ffefe0" stopOpacity=".26" />
                   </linearGradient>
@@ -1626,29 +1881,33 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
                     <stop stopColor="white" /><stop offset=".32" stopColor="#ffedbd" /><stop offset=".75" stopColor="#d89e59" /><stop offset=".96" stopColor="#784723" />
                   </radialGradient>
                 </defs>
-                <circle r="241" fill={`url(#${gradCrystal})`} stroke={`url(#${gradGold})`} strokeWidth="5" />
-                <circle r="244" fill="none" stroke="#fff9" strokeWidth="1" />
-                <circle r="237" fill="none" stroke="#fff" />
+                <circle r="241" fill={heritage ? '#17171c' : `url(#${gradCrystal})`} stroke={heritage ? '#55545e' : `url(#${gradGold})`} strokeWidth={heritage ? 1.5 : 5} />
+                <circle r="244" fill="none" stroke={heritage ? '#34343d' : '#fff9'} strokeWidth="1" />
+                <circle r="237" fill="none" stroke={heritage ? '#34343d' : '#fff'} />
                 <g className="un-dial-ticks" style={{ transform: `rotate(${dialMode === 'simuler' ? ringAngle * 0.75 : 0}deg)` }}>
                   {Array.from({ length: 144 }, (_, i) => (
-                    <path key={i} d={`M0 -232v${i % 12 === 0 ? 13 : i % 6 === 0 ? 9 : 5}`} stroke="#2b3846" strokeWidth={i % 12 === 0 ? 1.95 : 0.86} transform={`rotate(${i * 2.5})`} />
+                    <path key={i} d={`M0 -232v${i % 12 === 0 ? 13 : i % 6 === 0 ? 9 : 5}`} stroke={heritage ? (i % 12 === 0 ? '#f5f4f8' : '#9d9caa') : '#2b3846'} strokeWidth={i % 12 === 0 ? 1.95 : 0.86} transform={`rotate(${i * 2.5})`} />
                   ))}
                 </g>
-                <circle r="215" fill="none" stroke="#faf7ec" strokeWidth="3" />
-                <g className="un-dial-weave" stroke={`url(#${gradSilk})`} fill="none" strokeWidth=".92" style={{ transform: `rotate(${ringAngle * 0.44}deg)` }}>
-                  {Array.from({ length: 40 }, (_, i) => <circle key={i} r="165" cx="45" transform={`rotate(${i * 9})`} />)}
+                <circle r="215" fill="none" stroke={heritage ? '#45454f' : '#faf7ec'} strokeWidth={heritage ? 1.3 : 3} />
+                <g className="un-dial-weave" stroke={`url(#${gradSilk})`} fill="none" strokeWidth=".92" style={{ transform: `rotate(${depthActive ? 0 : ringAngle * 0.44}deg)` }}>
+                  {heritage ? (
+                    <g transform="scale(2.35955) translate(-100 -100)" stroke={`url(#${gradHeritage})`} strokeWidth="1.2">
+                      {HERITAGE_WOVEN_RING.map(([cx, cy, r, opacity], i) => <circle key={i} cx={cx} cy={cy} r={r} opacity={opacity} transform={`rotate(${i * 12} ${cx} ${cy})`} />)}
+                    </g>
+                  ) : Array.from({ length: 40 }, (_, i) => <circle key={i} r="165" cx="45" transform={`rotate(${i * 9})`} />)}
                 </g>
-                <circle r="119" fill="#ffffff49" stroke="#fff" strokeWidth=".95" />
-                <circle r="115" fill="none" stroke="#fffc" strokeWidth=".7" />
+                <circle r="119" fill={heritage ? '#131217' : '#ffffff49'} stroke={heritage ? '#45454f' : '#fff'} strokeWidth=".95" />
+                <circle r="115" fill="none" stroke={heritage ? '#22222a' : '#fffc'} strokeWidth=".7" />
                 <g>
-                  {dialMode === 'jour' && agendaNow.list.filter((e) => e.at >= 0 && e.at < 1440).map((ev) => (
+                  {dialMode === 'jour' && (depthActive ? actualPhases.map(p=>({...p,at:p.t})) : agendaNow.list).filter((e) => e.at >= 0 && e.at < 1440).map((ev) => (
                     <circle key={ev.id} r="5" cy="-215" fill={ev.fixed ? '#a4562d' : '#155c67'} stroke="#fff" strokeWidth="2" transform={`rotate(${ev.at / 4})`} />
                   ))}
                 </g>
-                <circle className="un-dial-arc" r="215" fill="none" stroke="#203f54" strokeWidth="3" strokeLinecap="round" pathLength="360" transform="rotate(-90)" strokeDasharray={`${targetAngle} 360`} />
+                <circle className="un-dial-arc" r="215" fill="none" stroke={heritage ? '#a6cfff' : '#203f54'} strokeWidth="3" strokeLinecap="round" pathLength="360" transform="rotate(-90)" strokeDasharray={`${targetAngle} 360`} />
                 <g className="un-dial-dot" style={{ transform: `rotate(${ringAngle}deg)` }}>
-                  <circle r="10" cy="-215" fill="white" stroke="#916039" strokeWidth=".6" />
-                  <circle r="8" cy="-215" fill={`url(#${gradPearl})`} />
+                  <circle r="10" cy="-215" fill="white" stroke={heritage ? '#a6cfff' : '#916039'} strokeWidth=".6" />
+                  <circle r="8" cy="-215" fill={heritage ? '#fff' : `url(#${gradPearl})`} />
                 </g>
               </svg>
 
@@ -1656,21 +1915,37 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
               <div
                 ref={wheelRef}
                 className="un-dial-wheel"
-                tabIndex={0}
-                role="slider"
+                tabIndex={depthWheelLocked.current ? -1 : 0}
+                role={depthWheelLocked.current ? undefined : "slider"}
+                aria-hidden={depthWheelLocked.current || undefined}
                 aria-label={ariaLabel}
                 aria-describedby={hintId}
-                aria-valuemin={ariaMin}
-                aria-valuemax={ariaMax}
-                aria-valuenow={ariaNow}
-                aria-valuetext={ariaText}
+                aria-valuemin={depthWheelLocked.current ? undefined : ariaMin}
+                aria-valuemax={depthWheelLocked.current ? undefined : ariaMax}
+                aria-valuenow={depthWheelLocked.current ? undefined : ariaNow}
+                aria-valuetext={depthWheelLocked.current ? undefined : ariaText}
                 onKeyDown={onCrownKeyDown}
                 data-testid="dial-crown"
               />
 
               {/* Les 12 outils : position et libellés droits */}
-              <div className="un-dial-tools" role="group" aria-label="Les douze instruments du cadran">
-                {DIAL_TOOLS.map((t, i) => {
+              <div className="un-dial-tools" role="group" aria-label={depthActive ? "Éléments radiaux" : "Les douze instruments du cadran"} onKeyDown={e=>{
+                if(!depthActive||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+                const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-depth-node]'));
+                const index=buttons.indexOf(e.target as HTMLButtonElement);
+                if(index<0||!buttons.length)return;
+                e.preventDefault();buttons[mod(index+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1),buttons.length)]?.focus();
+              }}>
+                {depthActive ? visibleDepthNodes.map((n,i)=>{
+                  const theta=i*2*Math.PI/Math.max(1,visibleDepthNodes.length),x=Math.sin(theta),y=-Math.cos(theta),side=Math.abs(x)>.1;
+                  const rad=33.5,h=side?Math.sign(x)*2.1:0,capLeft=50+(((51.4-rad)*x+h)*100)/9.55,capTop=50+((52.1-rad)*y*100)/9.55,tx=side?(x<0?-100:0):-50;
+                  return <button key={n.key} type="button" data-depth-node={n.key} data-tool-index={n.step.kind==='tool'?n.step.index:undefined}
+                    className={`un-dial-tool ${n.selected?'ud-active':''} ${n.arrived?'ud-arrived':''}`} style={{left:`${50+rad*x}%`,top:`${50+rad*y}%`}}
+                    aria-label={n.name} title={n.name} aria-pressed={n.selected||undefined} onClick={()=>navigateDepth(n.step)}>
+                    {n.number && (n.step.kind!=='phase'||!showCaptions) ? <span className={`ud-depth-symbol ${n.step.kind==='phase'?'ud-depth-hour':''}`}>{n.number}</span> : <DialIcon name={n.icon} size={23} strokeWidth={1.58}/>}
+                    {showCaptions&&<span className="un-dial-caption ud-depth-caption" style={{left:`${capLeft}%`,top:`${capTop}%`,transform:`translate(${tx}%, -50%)`}}>{n.label}</span>}
+                  </button>;
+                }) : DIAL_TOOLS.map((t, i) => {
                   const theta = (i * Math.PI) / 6;
                   const x = Math.sin(theta);
                   const y = -Math.cos(theta);
@@ -1692,13 +1967,13 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
                       aria-label={toolLabel(t.index, mode)}
                       aria-pressed={isActive}
                       onPointerEnter={(e) => {
-                        if (dialMode === 'bureau' && !touchRef.current && e.pointerType === 'mouse') setHoverTool(i);
+                        if (!heritage && dialMode === 'bureau' && !touchRef.current && e.pointerType === 'mouse') setHoverTool(i);
                       }}
                       onPointerLeave={() => {
                         if (dialMode === 'bureau') setHoverTool((prev) => (prev === i ? -1 : prev));
                       }}
                       onFocus={(e) => {
-                        if (dialMode === 'bureau' && e.currentTarget.matches(':focus-visible')) setHoverTool(i);
+                        if (!heritage && dialMode === 'bureau' && e.currentTarget.matches(':focus-visible')) setHoverTool(i);
                       }}
                       onBlur={() => {
                         if (dialMode === 'bureau') setHoverTool((prev) => (prev === i ? -1 : prev));
@@ -1729,7 +2004,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
         </div>
 
         {/* Panneau compact (écarts, simulation locale ou déroulé Jour J) */}
-        {dialMode === 'simuler' && (
+        {!heritage && dialMode === 'simuler' && (
           <aside className="un-dial-panel" aria-label="Détails de simulation" data-testid="dial-sim-panel">
             {renderSimPanel()}
             {proj.blockingReason && dialMode === 'simuler' && draft.planned !== proj.baseHeadcount && (
@@ -1737,67 +2012,49 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
             )}
           </aside>
         )}
-        {dialMode === 'jour' && (
+        {!heritage && dialMode === 'jour' && (
           <aside className="un-dial-panel" aria-label="Programme du jour J" data-testid="dial-day-panel">
             {renderDayPanel()}
           </aside>
         )}
       </div>
 
-      {/* Emplacement du bandeau à hauteur fixe : la rosace et son centre ne bougent jamais quand il apparaît */}
-      <div className="un-dial-bottom-slot" id={hintId}>
-        <div className="un-dial-bottom-slot-inner">
-          {isDirty ? (
-            <div className="un-dial-action-bar" data-testid="dial-draft-bar" role="region" aria-label="Brouillon de simulation">
-              <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                <strong style={{ fontSize: '11.5px' }}>Brouillon non appliqué · </strong>
-                <span style={{ fontSize: '11.5px' }}>
-                  {draft.planned !== proj.baseHeadcount
-                    ? `Effectif ${proj.baseHeadcount} → ${draft.planned} · Tables ${proj.baseTables} → ${proj.newTables} · Repas ${proj.baseMeals} → ${proj.newMeals}`
-                    : 'Hypothèses locales modifiées (hors effectif enregistrable)'}
-                </span>
-              </div>
-              <div className="un-dial-chips" style={{ flexShrink: 0 }}>
-                <button type="button" className="ud-pill" onClick={cancelDraft} data-testid="dial-cancel">Annuler</button>
-                {coherenceBlock && (
-                  <button type="button" className="ud-pill" onClick={reconcileAfterBlock} disabled={applying} data-testid="dial-reconcile">Relire le projet</button>
-                )}
-                <button
-                  type="button"
-                  className="ud-pill ud-dark"
-                  onClick={applyHeadcount}
-                  disabled={applying || coherenceBlock !== null || Boolean(draft.planned !== proj.baseHeadcount && proj.blockingReason)}
-                  data-testid="dial-apply"
-                >
-                  {applying ? 'Application…' : 'Appliquer'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="un-dial-hint" role="status">
-              <DialIcon name="rotate-cw" size={14} />
-              <span>{hintText}</span>
+      {heritage ? (
+        <>
+          <span className="ud-sr-only" id={hintId}>{hintText}</span>
+          {depthActive && (depthPath.length>0 || pageCount>1) && <nav className="ud-depth-trail" aria-label="Navigation radiale" data-testid="depth-trail">
+            <button type="button" aria-label="Retour à la racine" onClick={depthRoot}><DialIcon name="layout-grid" size={14}/></button>
+            {depthPath.length>0&&<button type="button" aria-label="Niveau précédent" onClick={depthParentsBack}><DialIcon name="chevron-left" size={14}/></button>}
+            <div className="ud-depth-crumbs">{depthPath.map((step,i)=><React.Fragment key={i}><span aria-hidden="true">›</span><button type="button" title={stepLabel(step,depthData)} onClick={()=>{const next=depthPath.slice(0,i+1);setDepthPath(next);setDepthPage(0);setListOpen(false);const tool=next.find((x):x is Extract<DepthStep,{kind:'tool'}>=>x.kind==='tool');setSelectedTool(tool?.index??-1);}}>{step.kind==='phase'&&depthPhase?hm(depthPhase.t)+' · ':''}{stepLabel(step,depthData)}</button></React.Fragment>)}</div>
+            {pageCount>1&&<div className="ud-depth-pages"><button type="button" disabled={activePage===0} aria-label="Page précédente" onClick={()=>setDepthPage(activePage-1)}>‹</button><span>{activePage+1}/{pageCount}</span><button type="button" disabled={activePage>=pageCount-1} aria-label="Page suivante" onClick={()=>setDepthPage(activePage+1)}>›</button></div>}
+          </nav>}
+          {((isDirty && dialMode !== 'simuler') || coherenceBlock || successMsg || localNotice) && (
+            <div className={`ud-draft-indicator ${depthActive&&(depthPath.length>0||pageCount>1)?'ud-above-trail':''}`}>
+              <button type="button" onClick={() => setDetailsOpen(true)} aria-haspopup="dialog">
+                {coherenceBlock ? 'Vérification nécessaire' : isDirty ? 'Brouillon non appliqué' : successMsg ? 'Modifications vérifiées' : 'Information'} <span aria-hidden="true">›</span>
+              </button>
             </div>
           )}
-
-          {coherenceBlock && (
-            <div className="un-dial-notice" role="alert" data-testid="dial-coherence-error">{coherenceBlock}</div>
-          )}
-
-          {successMsg && (
-            <div className="un-dial-action-bar" role="status" style={{ background: '#e7f4ee' }} data-testid="dial-success-bar">
-              <div className="un-dial-success" style={{ background: 'transparent', padding: 0 }}>{successMsg}</div>
-              <button type="button" className="ud-chip" onClick={() => setSuccessMsg(null)} aria-label="Fermer la confirmation">OK</button>
+          <dialog ref={detailsRef} className="ud-focus-dialog" aria-labelledby={`${hintId}-focus-title`}
+            onClose={() => { setDetailsOpen(false); setValueInputOpen(false); }}
+            onCancel={() => setDetailsOpen(false)} onKeyDown={(e) => e.stopPropagation()}>
+            <div className="ud-focus-heading">
+              <h2 id={`${hintId}-focus-title`}>{dialMode === 'jour' ? 'Programme du jour J' : dialMode === 'simuler' ? toolLabel(Math.max(0, selectedTool), mode) : 'Brouillon'}</h2>
+              <button type="button" className="ud-focus-close" aria-label="Fermer et revenir au cadran" onClick={() => setDetailsOpen(false)}>×</button>
             </div>
-          )}
-          {!isDirty && localNotice && (
-            <div className="un-dial-action-bar" role="status">
-              <span style={{ fontSize: '11.5px' }}>{localNotice}</span>
-              <button type="button" className="ud-chip" onClick={() => setLocalNotice(null)} aria-label="Fermer la note">OK</button>
-            </div>
-          )}
+            {detailsOpen && <div className="un-dial-panel ud-focus-content" data-testid={dialMode === 'simuler' ? 'dial-sim-panel' : dialMode === 'jour' ? 'dial-day-panel' : 'dial-focus-status'}>
+              {dialMode === 'simuler' && renderSimPanel()}
+              {dialMode === 'simuler' && proj.blockingReason && draft.planned !== proj.baseHeadcount && <div className="un-dial-notice" role="alert">{proj.blockingReason}</div>}
+              {dialMode === 'jour' && renderDayPanel()}
+              {renderStatus()}
+            </div>}
+          </dialog>
+        </>
+      ) : (
+        <div className="un-dial-bottom-slot" id={hintId}>
+          <div className="un-dial-bottom-slot-inner">{renderStatus()}</div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

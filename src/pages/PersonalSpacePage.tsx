@@ -35,7 +35,7 @@ export function PersonalSpacePage() {
   const navigate = useNavigate();
 
   const signupsOpen = launch.features.signups;
-  const nextParam = new URLSearchParams(window.location.search).get('next');
+  const nextParam = new URLSearchParams(window.location.search).get('next') || (window.location.hostname === 'cadran.lemondeaime.com' ? '/cadran' : null);
   const initialHashRef = useRef(typeof window !== 'undefined' ? window.location.hash : '');
   const magicHashHandledRef = useRef(false);
   const afterVerifyRedirectRef = useRef(false);

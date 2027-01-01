@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   BatteryCharging,
   ChevronRight,
   Grid3X3,
@@ -274,6 +275,14 @@ function DraggableDesktopItem({
 
 export function OSDesktop({ embedded = false }: OSDesktopProps) {
   const navigate = useNavigate();
+  const returnParams = new URLSearchParams(window.location.search);
+  const cadranParams = new URLSearchParams();
+  if (returnParams.get('from') === 'cadran') {
+    if (returnParams.get('view') === 'public') cadranParams.set('view', 'public');
+    const tool = returnParams.get('tool');
+    if (tool && /^([0-9]|1[01])$/.test(tool)) cadranParams.set('tool', tool);
+  }
+  const cadranHref = `/cadran${cadranParams.size ? '?' + cadranParams : ''}`;
   const {
     mode, workspaceSlug, workspace, switchWorkspace, loading, error, refresh,
     budgetItems, contacts, tasks, vendors, reportContext, aimeContext, guidance,
@@ -566,6 +575,12 @@ export function OSDesktop({ embedded = false }: OSDesktopProps) {
           >
             AIME<sup className="ml-0.5 text-[9px] font-semibold text-[#0071e3]">®</sup>
           </button>
+          {!embedded && (
+            <button type="button" onClick={() => navigate(cadranHref)} data-testid="os-return-cadran" aria-label="Retour au cadran"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#131217] px-2 py-1 text-[11px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-[#0071e3]">
+              <ArrowLeft size={12} /> <span className="hidden sm:inline">Retour au </span>cadran
+            </button>
+          )}
           <span
             data-testid="os-source-badge"
             className={`shrink-0 rounded-full px-1.5 min-[380px]:px-2 py-0.5 text-[10px] font-semibold ${isDemoSandbox ? 'bg-[#0071e3] text-white' : 'bg-[#f5f5f7] text-[#1d1d1f]'}`}

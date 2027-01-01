@@ -799,3 +799,360 @@ html.a11y-reduce-motion .un-dial *::after {
   transition: none !important;
   animation: none !important;
 }
+
+/* AIME Universal — thème histoire, limité au cadran indépendant.
+   Les panneaux métier restent clairs et la logique / les données ne changent pas. */
+.un-dial.ud-heritage .un-dial-face {
+  filter: none;
+}
+.un-dial.ud-heritage .un-dial-modes {
+  background: #222129;
+  border-color: #3e3d48;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.un-dial.ud-heritage .un-dial-modes button {
+  color: #e8e7ed;
+}
+.un-dial.ud-heritage .un-dial-modes button:hover {
+  background: #34333e;
+}
+.un-dial.ud-heritage .un-dial-modes button.ud-on {
+  background: #fff;
+  color: #131217;
+  box-shadow: none;
+}
+.un-dial.ud-heritage .un-dial-topbar > .un-dial-badge {
+  background: #222129;
+  color: #e8e7ed;
+  border-color: #3e3d48;
+}
+/* Spécificité volontaire : le reset .un-dial button ne doit pas annuler le fond. */
+.un-dial.ud-heritage button.un-dial-tool,
+.un-dial.ud-heritage button.un-dial-tool.ud-active,
+.un-dial.ud-heritage button.un-dial-tool:focus-visible,
+.un-dial.ud-heritage button.un-dial-tool:hover {
+  background: #ffffff !important;
+  color: #131217 !important;
+  border: 1px solid #fff;
+  box-shadow: none;
+}
+.un-dial.ud-heritage button.un-dial-tool.ud-active {
+  box-shadow: 0 0 0 3px #8b72ff;
+}
+.un-dial.ud-heritage button.un-dial-tool:hover,
+.un-dial.ud-heritage button.un-dial-tool:focus-visible {
+  outline: 2px solid #a6cfff;
+  outline-offset: 3px;
+  z-index: 4;
+}
+.un-dial.ud-heritage .un-dial-caption {
+  color: #f5f4f8 !important;
+  text-shadow: none;
+}
+.un-dial.ud-heritage .un-dial-core {
+  --ud-ink: #f5f4f8;
+  --ud-dim: #c4c3ce;
+}
+.un-dial.ud-heritage .un-dial-core button.ud-pill,
+.un-dial.ud-heritage .un-dial-core button.ud-circle {
+  background: #fff;
+  color: #131217;
+  border-color: #fff;
+  box-shadow: none;
+}
+.un-dial.ud-heritage .un-dial-core button.ud-pill:hover,
+.un-dial.ud-heritage .un-dial-core button.ud-circle:hover {
+  background: #e8e7ed;
+  color: #131217;
+}
+.un-dial.ud-heritage .un-dial-hint {
+  background: #222129;
+  color: #d5d3dd;
+  border-color: #3e3d48;
+  box-shadow: none;
+}
+.un-dial.ud-heritage button:focus-visible,
+.un-dial.ud-heritage [tabindex]:focus-visible {
+  outline-color: #a6cfff;
+}
+
+/* Héritage v2 : une seule face immobile, navigation et détails progressifs. */
+.aime-cadran-heritage .un-dial.ud-heritage {
+  color: #f5f4f8;
+  color-scheme: dark;
+}
+.un-dial.ud-heritage .un-dial-topbar {
+  position: absolute;
+  top: 10px;
+  inset-inline: 0;
+  z-index: 6;
+}
+.un-dial.ud-heritage .un-dial-body {
+  padding: 54px 4px 54px;
+  overflow: hidden;
+  align-items: stretch;
+  min-height: 0;
+}
+.un-dial.ud-heritage .un-dial-list-btn {
+  background: #222129;
+  color: #fff;
+  border-color: #3e3d48;
+  box-shadow: none;
+}
+.un-dial.ud-heritage .ud-impact {
+  font-size: clamp(9px, 2.2cqw, 13px);
+  line-height: 1.15;
+  max-width: 90%;
+  color: #b6d5f8;
+  margin-top: 0.6cqw;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.un-dial.ud-heritage .ud-local-label {
+  color: #a7a5b4;
+  font-size: clamp(8px, 1.8cqw, 11px);
+}
+.un-dial.ud-heritage button.ud-central-link {
+  color: #f5f4f8;
+  background: transparent;
+  font-size: clamp(9px, 2.3cqw, 13px);
+  line-height: 1.15;
+  font-weight: 550;
+  padding: 0.7cqw 1cqw;
+  margin-top: 0.1cqw;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  max-width: 92%;
+}
+.un-dial.ud-heritage .ud-central-link:hover { color: #a6cfff; }
+.un-dial.ud-heritage .ud-draft-indicator {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.un-dial.ud-heritage .ud-draft-indicator button {
+  pointer-events: auto;
+  border: 1px solid #474550;
+  color: #f5f4f8;
+  background: #222129;
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.ud-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+.un-dial.ud-heritage .ud-focus-dialog,
+.aime-heritage-guide {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(76dvh, 590px);
+  background: #222129;
+  color: #f5f4f8;
+  border: 1px solid #51505a;
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 0 16px 70px #0009;
+  overflow-y: auto;
+  user-select: text;
+}
+.un-dial.ud-heritage .ud-focus-dialog::backdrop,
+.aime-heritage-guide::backdrop { background: rgba(15, 14, 19, .40); }
+.un-dial.ud-heritage .ud-focus-heading {
+  position: sticky;
+  top: -16px;
+  z-index: 2;
+  margin: -16px -16px 12px;
+  padding: 13px 16px;
+  background: #222129;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #ffffff20;
+}
+.un-dial.ud-heritage .ud-focus-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  color: #f5f4f8;
+}
+.un-dial.ud-heritage button.ud-focus-close {
+  color: #131217;
+  background: #fff;
+  border-radius: 50%;
+  font-size: 24px;
+  height: 32px;
+  width: 32px;
+  flex: 0 0 32px;
+  line-height: 1;
+}
+.un-dial.ud-heritage .un-dial-panel.ud-focus-content {
+  color-scheme: light;
+  width: 100%;
+  max-height: none;
+  min-width: 0;
+  max-width: none;
+  overflow: visible;
+  flex: initial;
+  align-self: stretch;
+  background: #f8f7f5;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 16px;
+  padding: 14px;
+}
+.aime-heritage-guide { padding: 22px; color-scheme: dark; }
+@media (max-width: 459px) {
+  .un-dial.ud-heritage .un-dial-core { gap: .45cqw; }
+  .un-dial.ud-heritage .un-dial-core .ud-top-icon { display: none; }
+  .un-dial.ud-heritage .un-dial-core .ud-big { font-size: 9.2cqw; }
+  .un-dial.ud-heritage .un-dial-core .ud-big.ud-tight { font-size: 6.7cqw; }
+  .un-dial.ud-heritage .un-dial-core .ud-big.ud-tiny { font-size: 5.2cqw; }
+  .un-dial.ud-heritage .un-dial-core .ud-unit { font-size: clamp(9px, 2.4cqw, 12px); }
+  .un-dial.ud-heritage .un-dial-control { margin-top: 0.5cqw; }
+  .un-dial.ud-heritage .un-dial-core .ud-local-label { display: none; }
+  .un-dial.ud-heritage .un-dial-body { padding-inline: 0; padding-top: 90px; padding-bottom: 54px; }
+}
+.un-dial.ud-heritage button.ud-field-cycle {
+  color: #d3ddf2;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  max-height: 2.5em;
+}
+.un-dial.ud-heritage button.ud-field-cycle:hover { color: #a6cfff; }
+.un-dial.ud-heritage .un-dial-tool-list { top: 56px; }
+@media (max-width: 459px) {
+  .un-dial.ud-heritage .un-dial-tool-list { top: 90px; }
+}
+
+/* V3 — une seule étape de saisie dans le centre, sans toucher à la géométrie. */
+.un-dial.ud-heritage .ud-action-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, .7cqw, 8px);
+  width: 82%;
+  max-height: 94%;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.un-dial.ud-heritage .ud-action-form input,
+.un-dial.ud-heritage .ud-action-form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  max-height: 40px;
+  border-radius: 999px;
+  background: #222129;
+  border: 1px solid #6c697b;
+  color: #fff;
+  padding: 4px 9px;
+  font-size: clamp(12px, 2.7cqw, 16px);
+  touch-action: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.un-dial.ud-heritage .ud-action-label,
+.un-dial.ud-heritage .ud-action-note,
+.un-dial.ud-heritage .ud-action-feedback,
+.un-dial.ud-heritage .ud-action-error {
+  max-width: 94%;
+  font-size: clamp(10px, 2.15cqw, 13px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.un-dial.ud-heritage .ud-action-note {
+  color: #c4c3ce;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.un-dial.ud-heritage .ud-action-feedback { color: #94e5c4; }
+.un-dial.ud-heritage .ud-action-error {
+  color: #ffabb7;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 459px) {
+  .un-dial.ud-heritage .un-dial-modes button { gap: 3px; padding-inline: 8px; font-size: 12px; }
+  .un-dial.ud-heritage .un-dial-modes button svg { width: 12px; height: 12px; }
+  .un-dial.ud-heritage .ud-action-form { width: 86%; gap: 3px; }
+  .un-dial.ud-heritage .ud-action-form input,
+  .un-dial.ud-heritage .ud-action-form select { min-height: 26px; font-size: 16px; padding: 2px 6px; }
+  .un-dial.ud-heritage .ud-action-form .ud-action-note { font-size: 9px; }
+}
+
+/* V4 : les niveaux remplacent seulement les boutons, jamais la face ni sa taille. */
+.un-dial.ud-heritage .ud-depth-symbol {
+  font-size: clamp(11px, 3.3cqw, 21px);
+  font-weight: 650;
+  line-height: 1;
+  pointer-events: none;
+}
+.un-dial.ud-heritage .ud-depth-hour { font-size: clamp(8px,2.4cqw,13px); font-variant-numeric: tabular-nums; }
+.un-dial.ud-heritage .un-dial-tool.ud-arrived { box-shadow:0 0 0 3px #68cfa2; }
+.un-dial.ud-heritage .un-dial-tool.ud-arrived.ud-active { box-shadow:0 0 0 3px #8b72ff,0 0 0 6px #68cfa2; }
+.un-dial.ud-heritage .ud-depth-caption { max-width: 140px; overflow:hidden; text-overflow:ellipsis; }
+.un-dial.ud-heritage .ud-depth-name {
+  font-size:clamp(15px,4.7cqw,30px); line-height:1.04; font-weight:550;
+  overflow-wrap:anywhere; max-width:95%;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+}
+.un-dial.ud-heritage .ud-depth-guest {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:clamp(2px,.55cqw,5px); width:92%; max-height:96%; min-width:0;
+}
+.un-dial.ud-heritage .ud-depth-note {
+  max-width:90%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  font-size:clamp(9px,2cqw,12px); color:#c4c3ce;
+}
+.un-dial.ud-heritage .ud-depth-trail {
+  position:absolute; inset-inline:12px; bottom:8px; z-index:6;
+  display:flex; align-items:center; justify-content:center; gap:5px; min-height:32px;
+  max-width:calc(100% - 24px); color:#b7b4c3; font-size:clamp(10px,1.3vw,12px);
+}
+.un-dial.ud-heritage .ud-depth-crumbs {
+  display:flex; align-items:center; gap:4px; max-width: min(680px,74vw); overflow-x:auto; scrollbar-width:thin;
+}
+.un-dial.ud-heritage .ud-depth-crumbs button {
+  white-space:nowrap; flex-shrink:0; max-width:180px; overflow:hidden; text-overflow:ellipsis;
+}
+.un-dial.ud-heritage .ud-depth-trail button {
+  color:#e8e7ed; padding:6px; border-radius:8px; flex-shrink:0; min-height:28px; background:#222129;
+}
+.un-dial.ud-heritage .ud-depth-trail button:hover { color:#fff; background:#34333e; }
+.un-dial.ud-heritage .ud-depth-pages {display:flex;align-items:center;gap:4px;white-space:nowrap;}
+.un-dial.ud-heritage .ud-draft-indicator.ud-above-trail {bottom:46px;}
+@media (max-width:459px) {
+  .un-dial.ud-heritage .ud-depth-guest { gap:2px; width:95%; }
+  .un-dial.ud-heritage .ud-depth-name {font-size:clamp(13px,4.7cqw,21px);}
+  .un-dial.ud-heritage .ud-depth-guest button.ud-central-link {padding:2px; margin:0;}
+  .un-dial.ud-heritage .ud-depth-guest button.ud-pill {font-size:9px; padding:4px 6px;}
+  .un-dial.ud-heritage .ud-depth-crumbs {max-width:55vw;}
+  .un-dial.ud-heritage .ud-depth-trail {gap:3px; inset-inline:4px;}
+}
+.un-dial.ud-heritage .ud-depth-guest-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;max-width:100%;}

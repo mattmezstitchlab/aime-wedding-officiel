@@ -24,6 +24,7 @@ function cleanRedirectBase(req) {
     primary,
     'https://lemondeaime.com',
     'https://www.lemondeaime.com',
+    'https://cadran.lemondeaime.com',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
     ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
