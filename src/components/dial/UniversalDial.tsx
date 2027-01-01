@@ -93,11 +93,16 @@ interface TouchTrack {
   startSelectedTool: number;
 }
 
+/* Tracé officiel du dépôt AIME Universal, 30 cercles du groupe #woven-ring. */
+const HERITAGE_WOVEN_RING = [[119,100,70,0.78],[118.58,103.95,70,0.83],[117.36,107.73,70,0.88],[115.37,111.17,70,0.9],[112.71,114.12,70,0.91],[109.5,116.45,70,0.89],[105.87,118.07,70,0.85],[101.99,118.9,70,0.8],[98.01,118.9,70,0.75],[94.13,118.07,70,0.7],[90.5,116.45,70,0.66],[87.29,114.12,70,0.64],[84.63,111.17,70,0.65],[82.64,107.73,70,0.67],[81.42,103.95,70,0.72],[81,100,70,0.77],[81.42,96.05,70,0.83],[82.64,92.27,70,0.88],[84.63,88.83,70,0.9],[87.29,85.88,70,0.91],[90.5,83.55,70,0.89],[94.13,81.93,70,0.85],[98.01,81.1,70,0.8],[101.99,81.1,70,0.75],[105.87,81.93,70,0.7],[109.5,83.55,70,0.66],[112.71,85.88,70,0.64],[115.37,88.83,70,0.65],[117.36,92.27,70,0.67],[118.58,96.05,70,0.72]] as const;
+
 interface UniversalDialProps {
+  theme?: 'classic' | 'heritage';
   openApp: (appId: AppId, customContext?: string) => void;
 }
 
-export function UniversalDial({ openApp }: UniversalDialProps) {
+export function UniversalDial({ openApp, theme = 'classic' }: UniversalDialProps) {
+  const heritage = theme === 'heritage';
   const {
     workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios,
     updateWorkspace, refresh, notify, openCreditSimulator,
@@ -175,6 +180,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
   const gradGold = `ud-gold-${uid}`;
   const gradSilk = `ud-silk-${uid}`;
+  const gradHeritage = `ud-heritage-${uid}`;
   const gradCrystal = `ud-crystal-${uid}`;
   const gradPearl = `ud-pearl-${uid}`;
   const hintId = `ud-hint-${uid}`;
@@ -1516,7 +1522,7 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
   const activeIdx = hoverTool >= 0 ? hoverTool : selectedTool;
 
   return (
-    <div ref={rootRef} className={`un-dial ${dragging ? 'dragging' : ''}`} aria-label="Cadran universel AIME®" onKeyDown={(e) => {
+    <div ref={rootRef} className={`un-dial ${heritage ? 'ud-heritage' : ''} ${dragging ? 'dragging' : ''}`} aria-label="Cadran universel AIME®" onKeyDown={(e) => {
       if (e.key === 'Escape') {
         // Annulation d’un glisser en cours : libère la capture et restitue la valeur de départ.
         if (cancelActiveGesture()) {
@@ -1619,6 +1625,9 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
                   <linearGradient id={gradSilk} x2=".8" y2="1">
                     <stop stopColor="#fff" /><stop offset=".2" stopColor="#bd778b" /><stop offset=".4" stopColor="#976226" /><stop offset=".6" stopColor="#fff" /><stop offset=".8" stopColor="#58828c" /><stop offset="1" stopColor="#b3658c" />
                   </linearGradient>
+                  <linearGradient id={gradHeritage} gradientUnits="userSpaceOnUse" x1="185" y1="12" x2="15" y2="188">
+                    <stop stopColor="#61e9c8" /><stop offset=".28" stopColor="#50bfff" /><stop offset=".52" stopColor="#8b72ff" /><stop offset=".76" stopColor="#f16cb9" /><stop offset="1" stopColor="#ffbf57" />
+                  </linearGradient>
                   <linearGradient id={gradCrystal} x2="0.35" y2="1">
                     <stop stopColor="white" stopOpacity=".47" /><stop offset=".5" stopColor="#fff" stopOpacity=".10" /><stop offset="1" stopColor="#ffefe0" stopOpacity=".26" />
                   </linearGradient>
@@ -1626,29 +1635,33 @@ export function UniversalDial({ openApp }: UniversalDialProps) {
                     <stop stopColor="white" /><stop offset=".32" stopColor="#ffedbd" /><stop offset=".75" stopColor="#d89e59" /><stop offset=".96" stopColor="#784723" />
                   </radialGradient>
                 </defs>
-                <circle r="241" fill={`url(#${gradCrystal})`} stroke={`url(#${gradGold})`} strokeWidth="5" />
-                <circle r="244" fill="none" stroke="#fff9" strokeWidth="1" />
-                <circle r="237" fill="none" stroke="#fff" />
+                <circle r="241" fill={heritage ? '#17171c' : `url(#${gradCrystal})`} stroke={heritage ? '#55545e' : `url(#${gradGold})`} strokeWidth={heritage ? 1.5 : 5} />
+                <circle r="244" fill="none" stroke={heritage ? '#34343d' : '#fff9'} strokeWidth="1" />
+                <circle r="237" fill="none" stroke={heritage ? '#34343d' : '#fff'} />
                 <g className="un-dial-ticks" style={{ transform: `rotate(${dialMode === 'simuler' ? ringAngle * 0.75 : 0}deg)` }}>
                   {Array.from({ length: 144 }, (_, i) => (
-                    <path key={i} d={`M0 -232v${i % 12 === 0 ? 13 : i % 6 === 0 ? 9 : 5}`} stroke="#2b3846" strokeWidth={i % 12 === 0 ? 1.95 : 0.86} transform={`rotate(${i * 2.5})`} />
+                    <path key={i} d={`M0 -232v${i % 12 === 0 ? 13 : i % 6 === 0 ? 9 : 5}`} stroke={heritage ? (i % 12 === 0 ? '#f5f4f8' : '#9d9caa') : '#2b3846'} strokeWidth={i % 12 === 0 ? 1.95 : 0.86} transform={`rotate(${i * 2.5})`} />
                   ))}
                 </g>
-                <circle r="215" fill="none" stroke="#faf7ec" strokeWidth="3" />
+                <circle r="215" fill="none" stroke={heritage ? '#45454f' : '#faf7ec'} strokeWidth={heritage ? 1.3 : 3} />
                 <g className="un-dial-weave" stroke={`url(#${gradSilk})`} fill="none" strokeWidth=".92" style={{ transform: `rotate(${ringAngle * 0.44}deg)` }}>
-                  {Array.from({ length: 40 }, (_, i) => <circle key={i} r="165" cx="45" transform={`rotate(${i * 9})`} />)}
+                  {heritage ? (
+                    <g transform="scale(2.35955) translate(-100 -100)" stroke={`url(#${gradHeritage})`} strokeWidth="1.2">
+                      {HERITAGE_WOVEN_RING.map(([cx, cy, r, opacity], i) => <circle key={i} cx={cx} cy={cy} r={r} opacity={opacity} />)}
+                    </g>
+                  ) : Array.from({ length: 40 }, (_, i) => <circle key={i} r="165" cx="45" transform={`rotate(${i * 9})`} />)}
                 </g>
-                <circle r="119" fill="#ffffff49" stroke="#fff" strokeWidth=".95" />
-                <circle r="115" fill="none" stroke="#fffc" strokeWidth=".7" />
+                <circle r="119" fill={heritage ? '#131217' : '#ffffff49'} stroke={heritage ? '#45454f' : '#fff'} strokeWidth=".95" />
+                <circle r="115" fill="none" stroke={heritage ? '#22222a' : '#fffc'} strokeWidth=".7" />
                 <g>
                   {dialMode === 'jour' && agendaNow.list.filter((e) => e.at >= 0 && e.at < 1440).map((ev) => (
                     <circle key={ev.id} r="5" cy="-215" fill={ev.fixed ? '#a4562d' : '#155c67'} stroke="#fff" strokeWidth="2" transform={`rotate(${ev.at / 4})`} />
                   ))}
                 </g>
-                <circle className="un-dial-arc" r="215" fill="none" stroke="#203f54" strokeWidth="3" strokeLinecap="round" pathLength="360" transform="rotate(-90)" strokeDasharray={`${targetAngle} 360`} />
+                <circle className="un-dial-arc" r="215" fill="none" stroke={heritage ? '#a6cfff' : '#203f54'} strokeWidth="3" strokeLinecap="round" pathLength="360" transform="rotate(-90)" strokeDasharray={`${targetAngle} 360`} />
                 <g className="un-dial-dot" style={{ transform: `rotate(${ringAngle}deg)` }}>
-                  <circle r="10" cy="-215" fill="white" stroke="#916039" strokeWidth=".6" />
-                  <circle r="8" cy="-215" fill={`url(#${gradPearl})`} />
+                  <circle r="10" cy="-215" fill="white" stroke={heritage ? '#a6cfff' : '#916039'} strokeWidth=".6" />
+                  <circle r="8" cy="-215" fill={heritage ? '#fff' : `url(#${gradPearl})`} />
                 </g>
               </svg>
 
