@@ -74,7 +74,7 @@ const FALLBACK_MANIFEST: HeroVideoManifest = {
   ],
 };
 
-export function HeroVideos() {
+export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean } = {}) {
   const { accessibility } = useWorkspace();
   const [manifest, setManifest] = useState<HeroVideoManifest>(FALLBACK_MANIFEST);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -319,7 +319,7 @@ export function HeroVideos() {
               )}
 
               {/* Textes propres à chaque slide, posés directement sur la vidéo sans bloc blanc */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex justify-center px-5 sm:bottom-28 sm:px-10">
+              <div hidden={!showSlideCopy} className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex justify-center px-5 sm:bottom-28 sm:px-10">
                 <div
                   className={`mx-auto max-w-4xl bg-transparent text-center ${reduceMotion ? '' : 'hero-caption-fade'}`}
                   data-slide-caption-index={i + 1}

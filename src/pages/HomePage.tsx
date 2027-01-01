@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navbar } from '../components/landing/Navbar';
 import { HeroSection } from '../components/landing/HeroSection';
-import { BureauSection } from '../components/landing/BureauSection';
+import { useLaunch } from '../contexts/LaunchContext';
 import { CausalitySection } from '../components/landing/CausalitySection';
 import { BudgetSection } from '../components/landing/BudgetSection';
 import { InclusionSection } from '../components/landing/InclusionSection';
@@ -9,8 +9,9 @@ import { PublicParticipationSection } from '../components/landing/PublicParticip
 import { Footer } from '../components/landing/Footer';
 
 export function HomePage() {
+  const { cockpit } = useLaunch();
   return (
-    <div className="bg-white text-[#1d1d1f]">
+    <div className="aime-home bg-white text-[#1d1d1f]" style={{'--aime-accent':cockpit.design.accent,'--aime-radius':cockpit.design.radius+'px'} as React.CSSProperties}>
       <a
         href="/cadran"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:rounded-full focus:bg-[#0071e3] focus:px-4 focus:py-2 focus:text-white"
@@ -20,11 +21,10 @@ export function HomePage() {
       <Navbar />
       <main>
         <HeroSection />
-        <BureauSection />
-        <CausalitySection />
-        <BudgetSection />
-        <InclusionSection />
-        <PublicParticipationSection />
+        {cockpit.sections.causality && <CausalitySection />}
+        {cockpit.sections.budget && <BudgetSection />}
+        {cockpit.sections.inclusion && <InclusionSection />}
+        {cockpit.sections.participation && <PublicParticipationSection />}
       </main>
       <Footer />
     </div>

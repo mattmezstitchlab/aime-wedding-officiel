@@ -10,7 +10,7 @@ export function Footer() {
     <footer className="bg-[#f5f5f7] px-4 pt-8 pb-28 text-[12px] leading-relaxed text-[#6e6e73] sm:px-6 sm:pb-12">
       <div className="mx-auto max-w-[1024px]">
         <div className="space-y-2.5 border-b border-[#d2d2d7] pb-6">
-          <p>1. Simulation de financement à crédit : les calculs présentés (mensualités, intérêts, TAEG d’exemple, taux d’effort mensuel) sont indicatifs, modifiables et non contractuels. Ils ne constituent ni une offre de prêt, ni un conseil en crédit, ni un engagement d’un établissement bancaire. Hors frais de dossier éventuels. Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager auprès d’un établissement de crédit habilité.</p>
+          <p>1. Simulation de financement à crédit : les calculs présentés (mensualités, intérêts, taux nominal d’exemple, taux d’effort mensuel) sont indicatifs, modifiables et non contractuels. Ils ne constituent ni une offre de prêt, ni un conseil en crédit, ni un engagement d’un établissement bancaire. Hors frais de dossier éventuels. Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager auprès d’un établissement de crédit habilité.</p>
           <p>2. Application « AIME® » et son agent intelligent « AIME » : les interfaces et workflows illustrent le concept de causalité intelligente appliqué à la préparation d’un mariage. Les données de démonstration peuvent être modifiées, exportées ou complétées librement. Ce site est une création indépendante inspirée du langage de design de l’écosystème numérique contemporain ; il n’est pas affilié à Apple Inc. Apple, iOS et Mac sont des marques d’Apple Inc.</p>
           <p>3. Accessibilité : interface conçue selon les principes WCAG 2.2 (navigation clavier, contrastes ajustables, préférences de réduction de mouvement, alternatives vocales fournies par le navigateur). La lecture vocale dépend du support de synthèse vocale de votre appareil.</p>
         </div>
@@ -19,10 +19,10 @@ export function Footer() {
           <div>
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Découvrir</p>
             <ul className="space-y-2">
-              <li><a href="#bureau" className="hover:underline">Le bureau</a></li>
+              <li><a href="https://cadran.lemondeaime.com/cadran" className="hover:underline">Le cadran</a></li>
               <li><a href="#causalite" className="hover:underline">Causalité intelligente</a></li>
               <li><a href="/disponibilites" className="hover:underline">Disponibilités</a></li>
-              <li><a href="/downloads/aime-launch-export.zip" download="aime-launch-export.zip" className="hover:underline">Archive complète (.zip)</a></li>
+              
             </ul>
           </div>
           <div>
@@ -49,13 +49,13 @@ export function Footer() {
                             <li><a href="#participer" className="hover:underline">Contribuer / Signaler</a></li>
               <li><a href="/confidentialite" className="hover:underline">Confidentialité & suppression</a></li>
               <li><a href="/conditions" className="hover:underline">Conditions & caractère expérimental</a></li>
-              <li><a href="/admin" className="hover:underline">Administration</a></li>
+              <li><a href="/admin" className="hover:underline">Cockpit privé</a></li>
             </ul>
           </div>
         </div>
 
         <div className="flex flex-col justify-between gap-3 border-t border-[#d2d2d7] pt-5 sm:flex-row sm:items-center">
-          <p>Copyright © 2026 AIME® — Tous droits réservés.</p>
+          <p>Copyright © 2027 LE MONDE AIME — Tous droits réservés.</p>
           <p>Conçu en France · Pour toutes les générations.</p>
         </div>
       </div>

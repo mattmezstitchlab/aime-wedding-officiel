@@ -1,5 +1,7 @@
+import { useLaunch } from '../contexts/LaunchContext';
+import { eventFunding } from '../lib/cockpitConfig.js';
 import React, { useMemo, useState } from 'react';
-import { Calculator, ChevronDown, ChevronUp, Download, Info, Save, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Calculator, ChevronDown, ChevronUp, Download, Info, Save, Trash2,  } from 'lucide-react';
 import { useWorkspace } from '../contexts/WorkspaceContext';
 import { buildAmortization, computeLoan, downloadCsv, eur } from '../lib/format';
 import { FieldError, fieldClass, labelClass } from './ui/Modal';
@@ -8,36 +10,42 @@ import type { LoanScenario } from '../types';
 export function LoanSimulator({ compact = false }: { compact?: boolean }) {
   const { workspace, budgetItems, loanScenarios, saveLoanScenario, deleteLoanScenario, reportContext } = useWorkspace();
 
+  const { cockpit } = useLaunch();
   const budgetTotal = Number(workspace?.budget_total || 0);
-  const committed = budgetItems.reduce((s, b) => s + Number(b.committed || 0), 0);
-  const autoGap = Math.max(2000, Math.round(Math.max(budgetTotal - committed, budgetTotal * 0.45) / 500) * 500);
-
-  const [principal, setPrincipal] = useState<number>(autoGap > 0 ? autoGap : 10000);
+  const paidTotal = budgetItems.reduce((sum,b)=>sum+Number(b.paid||0),0);
+  const [principal, setPrincipal] = useState<number>(10000);
+  const [baseGuests,setBaseGuests] = useState(0);
+  const [guests,setGuests] = useState(0);
+  const [guestCost,setGuestCost] = useState(cockpit.finance.guestCost);
+  const [reserve,setReserve] = useState(cockpit.finance.reserve);
+  const [paid,setPaid] = useState(0);
   const [downPayment, setDownPayment] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(24);
-  const [rate, setRate] = useState<number>(5.4);
+  const [received,setReceived] = useState(0);
+  const [duration, setDuration] = useState<number>(cockpit.finance.duration);
+  const [rate, setRate] = useState<number>(cockpit.finance.annualRate);
   const [deferral, setDeferral] = useState<number>(0);
-  const [insurance, setInsurance] = useState<number>(18);
-  const [income, setIncome] = useState<number>(4200);
+  const [insurance, setInsurance] = useState<number>(cockpit.finance.insurance);
+  const [income, setIncome] = useState<number>(0);
   const [scenarioName, setScenarioName] = useState('');
   const [showTable, setShowTable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const financedAmount = Math.max(0, principal - downPayment);
-  const effectivePrincipal = Math.max(0, financedAmount);
+  const funding = eventFunding({base:principal,baselineGuests:baseGuests,guests,guestCost,reserve,paid,funds:downPayment+received});
+  const effectivePrincipal = funding.loan;
+  const effectiveInsurance = effectivePrincipal > 0 ? insurance : 0;
   // Deferral increases capitalized interest proportionally during deferral months.
   const effectiveDeferral = Math.min(24, Math.max(0, deferral));
   const loan = useMemo(
-    () => computeLoan({ principal: effectivePrincipal, annualRate: rate, durationMonths: duration, insuranceMonthly: insurance, deferralMonths: effectiveDeferral }),
-    [effectivePrincipal, rate, duration, insurance, effectiveDeferral]
+    () => computeLoan({ principal: effectivePrincipal, annualRate: rate, durationMonths: duration, insuranceMonthly: effectiveInsurance, deferralMonths: effectiveDeferral }),
+    [effectivePrincipal, rate, duration, effectiveInsurance, effectiveDeferral]
   );
   const capitalizedPrincipal = loan.capitalizedPrincipal;
   const debtRatio = income > 0 ? (loan.monthlyPayment / income) * 100 : 0;
-  const principalShare = loan.totalPaid > 0 ? (capitalizedPrincipal / loan.totalPaid) * 100 : 100;
+  const principalShare = loan.totalPaid > 0 ? (effectivePrincipal / loan.totalPaid) * 100 : 100;
   const schedule = useMemo(
-    () => buildAmortization({ principal: effectivePrincipal, annualRate: rate, durationMonths: duration, insuranceMonthly: insurance, deferralMonths: effectiveDeferral }),
-    [effectivePrincipal, rate, duration, insurance, effectiveDeferral]
+    () => buildAmortization({ principal: effectivePrincipal, annualRate: rate, durationMonths: duration, insuranceMonthly: effectiveInsurance, deferralMonths: effectiveDeferral }),
+    [effectivePrincipal, rate, duration, effectiveInsurance, effectiveDeferral]
   );
 
   const save = async () => {
@@ -51,7 +59,7 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
       await saveLoanScenario({
         name: scenarioName.trim() || `Prêt ${duration} mois · ${rate.toLocaleString('fr-FR')} %`,
         principal: effectivePrincipal,
-        down_payment: downPayment,
+        down_payment: downPayment+received,
         annual_rate: rate,
         duration_months: duration,
         deferral_months: effectiveDeferral,
@@ -71,75 +79,59 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
 
   const applyScenario = (s: LoanScenario) => {
     setPrincipal(Number(s.principal) + Number(s.down_payment || 0));
-    setDownPayment(Number(s.down_payment || 0));
+    setBaseGuests(0);setGuests(0);setGuestCost(0);setReserve(0);setPaid(0);
+    setDownPayment(Number(s.down_payment || 0)); setReceived(0);
     setDuration(Number(s.duration_months));
     setRate(Number(s.annual_rate));
     setDeferral(Number(s.deferral_months || 0));
     setInsurance(Number(s.insurance_monthly || 0));
-    if (s.monthly_income) setIncome(Number(s.monthly_income));
+    setIncome(Number(s.monthly_income || 0));
     reportContext(`Scénario « ${s.name} »`, 'loan-scenario', `${eur(Number(s.monthly_payment))}/mois`, 'budget');
   };
 
-  const presets = [
-    { label: 'Prêt conso · 24 mois', r: 5.4, m: 24 },
-    { label: 'Prêt projet · 36 mois', r: 4.9, m: 36 },
-    { label: 'Durée courte · 12 mois', r: 4.4, m: 12 },
-    { label: 'Mensualité douce · 48 mois', r: 6.2, m: 48 },
-  ];
-
   return (
-    <div data-app-context="budget" className="rounded-[28px] border border-black/[0.06] bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-8">
+    <div data-app-context="budget" className="aime-setting rounded-[28px] border border-black/[0.06] bg-[#f5f5f7] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.04)] sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-[#f5f5f7] px-3 py-1 text-[12px] font-semibold text-[#6e6e73]">
             <Calculator size={14} /> Simulation de financement
           </div>
-          <h3 className="sf-title mt-3 text-[24px] text-[#1d1d1f] sm:text-[28px]">Jusqu’au crédit. En toute clarté.</h3>
+          <h3 className="sf-title mt-3 text-[24px] text-[#1d1d1f] sm:text-[28px]">Quel montant reste à financer ?</h3>
           <p className="mt-1.5 max-w-xl text-[14px] leading-relaxed text-[#6e6e73]">
-            Simulez le reste à financer, l’apport, la durée et le TAEG. Les scénarios sont enregistrés et comparables.
+            Ajustez votre projet et comparez les mensualités. Les hypothèses restent modifiables.
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
-            setPrincipal(Math.max(0, Math.round((budgetTotal || 28000) - committed)));
-            setDownPayment(0);
+            setPrincipal(budgetTotal); setPaid(paidTotal);
+            setBaseGuests(workspace?.headcount || 0); setGuests(workspace?.headcount || 0);
+            setGuestCost(cockpit.finance.guestCost); setReserve(cockpit.finance.reserve);
+            setDownPayment(0);setReceived(0);
           }}
           className="rounded-full bg-[#f5f5f7] px-4 py-2 text-[13px] font-medium text-[#0071e3] transition hover:bg-[#e8e8ed]"
-          data-aime-label="Préremplir avec l’écart de budget"
+          data-aime-label="Importer le budget du projet"
         >
-          Préremplir avec le reste à financer
+          Importer le budget du projet
         </button>
       </div>
 
-      {/* Presets */}
-      <div className="mt-5 flex flex-wrap gap-2">
-        {presets.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => {
-              setRate(p.r);
-              setDuration(p.m);
-            }}
-            className={`rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition ${
-              rate === p.r && duration === p.m
-                ? 'border-[#0071e3] bg-[#0071e3]/8 text-[#0071e3]'
-                : 'border-black/10 bg-white text-[#1d1d1f] hover:bg-[#f5f5f7]'
-            }`}
-            data-aime-label={`Préréglage ${p.label}`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
+      <button type="button" className="mt-4 rounded-full bg-white px-4 py-2 text-sm font-medium text-[#0064C8]" onClick={()=>{setDuration(cockpit.finance.duration);setRate(cockpit.finance.annualRate);setInsurance(cockpit.finance.insurance);setGuestCost(cockpit.finance.guestCost);setReserve(cockpit.finance.reserve);}}>Appliquer les hypothèses de référence</button>
       <div className={`mt-6 grid gap-7 ${compact ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'}`}>
         {/* Controls */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="aime-finance-controls space-y-3 lg:col-span-7">
+          <div className="aime-setting rounded-2xl bg-white p-4 ring-1 ring-black/[.06]">
+            <h4 className="font-semibold">Effectif et coût associé</h4>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {([{label:'Invités du budget initial',value:baseGuests,set:setBaseGuests,max:10000},{label:'Invités simulés',value:guests,set:setGuests,max:10000},{label:'Coût variable par invité (€)',value:guestCost,set:setGuestCost,max:2000},{label:'Réserve imprévus (%)',value:reserve,set:setReserve,max:30}] as const).map(f=><label key={f.label} className="text-sm font-medium">{f.label}<input className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2" type="number" min={0} max={f.max} value={f.value} onChange={e=>f.set(Math.min(f.max,Math.max(0,Number(e.target.value))))}/></label>)}
+            </div><p className="mt-3 text-xs text-[#6e6e73]">Budget initial + variation de l’effectif × coût variable. Aucun don espéré n’est déduit automatiquement.</p>
+          </div>
+          <div className="aime-setting rounded-2xl bg-white p-4 ring-1 ring-black/[.06]">
+            <label className="text-sm font-semibold">Dépenses déjà réglées (€)<input type="number" min={0} className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2" value={paid} onChange={e=>setPaid(Math.max(0,Number(e.target.value)))}/></label>
+          </div>
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <label htmlFor={`loan-principal-${compact ? 'c' : 'f'}`} className={labelClass}>Coût total du projet</label>
+              <label htmlFor={`loan-principal-${compact ? 'c' : 'f'}`} className={labelClass}>Budget total initial</label>
               <div className="flex items-center gap-1">
                 <input
                   id={`loan-principal-${compact ? 'c' : 'f'}`}
@@ -155,8 +147,8 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
             </div>
             <input
               type="range"
-              aria-label="Coût total du projet en euros"
-              min={1000}
+              aria-label="Budget total initial en euros"
+              min={0}
               max={Math.max(80000, principal + 5000)}
               step={500}
               value={Math.min(principal, Math.max(80000, principal + 5000))}
@@ -165,19 +157,20 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
             />
           </div>
 
+          <div className="aime-setting rounded-2xl bg-white p-4 ring-1 ring-black/[.06]"><label className="text-sm font-semibold">Contributions des invités déjà reçues (€)<input type="number" min={0} value={received} onChange={e=>setReceived(Math.max(0,Number(e.target.value)))} className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2"/></label><p className="mt-2 text-xs text-[#6e6e73]">Ne comptez que les sommes réellement reçues, non déjà incluses dans vos fonds personnels.</p></div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <label htmlFor="loan-apport" className={labelClass}>Apport personnel</label>
+                <label htmlFor="loan-apport" className={labelClass}>Fonds personnels disponibles</label>
                 <span className="text-[13px] font-semibold text-[#0071e3]">{eur(downPayment)}</span>
               </div>
               <input
                 id="loan-apport"
                 type="range"
                 min={0}
-                max={Math.max(1000, principal)}
+                max={Math.max(1000, funding.remaining, downPayment)}
                 step={250}
-                value={Math.min(downPayment, principal)}
+                value={downPayment}
                 onChange={(e) => setDownPayment(Number(e.target.value))}
                 className="w-full accent-[#0071e3]"
               />
@@ -190,7 +183,7 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
               <input
                 id="loan-income"
                 type="range"
-                min={800}
+                min={0}
                 max={20000}
                 step={100}
                 value={income}
@@ -202,14 +195,14 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
 
           <div>
             <p className={labelClass}>Durée de remboursement</p>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {[12, 24, 36, 48, 60].map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setDuration(m)}
                   className={`rounded-xl py-2.5 text-[14px] font-semibold transition ${
-                    duration === m ? 'bg-[#1d1d1f] text-white shadow-sm' : 'bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]'
+                    duration === m ? 'bg-[#0064C8] text-white shadow-sm' : 'bg-white text-[#1d1d1f] hover:bg-[#e8e8ed]'
                   }`}
                   data-aime-label={`Durée ${m} mois`}
                 >
@@ -222,14 +215,14 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label htmlFor="loan-rate" className={labelClass}>TAEG annuel</label>
+                <label htmlFor="loan-rate" className={labelClass}>Taux nominal annuel (hors assurance)</label>
                 <span className="text-[13px] font-semibold text-[#0071e3]">{rate.toLocaleString('fr-FR')}%</span>
               </div>
               <input
                 id="loan-rate"
                 type="range"
                 min={0}
-                max={15}
+                max={20}
                 step={0.1}
                 value={rate}
                 onChange={(e) => setRate(Number(e.target.value))}
@@ -237,7 +230,7 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
               />
             </div>
             <div>
-              <label htmlFor="loan-deferral" className={labelClass}>Différé partiel</label>
+              <label htmlFor="loan-deferral" className={labelClass}>Différé avec intérêts capitalisés</label>
               <select
                 id="loan-deferral"
                 value={deferral}
@@ -270,7 +263,7 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
 
           {deferral > 0 && (
             <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-900">
-              Avec un différé partiel de {deferral} mois, les intérêts de la période ({eur(capitalizedPrincipal - effectivePrincipal)}) s’ajoutent au capital emprunté.
+              Avec un différé de {deferral} mois, les intérêts de la période ({eur(capitalizedPrincipal - effectivePrincipal)}) s’ajoutent au capital emprunté.
             </p>
           )}
         </div>
@@ -278,7 +271,7 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
         {/* Result card */}
         <div className="flex flex-col justify-between rounded-[24px] bg-[#f5f5f7] p-6 lg:col-span-5">
           <div>
-            <p className="text-[13px] font-medium text-[#6e6e73]">Montant emprunté : {eur(effectivePrincipal)}</p>
+            <p className="text-[13px] font-medium text-[#6e6e73]">Montant simulé : {eur(effectivePrincipal)}</p>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="sf-headline text-[44px] text-[#1d1d1f] sm:text-[54px]" data-testid="monthly-payment">
                 {eur(loan.monthlyPayment, loan.monthlyPayment % 1 ? 2 : 0).replace(' ', ' ')}
@@ -287,40 +280,24 @@ export function LoanSimulator({ compact = false }: { compact?: boolean }) {
             </div>
             <p className="mt-1 text-[13px] text-[#6e6e73]">pendant {duration} mois après {deferral} mois de différé</p>
 
-            {/* Ratio gauge */}
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="font-medium text-[#1d1d1f]">Part dans le revenu mensuel</span>
-                <span className={`font-semibold ${debtRatio > 33 ? 'text-red-600' : debtRatio > 25 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                  {debtRatio.toFixed(1).replace('.', ',')} %
-                </span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e3e3e8]">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${debtRatio > 33 ? 'bg-red-500' : debtRatio > 25 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                  style={{ width: `${Math.min(100, (debtRatio / 50) * 100)}%` }}
-                />
-              </div>
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#6e6e73]">
-                {debtRatio > 33 ? (
-                  <><AlertTriangle size={13} className="shrink-0 text-red-600" /> Au-delà du seuil de prudence usuel de 33 %.</>
-                ) : (
-                  <><CheckCircle2 size={13} className="shrink-0 text-emerald-600" /> Seuil indicatif de prudence : 33 % du revenu.</>
-                )}
-              </p>
+            <div className="mt-5 space-y-2 border-t border-black/10 pt-4 text-sm">
+              <div className="flex justify-between"><span>Budget ajusté</span><strong>{eur(funding.estimate)}</strong></div>
+              <div className="flex justify-between"><span>Réserve</span><strong>{eur(funding.contingency)}</strong></div>
+              <div className="flex justify-between"><span>Déjà réglé</span><strong>{eur(paid)}</strong></div>
+              <div className="flex justify-between"><span>Fonds disponibles (dont dons reçus)</span><strong>{eur(downPayment+received)}</strong></div>
+              {income>0&&<p className="pt-2 text-xs text-[#6e6e73]">Mensualité / revenu déclaré : {debtRatio.toFixed(1)} %. Hors autres charges, ne préjuge pas d’une capacité de remboursement.</p>}
             </div>
-
             {/* Stacked bar */}
-            <div className="mt-5 h-3 w-full overflow-hidden rounded-full bg-amber-200/70">
+            <div className="mt-5 h-3 w-full overflow-hidden rounded-full bg-[#dcc6f2]">
               <div className="h-full bg-[#0071e3] transition-all" style={{ width: `${principalShare}%` }} />
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-3 text-[12px]">
               <div>
                 <span className="flex items-center gap-1.5 text-[#6e6e73]"><span className="h-2 w-2 rounded-full bg-[#0071e3]" /> Capital</span>
-                <p className="mt-0.5 font-semibold text-[#1d1d1f]">{eur(capitalizedPrincipal)}</p>
+                <p className="mt-0.5 font-semibold text-[#1d1d1f]">{eur(effectivePrincipal)}</p>
               </div>
               <div>
-                <span className="flex items-center gap-1.5 text-[#6e6e73]"><span className="h-2 w-2 rounded-full bg-amber-300" /> Intérêts & assurance</span>
+                <span className="flex items-center gap-1.5 text-[#6e6e73]"><span className="h-2 w-2 rounded-full bg-[#a989d8]" /> Intérêts & assurance</span>
                 <p className="mt-0.5 font-semibold text-[#1d1d1f]">{eur(loan.totalCost)}</p>
               </div>
             </div>

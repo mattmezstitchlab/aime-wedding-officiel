@@ -1,3 +1,4 @@
+import { readCockpit, saveCockpit } from './_cockpit.js';
 import supabase from './db-client.js';
 import { setCors, handleOptions } from './_helpers.js';
 import {
@@ -63,6 +64,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         admin: { kind: admin.kind, label: admin.label },
+        cockpit: await readCockpit(),
         diagnostics: {
           serviceRoleConfigured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
           adminTokenConfigured: isAdminTokenConfigured(),
@@ -78,6 +80,11 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const b = req.body || {};
       const action = String(b.action || '');
+      if (action === 'save_cockpit') {
+        if (!b.config || typeof b.config !== 'object' || Array.isArray(b.config)) return res.status(400).json({error:'Configuration requise.'});
+        const cockpit = await saveCockpit(b.config, admin.by);
+        return res.status(200).json({ok:true,cockpit,message:'Réglages du cockpit publiés.'});
+      }
       const current = await loadLaunchSettings();
 
       if (action === 'update_settings') {

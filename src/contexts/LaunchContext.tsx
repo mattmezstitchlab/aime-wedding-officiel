@@ -1,9 +1,12 @@
+import { DEFAULT_COCKPIT, normalizeCockpit } from '../lib/cockpitConfig.js';
+import type { CockpitConfig } from '../lib/cockpitConfig.js';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from './WorkspaceContext';
 import { computeLaunchState, SAFE_FALLBACK_FEATURES } from '../lib/launchShared.js';
 import type { PublicLaunchSnapshot } from '../lib/launchShared.js';
 
 interface LaunchContextValue {
+  cockpit: CockpitConfig;
   launch: PublicLaunchSnapshot;
   loading: boolean;
   error: string | null;
@@ -31,6 +34,7 @@ const LaunchContext = createContext<LaunchContextValue | null>(null);
 
 export function LaunchProvider({ children }: { children: React.ReactNode }) {
   const [launch, setLaunch] = useState<PublicLaunchSnapshot>(() => makeFallbackSnapshot());
+  const [cockpit, setCockpit] = useState(DEFAULT_COCKPIT);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [counterReal, setCounterReal] = useState(false);
@@ -45,6 +49,7 @@ export function LaunchProvider({ children }: { children: React.ReactNode }) {
       const data = (await apiFetch(`/api/launch?_ts=${Date.now()}`, undefined, { retries: 1 })) as unknown as PublicLaunchSnapshot;
       if (data && typeof data === 'object' && data.features && data.phaseLabel !== undefined && data.community) {
         setLaunch({ ...data, ok: true });
+        setCockpit(normalizeCockpit((data as unknown as { cockpit?: unknown }).cockpit));
         setCounterReal(Number.isFinite(Number(data.community.totalContributions)));
         setError(null);
       } else {
@@ -92,7 +97,7 @@ export function LaunchProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer);
   }, [refreshLaunch]);
 
-  const value = useMemo(() => ({ launch, loading, error, counterReal, now, refreshLaunch }), [launch, loading, error, counterReal, now, refreshLaunch]);
+  const value = useMemo(() => ({ cockpit, launch, loading, error, counterReal, now, refreshLaunch }), [cockpit, launch, loading, error, counterReal, now, refreshLaunch]);
 
   return <LaunchContext.Provider value={value}>{children}</LaunchContext.Provider>;
 }
