@@ -197,7 +197,7 @@ export function TasksApp({ variant = 'planning', focusId }: { variant?: 'plannin
         {filtered.map((t) => {
           const overdue = t.status !== 'done' && days !== null && new Date(`${t.due_date}T23:59:59`).getTime() < Date.now();
           return (
-            <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3.5 ring-1 ring-black/[0.06] transition hover:ring-[#0071e3]/25">
+            <div key={t.id} className="ud-task-card flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3.5 ring-1 ring-black/[0.06] transition hover:ring-[#0071e3]/25">
               <button
                 type="button"
                 onClick={() => cycleStatus(t)}

@@ -1292,7 +1292,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
           </div>
         )}
 
-        {valueInputOpen && fieldSpec && !fieldSpec.indexed && fieldSpec.key !== 'months' && (
+        {valueInputOpen && fieldSpec && !fieldSpec.indexed && fieldSpec.key !== 'months' && !(heritage && idx === 1 && fieldSpec.key === 'planned') && (
           <label className="un-dial-field">{fieldSpec.name} (saisie locale)
             <input
               ref={valueInputRef}
@@ -1309,14 +1309,14 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
 
         {idx === 1 && (
           <>
-            <h4>Effectif prévu</h4>
+            {!heritage && <h4>Effectif prévu</h4>}
             <div className="un-dial-chips">
               {[-10, -1, 1, 10].map((step) => (
                 <button key={step} type="button" className="ud-chip" onClick={() => updateDraft((d) => ({ ...d, planned: clamp(Math.round(d.planned + step), 1, 5000) }))}>{step > 0 ? `+${step}` : step}</button>
               ))}
             </div>
             <label className="un-dial-field">Effectif prévu (brouillon réversible)
-              <input type="number" min={1} step={1} data-testid="dial-headcount-input" value={Number.isFinite(draft.planned) ? draft.planned : ''} onChange={(e) => updateDraft((d) => ({ ...d, planned: e.target.value === '' ? 0 : Number(e.target.value) }))} />
+              <input type="number" min={1} step={1} data-testid="dial-headcount-input" ref={heritage && simField === "planned" ? valueInputRef : undefined} value={Number.isFinite(draft.planned) ? draft.planned : ''} onChange={(e) => updateDraft((d) => ({ ...d, planned: e.target.value === '' ? 0 : Number(e.target.value) }))} />
             </label>
             {!heritage && <p>Le nombre prévu estime les repas et les tables. Il est distinct des confirmations RSVP ({contactsConfirmed}), qui ne changent pas.</p>}
             <label className="un-dial-field">Places par table (capacité)

@@ -139,7 +139,7 @@ export function VendorsApp({ initialTab = 'list', focusId }: { initialTab?: 'lis
 
   return (
     <div data-app-context="vendors" className="space-y-5">
-      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => setFocusedId(undefined)}>← Tous les prestataires</button>}
+      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => {setFocusedId(undefined);setTab("list");}}>← Tous les prestataires</button>}
       {focusedId === undefined && <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 rounded-full bg-[#e8e8ed]/80 p-1">
           {([
@@ -204,7 +204,7 @@ export function VendorsApp({ initialTab = 'list', focusId }: { initialTab?: 'lis
               <div
                 key={v.id}
                 onClick={() => reportContext(v.name, `vendor-${v.id}`, `Devis ${eur(Number(v.quoted_amount))} · ${vendorStatusLabel(v.status)}`, 'vendors')}
-                className={`flex flex-col justify-between rounded-[22px] bg-white p-5 ring-1 transition ${v.status === 'booked' ? 'ring-emerald-200' : 'ring-black/[0.06] hover:ring-[#0071e3]/30'}`}
+                className={`ud-vendor-card flex flex-col justify-between rounded-[22px] bg-white p-5 ring-1 transition ${v.status === 'booked' ? 'ring-emerald-200' : 'ring-black/[0.06] hover:ring-[#0071e3]/30'}`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -245,6 +245,7 @@ export function VendorsApp({ initialTab = 'list', focusId }: { initialTab?: 'lis
                       type="button"
                       onClick={() => {
                         setSelectedIds([v.id]);
+                        setFocusedId(undefined);
                         setTab('briefs');
                       }}
                       className="rounded-full bg-[#f5f5f7] px-3 py-1.5 text-[11.5px] font-semibold text-[#0071e3] hover:bg-blue-50"
