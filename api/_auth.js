@@ -91,14 +91,14 @@ export async function requireAdmin(req, res) {
 
   // Session Supabase Auth vérifiée côté serveur + liste blanche launch_admin_users.
   const user = await verifySupabaseUser(token);
-  if (user) {
+  if (user?.email_confirmed_at && user.email) {
     try {
-      const { data: row } = await supabase
+      const { data: row, error } = await supabase
         .from('launch_admin_users')
         .select('user_id, role, email')
         .eq('user_id', user.id)
         .maybeSingle();
-      if (row) {
+      if (!error && row?.role === 'admin' && (!row.email || row.email.toLowerCase() === user.email.toLowerCase())) {
         attempts.delete(key);
         return { kind: 'user', userId: user.id, label: user.email || user.id, by: user.email || user.id };
       }

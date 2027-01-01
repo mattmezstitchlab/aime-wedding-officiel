@@ -1,8 +1,9 @@
 import { CockpitPanel } from '../components/admin/CockpitPanel';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Lock, RefreshCw, Save, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../contexts/WorkspaceContext';
 import { useLaunch } from '../contexts/LaunchContext';
+import { useAuth } from '../contexts/AuthContext';
 import { FEATURE_DESCRIPTIONS, FEATURE_KEYS, KIND_LABELS, MODERATION_LABELS, RELEASE_KIND_LABELS } from '../lib/launchShared.js';
 import type { FeatureKey, LaunchFeatures } from '../lib/launchShared';
 import { fieldClass, labelClass } from '../components/ui/Modal';
@@ -55,8 +56,23 @@ interface AdminData {
 
 export function AdminPage() {
   const { refreshLaunch } = useLaunch();
-  const [token, setToken] = useState(''); // conservé uniquement en mémoire React (jamais dans localStorage)
+  const { session, user, loading: authLoading, requestMagicOtp, verifyEmailOtp, signOut } = useAuth();
+  const [legacyToken, setLegacyToken] = useState(''); // secours technique en mémoire uniquement
+  const [authKind, setAuthKind] = useState<'session' | 'legacy' | null>(null);
+  const token = authKind === 'session' ? session?.access_token || '' : legacyToken;
   const [tokenInput, setTokenInput] = useState('');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpInfo, setOtpInfo] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+  const requestId = useRef(0);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown(n => Math.max(0, n - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
   const [videoDiag, setVideoDiag] = useState<Record<string, unknown> | null>(null);
   const [privacyAdmin, setPrivacyAdmin] = useState<Record<string, unknown> | null>(null);
   const [data, setData] = useState<AdminData | null>(null);
@@ -85,23 +101,25 @@ export function AdminPage() {
     }, { retries: 0 }) as Promise<AdminData & Record<string, unknown>>;
   }, [token]);
 
-  const load = useCallback(async (tok?: string) => {
+  const load = useCallback(async (tok?: string, kind?: 'session' | 'legacy') => {
     const useTok = tok ?? token;
     if (!useTok) return;
+    const id = ++requestId.current;
     setLoading(true);
     setAuthError(null);
     try {
       const res = await apiFetch('/api/launch-admin', {
         headers: { Authorization: `Bearer ${useTok}` },
       }, { retries: 0 }) as unknown as AdminData;
+      if (id !== requestId.current) return;
       setData(res);
       // Diagnostic technique vidéos du Hero réservé à l’administration (requête authentifiée par le jeton admin)
       apiFetch('/api/feedback', { headers: { Authorization: `Bearer ${useTok}` } }, { retries: 0 })
-        .then((d) => setPrivacyAdmin(d as Record<string, unknown>))
-        .catch(() => setPrivacyAdmin({ error: 'Liste non disponible.' }));
+        .then((d) => { if (id === requestId.current) setPrivacyAdmin(d as Record<string, unknown>); })
+        .catch(() => { if (id === requestId.current) setPrivacyAdmin({ error: 'Liste non disponible.' }); });
       apiFetch('/api/hero-videos-status', { headers: { Authorization: `Bearer ${useTok}` } }, { retries: 0 })
-        .then((d) => setVideoDiag(d as Record<string, unknown>))
-        .catch(() => setVideoDiag({ error: 'Diagnostic vidéo non disponible sur ce serveur.' }));
+        .then((d) => { if (id === requestId.current) setVideoDiag(d as Record<string, unknown>); })
+        .catch(() => { if (id === requestId.current) setVideoDiag({ error: 'Diagnostic vidéo non disponible sur ce serveur.' }); });
       setFlagsDraft({ ...res.settings.features });
       setOverrideDraft(res.settings.phase_override);
       setSignupsVerifiedDraft(res.settings.signups_verified);
@@ -111,14 +129,54 @@ export function AdminPage() {
         edits[c.id] = { status: c.status, priority: c.priority, public_summary: c.public_summary || '', is_public: c.is_public, admin_note: c.admin_note || '' };
       }
       setRowEdits(edits);
-      if (tok) setToken(tok);
+      if (kind) setAuthKind(kind);
+      if (kind === 'legacy' && tok) setLegacyToken(tok);
+      setTokenInput('');
     } catch (err) {
+      if (id !== requestId.current) return;
       setData(null);
       setAuthError(err instanceof Error ? err.message : 'Accès refusé.');
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, [token]);
+
+  const lock = useCallback(() => {
+    requestId.current++;
+    setLoading(false); setData(null); setLegacyToken(''); setAuthKind(null); setTokenInput('');
+    setFlagsDraft(null); setPrivacyAdmin(null); setVideoDiag(null); setRowEdits({});
+    setNotice(null); setActionError(null); setAuthError(null); setOtpInfo(''); setOtpSent(false); setCode('');
+  }, []);
+
+  // Ne jamais afficher les données d’un autre compte, y compris après un changement de session dans un autre onglet.
+  const sessionMatches = Boolean(session?.access_token && user?.email && data?.admin.label.toLowerCase() === user.email.toLowerCase());
+  const authenticated = Boolean(data && (authKind === 'legacy' ? token : authKind === 'session' && sessionMatches));
+  useEffect(() => {
+    if (!authLoading && data && authKind === 'session' && !sessionMatches) lock();
+  }, [authLoading, data, authKind, sessionMatches, lock]);
+
+  const sendCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null); setOtpInfo(''); setOtpBusy(true);
+    try {
+      // Connexion à un compte existant uniquement, aucune ouverture d’inscription.
+      const result = await requestMagicOtp(email.trim(), 'login');
+      if (result.retryAfterSeconds) setCooldown(result.retryAfterSeconds);
+      if (!result.ok) { setAuthError(result.message); return; }
+      setOtpSent(true); setOtpInfo(result.message);
+    } finally { setOtpBusy(false); }
+  };
+
+  const verifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null); setOtpBusy(true);
+    try {
+      const result = await verifyEmailOtp(email, code);
+      if (!result.ok || !result.accessToken) { setAuthError(result.message || 'Session non établie.'); return; }
+      setCode(''); setOtpInfo('');
+      await load(result.accessToken, 'session');
+    } finally { setOtpBusy(false); }
+  };
 
 
   const runAction = async (payload: Record<string, unknown>, okLabel?: string) => {
@@ -167,16 +225,39 @@ export function AdminPage() {
           </div>
         </div>
 
-        {!data ? (
+        {!authenticated || !data ? (
           <div className="mt-8 max-w-xl rounded-[28px] bg-white p-7 shadow-sm">
-            <p className="flex items-center gap-2 text-[15px] font-semibold text-[#1d1d1f]"><Lock size={17} /> Connexion administrateur privée</p>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-[#6e6e73]">Saisissez le jeton serveur défini dans la variable d’environnement <code>ADMIN_API_TOKEN</code> (minimum 16 caractères côté serveur). Le jeton reste uniquement en mémoire dans cet onglet et n’est jamais stocké dans le navigateur.</p>
-            <form onSubmit={(e) => { e.preventDefault(); void load(tokenInput.trim()); }} className="mt-5 space-y-3">
-              <input type="password" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="Jeton administrateur serveur" aria-label="Jeton administrateur" className={fieldClass} autoComplete="off" />
-              <button type="submit" disabled={loading || !tokenInput.trim()} className="apple-pill inline-flex items-center gap-2 px-6 py-2.5 text-[14px] disabled:opacity-50">
-                {loading && <Loader2 size={15} className="animate-spin" />} Ouvrir l’administration
-              </button>
-            </form>
+            <p className="flex items-center gap-2 text-[15px] font-semibold text-[#1d1d1f]"><Lock size={17} /> Connexion privée</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-[#6e6e73]">Connectez-vous avec votre adresse e-mail autorisée. Un code à usage unique confirme votre identité. Les droits d’administration sont vérifiés sur le serveur.</p>
+            {authLoading ? <p className="mt-5 text-sm text-[#6e6e73]">Vérification de la session…</p> : session?.access_token && user ? (
+              <div className="mt-5 space-y-3">
+                <p className="rounded-xl bg-[#f5f5f7] p-3 text-sm">Compte connecté : <strong>{user.email}</strong></p>
+                <button type="button" disabled={loading || otpBusy} onClick={() => void load(session.access_token, 'session')} className="apple-pill inline-flex items-center gap-2 px-6 py-2.5 text-[14px] disabled:opacity-50">{loading && <Loader2 size={15} className="animate-spin" />} Ouvrir le cockpit</button>
+                <button type="button" onClick={async () => { lock(); await signOut(); }} className="ml-3 text-sm text-[#0071e3] underline">Changer de compte</button>
+              </div>
+            ) : (
+              <>
+                <form onSubmit={sendCode} className="mt-5 space-y-3">
+                  <label className={labelClass} htmlFor="admin-email">Adresse e-mail</label>
+                  <input id="admin-email" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setOtpSent(false); setCode(''); setOtpInfo(''); }} required autoComplete="email" placeholder="Votre adresse e-mail" className={fieldClass} disabled={otpBusy || loading} />
+                  <button type="submit" disabled={otpBusy || loading || cooldown > 0 || !email.trim()} className="apple-pill inline-flex items-center gap-2 px-6 py-2.5 text-[14px] disabled:opacity-50">{otpBusy && !otpSent && <Loader2 size={15} className="animate-spin" />}{cooldown > 0 ? `Renvoyer dans ${cooldown} s` : otpSent ? 'Renvoyer le code' : 'Recevoir un code'}</button>
+                </form>
+                {otpSent && <form onSubmit={verifyCode} className="mt-5 space-y-3">
+                  <label className={labelClass} htmlFor="admin-code">Code reçu par e-mail</label>
+                  <input id="admin-code" type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 8))} required placeholder="000000" className={fieldClass} />
+                  <button type="submit" disabled={otpBusy || loading || code.length < 6} className="apple-pill inline-flex items-center gap-2 px-6 py-2.5 text-[14px] disabled:opacity-50">{otpBusy && <Loader2 size={15} className="animate-spin" />} Se connecter</button>
+                  <p className="text-[12px] text-[#6e6e73]">Si vous utilisez le lien magique à la place du code, revenez ensuite sur cette page avec votre session connectée.</p>
+                </form>}
+              </>
+            )}
+            {otpInfo && <p className="mt-4 rounded-xl bg-blue-50 px-3.5 py-2.5 text-[13px] text-[#1d1d1f]" role="status">{otpInfo}</p>}
+            <details className="mt-6 border-t border-black/10 pt-4 text-[13px] text-[#6e6e73]">
+              <summary className="cursor-pointer">Accès technique de secours</summary>
+              <form onSubmit={(e) => { e.preventDefault(); void load(tokenInput.trim(), 'legacy'); }} className="mt-3 space-y-3">
+                <input type="password" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="Jeton réservé à la maintenance" aria-label="Jeton administrateur" className={fieldClass} autoComplete="off" />
+                <button type="submit" disabled={loading || otpBusy || !tokenInput.trim()} className="apple-pill inline-flex items-center gap-2 px-6 py-2.5 text-[14px] disabled:opacity-50">Ouvrir avec le jeton</button>
+              </form>
+            </details>
             {authError && <p className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700" role="alert">{authError}</p>}
           </div>
         ) : (
@@ -185,7 +266,7 @@ export function AdminPage() {
               <span>Session : <strong>{data.admin.label}</strong> · Base service role : {data.diagnostics.serviceRoleConfigured ? 'configurée' : 'ABSENTE'}</span>
               <div className="flex gap-2">
                 <button type="button" onClick={() => void load()} className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f5f7] px-3.5 py-1.5 font-medium text-[#0071e3]"><RefreshCw size={13} /> Recharger</button>
-                <button type="button" onClick={() => { setData(null); setToken(''); setTokenInput(''); setFlagsDraft(null); }} className="rounded-full bg-[#f5f5f7] px-3.5 py-1.5 text-[#1d1d1f]">Verrouiller</button>
+                <button type="button" onClick={async () => { const wasSession = authKind === 'session'; lock(); if (wasSession) await signOut(); }} className="rounded-full bg-[#f5f5f7] px-3.5 py-1.5 text-[#1d1d1f]">Verrouiller</button>
               </div>
             </div>
 
