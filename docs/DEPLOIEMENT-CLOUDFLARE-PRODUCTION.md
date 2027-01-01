@@ -1,5 +1,18 @@
 # Runbook de mise en production — GitHub (`mattmezstitchlab/aime-wedding-officiel`) → Cloudflare Pages → `lemondeaime.com`
 
+## État de la prévisualisation — 1er janvier 2027
+
+Ce dépôt est désormais publié sur la branche `preview-manuel`. Le projet Cloudflare Pages **aime-launch** possède déjà une publication à l'adresse **https://aime-launch.pages.dev** ; sa branche de production technique est `preview-manuel` pour l'expérimentation uniquement. Les déploiements automatiques sont à vérifier après la réautorisation GitHub. Les instructions historiques ci-dessous ne justifient pas de recréer le projet ni de basculer le domaine principal.
+
+- Le domaine `lemondeaime.com` n'a pas été modifié.
+- Un projet Supabase dédié `aime-launch`, en région européenne, a été initialisé avec les migrations 000–005. Les 18 tables ont RLS activé et aucun droit direct de lecture/écriture pour les rôles anon/authenticated. Les comptes publics restent verrouillés.
+- `wrangler.toml` contient uniquement les paramètres publiables du projet et l'URL de prévisualisation.
+- Les secrets `SUPABASE_SERVICE_ROLE_KEY` et `ADMIN_API_TOKEN` restent à configurer comme secrets Cloudflare, jamais dans Git.
+- Avant ouverture des inscriptions, configurer les URL de redirection et le SMTP transactionnel Supabase, puis vérifier la réception réelle et l'isolation de deux comptes sur l'URL de prévisualisation.
+- L'état actuel du déploiement doit être vérifié dans Cloudflare : le succès de GitHub Actions ne prouve pas qu'une version a été effectivement publiée.
+
+---
+
 Ce document est la procédure exacte à exécuter par le propriétaire. Dans l’environnement de préparation actuel :
 - Aucun identifiant Cloudflare, GitHub ou SMTP n’est disponible et le réseau sortant du conteneur vers Internet est bloqué.
 - Par conséquent, le **push sur GitHub, la connexion Cloudflare Pages, le branchement de `lemondeaime.com` et la réception réelle d’e-mails n’ont pas été effectués par nos soins** (classés BLOQUANT d’accès dans le rapport). Aucun DNS de messagerie n’a été touché.
