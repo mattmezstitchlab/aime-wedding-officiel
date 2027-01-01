@@ -172,10 +172,10 @@ export function CadranPage() {
           <button type="button" className="rounded-full bg-white/10 px-3 py-1 text-[20px]" aria-label="Fermer le guide" onClick={() => infoRef.current?.close()}>×</button>
         </div>
         <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-[#d5d3dd]">
-          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. « Outil complet » reste disponible.</p>
-          <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » donne accès aux détails. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
+          <p><strong className="text-white">Bureau</strong> · Sélectionnez un pictogramme pour explorer les données ou agir directement au centre. Les catégories, tables et personnes remplacent les instruments autour de la rosace. « Détails et actions » ouvre le panneau latéral, sans quitter le cadran.</p>
+          <p><strong className="text-white">Simuler</strong> · Modifiez une hypothèse avec la couronne ou les boutons − et +. Les résultats se lisent au centre. « Réglages et impacts » ouvre les détails à côté de la rosace. Le brouillon reste local tant qu’il n’est pas appliqué.</p>
           <p><strong className="text-white">Jour J</strong> · Les horaires du programme réel remplacent les outils. Choisissez une phase, puis un instrument, une table et un invité. Le marqueur reste à l’heure de la phase. Les arrivées sont pointées en mémoire de session uniquement ; le placement et le RSVP sont enregistrés via le bureau existant.</p>
-          <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour remonter d’un niveau. Le chemin en bas ramène à la racine.</p>
+          <p>Navigation clavier : Tab et flèches entre pictogrammes, Entrée pour sélectionner, Échap pour fermer le panneau puis remonter d’un niveau. Le chemin en bas ramène à la racine.</p>
           <div className="border-t border-white/10 pt-3" data-testid="cadran-collective-strip">
             <strong className="text-white">Expérimentation publique</strong>
             <p>Du 1er au 17 janvier 2027 inclus (heure de Paris). Présentation envisagée le 18 janvier à 13 h 13.</p>

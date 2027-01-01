@@ -3,12 +3,14 @@ import { BriefcaseBusiness, Check, CheckCircle2, Copy, Download, FileText, Mail,
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { Vendor, VendorStatus } from '../../types';
 import { downloadCsv, eur, frDate, vendorStatusLabel } from '../../lib/format';
+import { PanelDetails } from '../ui/PanelSurface';
 import { Modal, FieldError, fieldClass, labelClass } from '../ui/Modal';
 
-export function VendorsApp({ initialTab = 'list' }: { initialTab?: 'list' | 'briefs' | 'contracts' }) {
+export function VendorsApp({ initialTab = 'list', focusId }: { initialTab?: 'list' | 'briefs' | 'contracts'; focusId?: number }) {
   const {
     vendors, budgetItems, workspace, mode, contacts, addVendor, updateVendor, deleteVendor, notify, reportContext,
   } = useWorkspace();
+  const [focusedId, setFocusedId] = useState(focusId);
   const [tab, setTab] = useState<'list' | 'briefs' | 'contracts'>(initialTab);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Vendor | null>(null);
@@ -137,7 +139,8 @@ export function VendorsApp({ initialTab = 'list' }: { initialTab?: 'list' | 'bri
 
   return (
     <div data-app-context="vendors" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => setFocusedId(undefined)}>← Tous les prestataires</button>}
+      {focusedId === undefined && <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 rounded-full bg-[#e8e8ed]/80 p-1">
           {([
             ['list', mode === 'wedding' ? `Prestataires (${vendors.length})` : `Partenaires (${vendors.length})`],
@@ -147,7 +150,7 @@ export function VendorsApp({ initialTab = 'list' }: { initialTab?: 'list' | 'bri
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => setTab(id)} aria-pressed={tab === id}
               className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition ${tab === id ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#6e6e73] hover:text-[#1d1d1f]'}`}
             >
               {label}
@@ -173,11 +176,11 @@ export function VendorsApp({ initialTab = 'list' }: { initialTab?: 'list' | 'bri
             + {mode === 'wedding' ? 'Prestataire' : 'Partenaire'}
           </button>
         </div>
-      </div>
+      </div>}
 
       {tab === 'list' && (
         <>
-          <div className="grid grid-cols-3 gap-3">
+          {focusedId === undefined && <><div className="grid grid-cols-3 gap-3">
             <div className="rounded-2xl bg-white p-4 ring-1 ring-black/[0.06]">
               <p className="text-[11.5px] text-[#6e6e73]">Confirmés</p>
               <p className="mt-1 text-[24px] font-bold text-emerald-600">{booked.length} <span className="text-[13px] font-normal text-[#6e6e73]">/ {vendors.length}</span></p>
@@ -192,12 +195,12 @@ export function VendorsApp({ initialTab = 'list' }: { initialTab?: 'list' | 'bri
             </div>
           </div>
 
-          <div className="rounded-2xl bg-blue-50/70 px-4 py-3 text-[12px] leading-relaxed text-blue-950">
+          <PanelDetails title="Lien avec le budget"><div className="rounded-2xl bg-blue-50/70 px-4 py-3 text-[12px] leading-relaxed text-blue-950">
             <span className="font-semibold text-[#0071e3]">Causalité intégrée :</span> cliquer sur « Réserver » ajoute le devis au montant engagé du poste budgétaire correspondant. Aucune double saisie.
-          </div>
+          </div></PanelDetails></>}
 
           <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
-            {vendors.map((v) => (
+            {vendors.filter(v => focusedId === undefined || v.id === focusedId).map((v) => (
               <div
                 key={v.id}
                 onClick={() => reportContext(v.name, `vendor-${v.id}`, `Devis ${eur(Number(v.quoted_amount))} · ${vendorStatusLabel(v.status)}`, 'vendors')}

@@ -3,10 +3,12 @@ import { Accessibility, CalendarClock, CheckCircle2, Circle, Clock, MapPin, Plus
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { TaskItem } from '../../types';
 import { dateOffset, daysUntil, frDate, shortDate } from '../../lib/format';
+import { PanelDetails } from '../ui/PanelSurface';
 import { Modal, FieldError, fieldClass, labelClass } from '../ui/Modal';
 
-export function TasksApp({ variant = 'planning' }: { variant?: 'planning' | 'logistics' }) {
+export function TasksApp({ variant = 'planning', focusId }: { variant?: 'planning' | 'logistics'; focusId?: number }) {
   const { tasks, workspace, addTask, updateTask, deleteTask } = useWorkspace();
+  const [focusedId, setFocusedId] = useState(focusId);
   const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'doing' | 'done'>('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -29,7 +31,7 @@ export function TasksApp({ variant = 'planning' }: { variant?: 'planning' | 'log
     return tasks.filter((t) => /logistique|production|salle|transport|matériel|acces|accès/i.test(`${t.category} ${t.title}`));
   }, [tasks, isLogistics]);
 
-  const filtered = baseTasks.filter((t) => {
+  const filtered = (focusedId !== undefined ? tasks.filter(t => t.id === focusedId) : baseTasks).filter((t) => {
     if (statusFilter !== 'all' && t.status !== statusFilter) return false;
     if (!isLogistics && categoryFilter !== 'all' && t.category !== categoryFilter) return false;
     return true;
@@ -113,7 +115,8 @@ export function TasksApp({ variant = 'planning' }: { variant?: 'planning' | 'log
 
   return (
     <div data-app-context={isLogistics ? 'logistics' : 'planning'} className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => setFocusedId(undefined)}>← Toutes les tâches</button>}
+      {focusedId === undefined && <><div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="rounded-[24px] bg-white p-5 ring-1 ring-black/[0.06] lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -136,6 +139,7 @@ export function TasksApp({ variant = 'planning' }: { variant?: 'planning' | 'log
           )}
         </div>
 
+        <PanelDetails title="Générer le rétroplanning">
         <div className="flex flex-col justify-center rounded-[24px] bg-gradient-to-br from-[#fff7ed] to-[#fff1f2] p-5 lg:col-span-4">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#ea580c]"><CalendarClock size={15} /> Rétroplanning magique</p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-[#6e6e73]">Créez d’un coup les 8 jalons classiques calculés à rebours depuis votre date du {frDate(workspace?.event_date, { day: 'numeric', month: 'short' })}.</p>
@@ -149,6 +153,7 @@ export function TasksApp({ variant = 'planning' }: { variant?: 'planning' | 'log
             {generating ? 'Génération…' : 'Générer les jalons'}
           </button>
         </div>
+        </PanelDetails>
       </div>
 
       {/* Filters */}
@@ -186,6 +191,7 @@ export function TasksApp({ variant = 'planning' }: { variant?: 'planning' | 'log
         </button>
       </div>
 
+      </>}
       {/* Tasks timeline */}
       <div className="space-y-2.5">
         {filtered.map((t) => {

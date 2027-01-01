@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { usePanelSurface } from './PanelSurface';
 
 interface ModalProps {
   open: boolean;
@@ -11,16 +12,37 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, subtitle, children, wide }: ModalProps) {
+  const panel = usePanelSurface();
+  const inlineRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!open) return;
+    if (open && panel) {
+      const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const scroll = inlineRef.current?.closest('.ud-side-content');
+      if (scroll) scroll.scrollTop = 0;
+      inlineRef.current?.focus({preventScroll:true});
+      return () => { if (previous?.isConnected) requestAnimationFrame(() => previous.focus({preventScroll:true})); };
+    }
+  }, [open, panel]);
+  useEffect(() => {
+    if (!open || panel) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, panel]);
 
   if (!open) return null;
+  if (panel) return <section ref={inlineRef} tabIndex={-1} aria-label={title} className="ud-inline-form" data-panel-form onKeyDown={e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
+  }}>
+    <div className="ud-inline-form-heading">
+      <h3>{title}</h3>
+      <button type="button" onClick={onClose} aria-label="Retour à la liste" className="ud-inline-back"><X size={16}/></button>
+    </div>
+    {subtitle && <details className="ud-disclosure"><summary>À propos</summary><p>{subtitle}</p></details>}
+    {children}
+  </section>;
 
   return (
     <div

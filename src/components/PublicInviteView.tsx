@@ -5,7 +5,7 @@ import { apiFetch, fetchWorkspaceBundle, useWorkspace } from '../contexts/Worksp
 import { downloadIcs, frDate } from '../lib/format';
 import { fieldClass } from './ui/Modal';
 
-export function PublicInviteView({ slug, onClose }: { slug: string; onClose?: () => void }) {
+export function PublicInviteView({ slug, onClose, embedded = false }: { slug: string; onClose?: () => void; embedded?: boolean }) {
   const { refresh, notify } = useWorkspace();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -97,10 +97,11 @@ export function PublicInviteView({ slug, onClose }: { slug: string; onClose?: ()
 
   return (
     <div
-      className={`fixed inset-0 z-[120] overflow-y-auto bg-white ${localLargeText ? 'text-[19px]' : ''}`}
+      className={`${embedded ? "ud-embedded-invite" : "fixed inset-0 z-[120] overflow-y-auto bg-white"} ${localLargeText ? 'text-[19px]' : ''}`}
       data-aime-ignore
-      role="dialog"
-      aria-modal="true"
+      role={embedded ? "region" : "dialog"}
+      aria-modal={embedded ? undefined : true}
+      onKeyDown={e => { if (embedded && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose?.(); } }}
       aria-label="Page d’invitation publique"
     >
       {/* Top bar */}

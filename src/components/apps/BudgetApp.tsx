@@ -4,11 +4,14 @@ import { useWorkspace } from '../../contexts/WorkspaceContext';
 import type { BudgetItem } from '../../types';
 import { daysUntil, downloadCsv, eur } from '../../lib/format';
 import { Modal, FieldError, fieldClass, labelClass } from '../ui/Modal';
+import { usePanelSurface } from '../ui/PanelSurface';
 import { LoanSimulator } from '../LoanSimulator';
 
-export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number }) {
+export function BudgetApp({ focusCreditNonce = 0, focusId }: { focusCreditNonce?: number; focusId?: number }) {
   const { workspace, budgetItems, addBudgetItem, updateBudgetItem, deleteBudgetItem, creditFocusNonce } = useWorkspace();
-  const [tab, setTab] = useState<'overview' | 'items' | 'credit' | 'tools'>('overview');
+  const panel = usePanelSurface();
+  const [focusedId, setFocusedId] = useState(focusId);
+  const [tab, setTab] = useState<'overview' | 'items' | 'credit' | 'tools'>(() => focusId !== undefined ? 'items' : 'overview');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BudgetItem | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
@@ -31,9 +34,9 @@ export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number 
   });
 
   useEffect(() => {
-    const nonce = Math.max(focusCreditNonce, creditFocusNonce);
+    const nonce = panel ? focusCreditNonce : Math.max(focusCreditNonce, creditFocusNonce);
     if (nonce > 0) setTab('credit');
-  }, [creditFocusNonce, focusCreditNonce]);
+  }, [creditFocusNonce, focusCreditNonce, panel]);
 
   const totals = useMemo(() => {
     const planned = budgetItems.reduce((s, b) => s + Number(b.planned), 0);
@@ -128,8 +131,9 @@ export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number 
 
   return (
     <div data-app-context="budget" className="space-y-5">
+      {focusedId !== undefined && <button type="button" className="ud-return-list" onClick={() => setFocusedId(undefined)}>← Tous les postes</button>}
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {focusedId === undefined && <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 rounded-full bg-[#e8e8ed]/80 p-1">
           {([
             ['overview', 'Vue d’ensemble'],
@@ -140,9 +144,9 @@ export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number 
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => {setFocusedId(undefined);setTab(id);}}
               className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition ${tab === id ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#6e6e73] hover:text-[#1d1d1f]'}`}
-              data-aime-label={label}
+              aria-pressed={tab === id} data-aime-label={label}
             >
               {label}
             </button>
@@ -167,9 +171,9 @@ export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number 
             <Plus size={15} /> Ajouter un poste
           </button>
         </div>
-      </div>
+      </div>}
 
-      {overItems.length > 0 && tab !== 'credit' && (
+      {focusedId === undefined && overItems.length > 0 && tab !== 'credit' && (
         <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
           <AlertCircle size={17} className="mt-0.5 shrink-0 text-amber-600" />
           <p>
@@ -181,7 +185,14 @@ export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number 
       {(tab === 'overview' || tab === 'items') && (
         <>
           {/* KPI cards */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          {panel ? (tab === 'overview' && <div className="ud-budget-summary">
+            <span>Budget global</span><strong>{eur(totals.budgetTotal)}</strong>
+            <p className={totals.remaining < 0 ? 'text-red-600' : 'text-emerald-600'}>{totals.remaining >= 0 ? 'Disponible ' : 'Dépassement '}{eur(Math.abs(totals.remaining))}</p>
+            <div className="ud-impact-grid">
+              {[['Prévu', totals.planned], ['Engagé', totals.committed], ['Réglé', totals.paid], ['Reste à payer', totals.toPay]].map(([label, amount]) => <div key={label}><span>{label}</span><strong>{eur(Number(amount))}</strong></div>)}
+            </div>
+            <button type="button" className="apple-pill px-4 py-2" onClick={() => setTab('items')}>Voir les postes</button>
+          </div>) : <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
             <div className="flex items-center gap-5 rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-black/[0.06] md:col-span-5">
               <div className="relative h-28 w-28 shrink-0">
                 <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
@@ -229,20 +240,20 @@ export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number 
                 </div>
               ))}
             </div>
-          </div>
+          </div>}
 
           {/* Items list */}
-          <div className="overflow-hidden rounded-[24px] bg-white ring-1 ring-black/[0.06]">
+          {(!panel || tab === 'items') && <div className="overflow-hidden rounded-[24px] bg-white ring-1 ring-black/[0.06]">
             <div className="flex items-center justify-between border-b border-black/5 px-5 py-3.5">
               <h4 className="text-[14px] font-semibold text-[#1d1d1f]">Enveloppes par poste</h4>
-              <span className="text-[11px] text-[#6e6e73]">Mise à jour propagée automatiquement</span>
+              {!panel && <span className="text-[11px] text-[#6e6e73]">Mise à jour propagée automatiquement</span>}
             </div>
             <div className="divide-y divide-black/5">
-              {budgetItems.map((item) => {
+              {budgetItems.filter(item => focusedId === undefined || item.id === focusedId).map((item) => {
                 const pct = Math.min(100, (Number(item.committed) / Math.max(1, Number(item.planned))) * 100);
                 const over = Number(item.committed) > Number(item.planned);
                 return (
-                  <div key={item.id} className="group flex flex-wrap items-center gap-3 px-5 py-3.5 transition hover:bg-[#fafafc]">
+                  <div key={item.id} className="ud-budget-item group flex flex-wrap items-center gap-3 px-5 py-3.5 transition hover:bg-[#fafafc]">
                     <div className="min-w-[170px] flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-[14px] font-semibold text-[#1d1d1f]">{item.label}</p>
@@ -300,7 +311,7 @@ export function BudgetApp({ focusCreditNonce = 0 }: { focusCreditNonce?: number 
                 );
               })}
             </div>
-          </div>
+          </div>}
         </>
       )}
 
