@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Footer } from '../components/landing/Footer';
 import { Navbar } from '../components/landing/Navbar';
+import { cadranHref } from '../lib/safeNext';
 
 export function MemoirePage() {
   return (
@@ -33,7 +34,7 @@ export function MemoirePage() {
         </section>
         <div className="mx-auto flex max-w-5xl flex-wrap gap-4 px-6 pb-20">
           <a href="/famille" className="apple-pill px-5 py-3 text-[15px]">Entrer par la famille</a>
-          <a href="https://cadran.lemondeaime.com/cadran" className="rounded-full bg-[#f5f5f7] px-5 py-3 text-[15px] font-semibold">Ouvrir le cadran</a>
+          <a href={cadranHref()} className="rounded-full bg-[#f5f5f7] px-5 py-3 text-[15px] font-semibold">Ouvrir le cadran</a>
           <a href="/" className="inline-flex items-center gap-2 px-2 text-[15px] text-[#0064C8]"><ArrowLeft size={16} aria-hidden="true" /> Accueil</a>
         </div>
       </main>

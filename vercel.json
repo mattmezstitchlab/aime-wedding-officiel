@@ -25,7 +25,21 @@
     { "source": "/accessibilite", "destination": "/index.html" },
     { "source": "/accessibilite/", "destination": "/index.html" },
     { "source": "/participer", "destination": "/index.html" },
-    { "source": "/participer/", "destination": "/index.html" }
+    { "source": "/participer/", "destination": "/index.html" },
+    { "source": "/mariage", "destination": "/index.html" },
+    { "source": "/mariage/", "destination": "/index.html" },
+    { "source": "/famille", "destination": "/index.html" },
+    { "source": "/famille/", "destination": "/index.html" },
+    { "source": "/association", "destination": "/index.html" },
+    { "source": "/association/", "destination": "/index.html" },
+    { "source": "/entreprise", "destination": "/index.html" },
+    { "source": "/entreprise/", "destination": "/index.html" },
+    { "source": "/architecture", "destination": "/index.html" },
+    { "source": "/architecture/", "destination": "/index.html" },
+    { "source": "/memoire", "destination": "/index.html" },
+    { "source": "/memoire/", "destination": "/index.html" },
+    { "source": "/intelligence", "destination": "/index.html" },
+    { "source": "/intelligence/", "destination": "/index.html" }
   ],
   "installCommand": "npm ci --ignore-scripts",
   "headers": [

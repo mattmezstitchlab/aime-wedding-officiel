@@ -6,6 +6,7 @@ import { apiFetch, useWorkspace } from '../contexts/WorkspaceContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLaunch } from '../contexts/LaunchContext';
 import { FeedbackModal } from '../components/FeedbackModal';
+import { siteHomeHref } from '../lib/safeNext';
 import type { AppId } from '../types';
 
 const UniversalDialLazy = React.lazy(() =>
@@ -137,7 +138,7 @@ export function CadranPage() {
       <header className="shrink-0 border-b border-white/10 bg-[#131217] px-4 py-2.5 sm:px-6">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <a href="https://lemondeaime.com/" onClick={(event) => { if (dirty && !window.confirm('Revenir à l’accueil sans appliquer le brouillon local ?')) event.preventDefault(); }} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#f5f4f8] hover:underline" aria-label="AIME® — Retour à l’accueil" title="Retour à lemondeaime.com">AIME<sup className="text-[8px] text-[#a6cfff]">®</sup><span className="ml-1 text-[12px] font-normal text-[#d5d3dd]">Accueil</span></a>
+            <a href={siteHomeHref()} onClick={(event) => { if (dirty && !window.confirm('Revenir à l’accueil sans appliquer le brouillon local ?')) event.preventDefault(); }} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#f5f4f8] hover:underline" aria-label="AIME® — Retour à l’accueil" title="Retour à lemondeaime.com">AIME<sup className="text-[8px] text-[#a6cfff]">®</sup><span className="ml-1 text-[12px] font-normal text-[#d5d3dd]">Accueil</span></a>
             <span className="h-4 w-px bg-white/15" />
             <strong className="text-[13px] font-semibold text-[#f5f4f8]">Mon espace</strong>
             <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${showPublicView ? 'bg-[#222129] text-[#d5d3dd]' : 'bg-[#1d2b3a] text-[#a6dfff]'}`}>
