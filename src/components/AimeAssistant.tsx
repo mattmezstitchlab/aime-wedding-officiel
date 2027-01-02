@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Eraser, Mic, MicOff, Trash2, Volume2, VolumeX, X } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { ArrowRight, ArrowUp, Check, Eraser, Mic, MicOff, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../contexts/WorkspaceContext';
 import { eur } from '../lib/format';
 import { AimeGuide, AimeRosace, guideTopics, type GuideId } from './AimeGuide';
+import { GUIDE_PROFILES, EMPTY_GUIDE_PROGRESS, currentStepIndex, finalAppForProfile, isGuideProfile, isStepDone, journeyForProfile, type GuideProgress, type GuideProfile, type JourneyStep } from '../lib/guideJourney';
 
 export function AimeOrbVisual({ size = 34 }: { size?: number; active?: boolean }) {
   return <AimeRosace size={size}/>;
@@ -26,7 +27,7 @@ export function AimeMessageList({ compact = false, guide = false }: { compact?: 
     lastMsgLenRef.current = messages.length;
   }, [messages.length, aimeSending, accessibility.reduceMotion]);
 
-  const welcomeText = guide ? "Je peux vous montrer un geste ou répondre à une question sur votre espace." : workspace
+  const welcomeText = guide ? "Je vous accompagne étape par étape : dites-moi qui vous êtes dans le parcours juste au-dessus, puis suivez toujours la prochaine étape — je reste là, en bas à droite, sur toutes les pages." : workspace
     ? `Bonjour, je suis AIME. Vous êtes dans « ${workspace.name} » (${eur(Number(workspace.budget_total))} de budget prévu). Cliquez sur n’importe quel outil : je m’adapte à ce que vous regardez.`
     : 'Bonjour, je suis AIME. Je guide chacun selon ce sur quoi il clique.';
 
@@ -220,30 +221,135 @@ export function AimeComposer({ autoFocus = false, guide = false }: { autoFocus?:
   );
 }
 
+const GUIDE_PROFILE_KEY = 'aime-guide-profile:v1';
+const GUIDE_PROGRESS_KEY = 'aime-guide-progress:v1';
+function loadGuideProfile(): GuideProfile | null {
+  try { const v = localStorage.getItem(GUIDE_PROFILE_KEY); return isGuideProfile(v) ? v : null; } catch { return null; }
+}
+function loadGuideProgress(): GuideProgress {
+  try {
+    const raw = localStorage.getItem(GUIDE_PROGRESS_KEY);
+    if (!raw) return EMPTY_GUIDE_PROGRESS;
+    return { ...EMPTY_GUIDE_PROGRESS, ...(JSON.parse(raw) as Partial<GuideProgress>) };
+  } catch { return EMPTY_GUIDE_PROGRESS; }
+}
+
 export function AimeAssistant() {
-  const { aimeOpen, setAimeOpen, aimeContext, clearAimeMessages, accessibility, workspaceSlug } = useWorkspace();
-  const location=useLocation();
-  const inDial=location.pathname==='/cadran';
-  const [topic,setTopic]=useState<GuideId>('explore');
-  const [activeGuide,setActiveGuide]=useState<GuideId|null>(null);
-  useEffect(()=>{setActiveGuide(null);},[location.pathname,workspaceSlug]);
-  useEffect(()=>{if(aimeOpen)setActiveGuide(null);},[aimeOpen]);
-  const showGuide=()=>{
-    setAimeOpen(false);setActiveGuide(topic);
+  const { aimeOpen, setAimeOpen, aimeContext, clearAimeMessages, accessibility, workspaceSlug, messages, speak } = useWorkspace();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const inDial = location.pathname === '/cadran';
+  const [topic, setTopic] = useState<GuideId>('explore');
+  const [activeGuide, setActiveGuide] = useState<GuideId | null>(null);
+  const [pendingGuide, setPendingGuide] = useState<GuideId | null>(null);
+  const [profile, setProfile] = useState<GuideProfile | null>(loadGuideProfile);
+  const [progress, setProgress] = useState<GuideProgress>(loadGuideProgress);
+  useEffect(() => { setActiveGuide(null); }, [location.pathname, workspaceSlug]);
+  useEffect(() => { if (aimeOpen) setActiveGuide(null); }, [aimeOpen]);
+  useEffect(() => {
+    if (pendingGuide && location.pathname === '/cadran') { setActiveGuide(pendingGuide); setPendingGuide(null); }
+  }, [pendingGuide, location.pathname]);
+
+  const mark = (patch: Partial<GuideProgress>) => setProgress((prev) => {
+    const changed = Object.entries(patch).some(([k, v]) => v === true && !prev[k as keyof GuideProgress]);
+    return changed ? { ...prev, ...patch } : prev;
+  });
+  useEffect(() => { if (location.pathname === '/cadran') mark({ visitedCadran: true }); }, [location.pathname]);
+  // La rosace suit la personne : chaque signal réel de son contexte fait avancer le parcours.
+  useEffect(() => {
+    const patch: Partial<GuideProgress> = {};
+    const key = aimeContext.key || '';
+    if (key.startsWith('dial:')) {
+      if (key.includes(':simuler:')) patch.simulated = true;
+      if (key.includes(':jour:')) patch.dayOpened = true;
+    }
+    if (aimeContext.appId) patch.toolOpened = true;
+    if (profile && aimeContext.appId && aimeContext.appId === finalAppForProfile(profile)) patch.finalOpened = true;
+    if (Object.keys(patch).length) mark(patch);
+  }, [aimeContext, profile]);
+  useEffect(() => { if (messages.some((m) => m.role === 'user')) mark({ questionAsked: true }); }, [messages]);
+  useEffect(() => {
+    try { localStorage.setItem(GUIDE_PROGRESS_KEY, JSON.stringify(progress)); } catch { /* navigation privée : le parcours reste en mémoire de l’onglet */ }
+  }, [progress]);
+
+  const chooseProfile = (id: GuideProfile) => {
+    setProfile(id);
+    try { localStorage.setItem(GUIDE_PROFILE_KEY, id); } catch { /* navigation privée : choix gardé pour l’onglet */ }
   };
+  const resetJourney = () => {
+    setProfile(null);
+    setProgress(EMPTY_GUIDE_PROGRESS);
+    try { localStorage.removeItem(GUIDE_PROFILE_KEY); localStorage.removeItem(GUIDE_PROGRESS_KEY); } catch { /* navigation privée */ }
+  };
+  const launchGuide = (id: GuideId) => {
+    mark({ guideRan: true });
+    setAimeOpen(false);
+    if (location.pathname === '/cadran') setActiveGuide(id);
+    else { setPendingGuide(id); navigate('/cadran?mode=bureau'); }
+  };
+  const showGuide = () => launchGuide(topic);
+  const goToStep = (step: JourneyStep) => {
+    setAimeOpen(false);
+    if (step.guideTopic) { launchGuide(step.guideTopic as GuideId); return; }
+    if (!step.href) return;
+    if (step.appId && location.pathname === '/cadran' && !step.href.includes('mode=simuler')) {
+      window.dispatchEvent(new CustomEvent('aime:dial-app', { detail: { id: step.appId } }));
+      return;
+    }
+    if (location.pathname === '/cadran' && step.href.startsWith('/cadran')) { window.location.assign(step.href); return; }
+    navigate(step.href);
+  };
+
+  const steps = journeyForProfile(profile ?? 'decouverte');
+  const currentIndex = currentStepIndex(steps, progress, Boolean(profile));
+  const currentStep = currentIndex >= 0 ? steps[currentIndex] : undefined;
+  const chipText = !profile ? 'Qui êtes-vous ? Je vous guide' : currentStep ? `Étape ${currentIndex + 1}/${steps.length} · ${currentStep.title}` : null;
   return <>
-    {inDial&&activeGuide&&<AimeGuide key={activeGuide} topic={activeGuide} reducedMotion={accessibility.reduceMotion} onStop={()=>setActiveGuide(null)}/>}
+    {inDial && activeGuide && <AimeGuide key={activeGuide} topic={activeGuide} reducedMotion={accessibility.reduceMotion} onStop={() => setActiveGuide(null)} />}
     <div data-aime-ignore className="pointer-events-none fixed right-3 z-[75] flex flex-col items-end gap-2 sm:right-5 bottom-4 sm:bottom-5">
-      {aimeOpen?<section className="aime-guide-chat" role="dialog" aria-label="AIME, guide du cadran">
-        <header className="aime-guide-chat-head"><AimeRosace size={32}/><div className="min-w-0 flex-1"><strong>AIME®</strong><small>{inDial && !aimeContext.key.startsWith('dial:')?'Mon cadran':aimeContext.label}</small></div>
-          <button type="button" onClick={clearAimeMessages} aria-label="Effacer la conversation" title="Effacer la conversation"><Trash2 size={14}/></button>
-          <button type="button" onClick={()=>setAimeOpen(false)} aria-label="Fermer AIME"><X size={16}/></button>
+      {aimeOpen ? <section className="aime-guide-chat" role="dialog" aria-label="AIME, guide du cadran">
+        <header className="aime-guide-chat-head"><AimeRosace size={32} /><div className="min-w-0 flex-1"><strong>AIME®</strong><small>{inDial && !aimeContext.key.startsWith('dial:') ? 'Mon cadran' : aimeContext.label}</small></div>
+          <button type="button" onClick={clearAimeMessages} aria-label="Effacer la conversation" title="Effacer la conversation"><Trash2 size={14} /></button>
+          <button type="button" onClick={() => setAimeOpen(false)} aria-label="Fermer AIME"><X size={16} /></button>
         </header>
-        {inDial&&<div className="aime-guide-topics"><select aria-label="Choisir un geste à découvrir" value={topic} onChange={e=>setTopic(e.target.value as GuideId)}>{guideTopics.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select><button type="button" onClick={showGuide}>Me montrer</button></div>}
-        <AimeMessageList guide/>
-        <AimeComposer guide/>
-        {inDial&&<div className="aime-guide-info"><button type="button" onClick={()=>{setAimeOpen(false);window.dispatchEvent(new Event('aime:cadran-info'));}}>Informations et raccourcis clavier</button></div>}
-      </section>:!activeGuide&&<button type="button" className="aime-guide-launcher" onClick={()=>setAimeOpen(true)} aria-label="Ouvrir AIME, guide du cadran" title="Ouvrir AIME"><AimeRosace size={34}/></button>}
+        <section className="aime-journey" aria-label="Parcours guidé">
+          {!profile ? <>
+            <p className="aime-journey-q">Pour que vous ne soyez jamais perdu, dites-moi d’abord qui vous êtes :</p>
+            <div className="aime-journey-profiles">{GUIDE_PROFILES.map((p) => <button key={p.id} type="button" onClick={() => chooseProfile(p.id)}><span>{p.label}</span><small>{p.hint}</small></button>)}</div>
+            <span className="aime-journey-note">Je vous suivrai ensuite d’étape en étape, sur toutes les pages, jusqu’au bout du parcours — la prochaine étape sera toujours affichée ici et près de la rosace.</span>
+          </> : <>
+            <div className="aime-journey-head"><strong>{currentStep ? 'Prochaine étape' : 'Parcours terminé'}</strong><small>{currentStep ? `Étape ${currentIndex + 1} sur ${steps.length}` : `${steps.length} étapes accomplies`}</small></div>
+            <ol className="aime-journey-list">
+              {steps.map((step, i) => {
+                const done = isStepDone(step, progress, true);
+                const current = i === currentIndex;
+                return <li key={step.id} className={done ? 'is-done' : current ? 'is-current' : ''} aria-current={current ? 'step' : undefined}>
+                  <span className="aime-journey-ic" aria-hidden="true">{done ? <Check size={11} /> : current ? <ArrowRight size={11} /> : i + 1}</span>
+                  <div className="min-w-0">
+                    <p className="aime-journey-name">{step.title}</p>
+                    {current && <>
+                      <p className="aime-journey-text">{step.text}</p>
+                      <div className="aime-journey-actions">
+                        {(step.href || step.guideTopic) && <button type="button" className="aime-journey-go" onClick={() => goToStep(step)}>{step.cta ?? 'Me montrer le geste'}</button>}
+                        <button type="button" className="aime-journey-listen" onClick={() => speak(`${step.title}. ${step.text}`)} aria-label="Écouter cette étape"><Volume2 size={12} /> Écouter</button>
+                      </div>
+                    </>}
+                  </div>
+                </li>;
+              })}
+            </ol>
+            {!currentStep && <p className="aime-journey-done">Vous connaissez le cadran : restez-y, je continue de vous suivre à chaque clic et je réponds à vos questions.</p>}
+            <div className="aime-journey-foot"><button type="button" onClick={resetJourney}>Recommencer le parcours / changer de profil</button></div>
+          </>}
+        </section>
+        {inDial && <div className="aime-guide-topics"><select aria-label="Choisir un geste à découvrir" value={topic} onChange={e => setTopic(e.target.value as GuideId)}>{guideTopics.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select><button type="button" onClick={showGuide}>Me montrer</button></div>}
+        <AimeMessageList guide />
+        <AimeComposer guide />
+        {inDial && <div className="aime-guide-info"><button type="button" onClick={() => { setAimeOpen(false); window.dispatchEvent(new Event('aime:cadran-info')); }}>Informations et raccourcis clavier</button></div>}
+      </section> : !activeGuide && <>
+        {chipText && <button type="button" className="aime-journey-chip" onClick={() => setAimeOpen(true)} aria-label={`${chipText} — ouvrir le guide`}>{chipText}</button>}
+        <button type="button" className="aime-guide-launcher" onClick={() => setAimeOpen(true)} aria-label="Ouvrir AIME, guide du cadran" title="Ouvrir AIME">{!profile && <span className="aime-journey-dot" aria-hidden="true" />}<AimeRosace size={34} /></button>
+      </>}
     </div>
   </>;
 }
