@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { useLaunch } from '../../contexts/LaunchContext';
 import { Modal } from '../ui/Modal';
+import { cadranHref } from '../../lib/safeNext';
 
 export function Footer() {
   const { cockpit } = useLaunch();
@@ -25,7 +26,7 @@ export function Footer() {
               <li><a href="/famille" className="hover:underline">Famille</a></li>
               <li><a href="/association" className="hover:underline">Association</a></li>
               <li><a href="/entreprise" className="hover:underline">Entreprise</a></li>
-              <li><a href="https://cadran.lemondeaime.com/cadran" className="hover:underline">Le cadran</a></li>
+              <li><a href={cadranHref()} className="hover:underline">Le cadran</a></li>
               {cockpit.sections.ensemble && <li><a href="/ensemble" className="hover:underline">Manifeste Ensemble</a></li>}
               <li><a href="/disponibilites" className="hover:underline">Disponibilités</a></li>
               

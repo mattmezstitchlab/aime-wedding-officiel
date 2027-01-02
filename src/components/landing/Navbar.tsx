@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Accessibility, ArrowUpRight, ChevronRight, Menu, Search, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
-import { spaceCreatorHref } from '../../lib/safeNext';
+import { cadranHref, spaceCreatorHref } from '../../lib/safeNext';
 import { TRANSVERSAL, UNIVERS } from '../../lib/universes';
 import type { AppId } from '../../types';
 
@@ -55,7 +55,7 @@ export function Navbar() {
         run: () => { navigate(item.href); },
       })),
       { label: 'LE MONDE AIME', desc: 'Revenir à l’accueil', run: () => { navigate('/'); } },
-      { label: 'Ouvrir mon cadran', desc: 'Bureau radial AIME®', run: () => { window.location.href = 'https://cadran.lemondeaime.com/cadran'; } },
+      { label: 'Ouvrir mon cadran', desc: 'Bureau radial AIME®', run: () => { window.location.href = cadranHref(); } },
       { label: user ? 'Mon profil' : 'Connexion', desc: 'Créer ou retrouver son profil', run: () => { navigate('/espace-personnel'); } },
       { label: 'Créer mon espace', desc: 'Choisir d’abord un univers, puis nommer l’espace', run: () => { navigate(spaceCreatorHref()); } },
       { label: 'Accessibilité', desc: 'Lecture, contraste et confort', run: () => { navigate('/accessibilite'); } },
@@ -128,7 +128,7 @@ export function Navbar() {
               {user ? 'Profil' : 'Connexion'}
             </a>
             <a
-              href="https://cadran.lemondeaime.com/cadran"
+              href={cadranHref()}
               className="apple-pill hidden px-3.5 py-1.5 text-[12px] sm:inline-flex"
               data-aime-label="Ouvrir mon cadran AIME®"
             >
@@ -161,7 +161,7 @@ export function Navbar() {
               {TRANSVERSAL.map((item) => (
                 <a key={item.label} href={item.href} onClick={closeMobile} className="rounded-xl px-2 py-2 text-[16px] text-[#1d1d1f] hover:bg-[#f5f5f7]">{item.label}</a>
               ))}
-              <a href="https://cadran.lemondeaime.com/cadran" className="apple-pill mt-3 py-3 text-center text-[15px]">Ouvrir mon cadran</a>
+              <a href={cadranHref()} className="apple-pill mt-3 py-3 text-center text-[15px]">Ouvrir mon cadran</a>
             </nav>
           </div>
         )}

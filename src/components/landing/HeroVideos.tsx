@@ -244,7 +244,11 @@ export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean }
   return (
     <div className="w-full bg-black" data-testid="hero-video-sequence" data-manifest-mode={manifest.mode}>
       <style>{`
-        .hero-video-fixed-stage { height: calc(100vh - 44px); height: calc(100svh - 44px); min-height: 420px; }
+        /* Hauteur = viewport − barre fixe de 44px (section pt-11), vh en repli puis svh.
+           Le plancher de 480px garantit que le bloc titre/compte à rebours/CTA tient
+           entre la barre du haut et les commandes vidéo sur les écrans courts :
+           le hero dépasse alors légèrement le viewport au lieu de couper son bas. */
+        .hero-video-fixed-stage { height: calc(100vh - 44px); height: calc(100svh - 44px); min-height: 480px; }
         .hero-caption-fade { animation: heroCapFade 560ms ease-out both; }
         @keyframes heroCapFade { from { opacity: 0; } to { opacity: 1; } }
         .hero-overlay-text-shadow { text-shadow: 0 2px 24px rgba(0,0,0,0.6), 0 1px 5px rgba(0,0,0,0.55); }
@@ -342,7 +346,7 @@ export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean }
         })}
 
         {/* Commandes et progression superposées en bas de la vidéo (aucune bande blanche sous la vidéo) */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-4 pb-4 pt-6 sm:px-8" data-testid="hero-video-controls" style={{ background: 'transparent' }}>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-4 pb-4 pt-6 sm:px-8" data-testid="hero-video-controls" style={{ background: 'transparent', paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
           <div className="mx-auto flex w-full max-w-md items-center gap-2" role="group" aria-label="Progression des trois vidéos">
             {slides.map((s, i) => {
               const fill = i < activeIndex ? 100 : i === activeIndex ? (activeHasVideo ? progressPct : 100) : 0;

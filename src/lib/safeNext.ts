@@ -39,6 +39,29 @@ export function safeInternalNext(raw: string | null): string | null {
   return path + (serialized ? `?${serialized}` : '');
 }
 
+export const CADRAN_SUBDOMAIN_URL = 'https://cadran.lemondeaime.com/cadran';
+
+const PRODUCTION_HOSTS = new Set(['lemondeaime.com', 'www.lemondeaime.com', 'cadran.lemondeaime.com']);
+
+/**
+ * Destination du cadran selon l’hôte courant.
+ * En production, l’adresse sous-domaine historique est conservée à l’identique.
+ * Hors production (prévisualisation, localhost, pages.dev…), le lien reste sur
+ * l’hôte courant via la route interne /cadran : la prévisualisation ne quitte
+ * donc plus le site testé vers le domaine de production.
+ */
+export function cadranHref(): string {
+  if (typeof window !== 'undefined' && PRODUCTION_HOSTS.has(window.location.hostname)) {
+    return CADRAN_SUBDOMAIN_URL;
+  }
+  return '/cadran';
+}
+
+/** Ramène l’URL historique de la configuration du cockpit vers la destination adaptée à l’hôte. */
+export function resolveCadranHref(href: string): string {
+  return href === CADRAN_SUBDOMAIN_URL ? cadranHref() : href;
+}
+
 export function spaceCreatorHref(universe?: string | null) {
   const query = new URLSearchParams();
   query.set('creer', '1');

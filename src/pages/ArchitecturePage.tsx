@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Footer } from '../components/landing/Footer';
 import { Navbar } from '../components/landing/Navbar';
 import { UNIVERS } from '../lib/universes';
+import { cadranHref } from '../lib/safeNext';
 
 const LAYERS = [
   ['Authentification', 'Le même compte, par e-mail, pour les quatre univers.'],
@@ -35,7 +36,7 @@ export function ArchitecturePage() {
           {UNIVERS.map((item) => (
             <a key={item.id} href={item.href} className="rounded-full bg-[#f5f5f7] px-5 py-3 text-[14px] font-semibold">{item.label} · {item.verb}</a>
           ))}
-          <a href="https://cadran.lemondeaime.com/cadran" className="apple-pill px-5 py-3 text-[14px]">Mon cadran</a>
+          <a href={cadranHref()} className="apple-pill px-5 py-3 text-[14px]">Mon cadran</a>
         </nav>
         <p className="mx-auto max-w-3xl px-6 pb-16 text-[14px] leading-relaxed text-[#6e6e73]">Les instruments encore locaux du cadran — cagnotte, séquences, messages, sécurité — restent signalés comme tels. Ils ne deviennent pas magiquement opérationnels parce que l’univers change de nom.</p>
         <div className="mx-auto max-w-5xl px-6 pb-16">
