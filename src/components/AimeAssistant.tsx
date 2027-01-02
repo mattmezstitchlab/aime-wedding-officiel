@@ -161,8 +161,8 @@ export function AimeComposer({ autoFocus = false, guide = false }: { autoFocus?:
 
   return (
     <div className="aime-composer border-t border-black/8 bg-white/95 p-3">
-      {!guide&&<div className="no-scrollbar mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
-        {suggestedPrompts.map((p) => (
+      <div className="no-scrollbar mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
+        {(guide ? suggestedPrompts.slice(0, 2) : suggestedPrompts).map((p) => (
           <button
             key={p}
             type="button"
@@ -174,7 +174,7 @@ export function AimeComposer({ autoFocus = false, guide = false }: { autoFocus?:
             {p}
           </button>
         ))}
-      </div>}
+      </div>
       <form onSubmit={submit} className="flex items-center gap-1.5 rounded-full border border-black/12 bg-[#f5f5f7] py-1 pr-1 pl-3 focus-within:border-[#0071e3] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#0071e3]/10">
         <button
           type="button"
@@ -226,6 +226,10 @@ const GUIDE_JOURNEY_KEY = 'aime-guide-journey:v1';
 const LEGACY_PROFILE_KEY = 'aime-guide-profile:v1';
 const LEGACY_PROGRESS_KEY = 'aime-guide-progress:v1';
 interface StoredJourney extends JourneySnapshot { owner: string }
+const GUIDE_ALERTS_KEY = 'aime-guide-alerts:v1';
+function loadSeenAlerts(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(GUIDE_ALERTS_KEY) || '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
+}
 function loadStoredJourney(): StoredJourney {
   try {
     const raw = localStorage.getItem(GUIDE_JOURNEY_KEY);
@@ -243,7 +247,7 @@ function loadStoredJourney(): StoredJourney {
 }
 
 export function AimeAssistant() {
-  const { aimeOpen, setAimeOpen, aimeContext, clearAimeMessages, accessibility, workspaceSlug, messages, speak } = useWorkspace();
+  const { aimeOpen, setAimeOpen, aimeContext, clearAimeMessages, accessibility, workspaceSlug, messages, speak, workspace, contacts, budgetItems, vendors, tasks, updateWorkspace, dataSource, sendAimeMessage } = useWorkspace();
   const { user, session, loading: authLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -261,6 +265,12 @@ export function AimeAssistant() {
   const serverPrefsRef = useRef<Record<string, unknown>>({});
   const syncUserRef = useRef<string | null>(null);
   const lastSyncedJsonRef = useRef('');
+  const [prefillDate, setPrefillDate] = useState('');
+  const [prefillLieu, setPrefillLieu] = useState('');
+  const [prefillBusy, setPrefillBusy] = useState(false);
+  const [prefillMsg, setPrefillMsg] = useState<string | null>(null);
+  const [seenAlerts, setSeenAlerts] = useState<string[]>(loadSeenAlerts);
+  useEffect(() => { setPrefillLieu(workspace?.location || ''); setPrefillDate(workspace?.event_date || ''); setPrefillMsg(null); }, [workspace?.slug]);
   useEffect(() => { setActiveGuide(null); }, [location.pathname, workspaceSlug]);
   useEffect(() => { if (aimeOpen) setActiveGuide(null); }, [aimeOpen]);
   useEffect(() => {
@@ -362,6 +372,19 @@ export function AimeAssistant() {
     setProgress(EMPTY_GUIDE_PROGRESS);
     setJourneyUpdatedAt(Date.now());
   };
+  const savePlace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const patch: Parameters<typeof updateWorkspace>[0] = {};
+    if (prefillDate) patch.event_date = prefillDate;
+    if (prefillLieu.trim()) patch.location = prefillLieu.trim();
+    if (!Object.keys(patch).length) { setPrefillMsg('Indiquez au moins la date ou le lieu.'); return; }
+    setPrefillBusy(true); setPrefillMsg(null);
+    try {
+      const res = await updateWorkspace(patch, 'aime-guide');
+      setPrefillMsg(res ? 'Enregistré dans votre espace ✓ — briefs, invitations et cadran le reprennent.' : 'Enregistrement impossible pour le moment — réessayez dans un instant.');
+    } catch { setPrefillMsg('Enregistrement impossible pour le moment — réessayez dans un instant.'); }
+    finally { setPrefillBusy(false); }
+  };
   const launchGuide = (id: GuideId) => {
     mark({ guideRan: true });
     setAimeOpen(false);
@@ -382,12 +405,64 @@ export function AimeAssistant() {
   };
 
   const steps = journeyForProfile(profile ?? 'decouverte');
-  const currentIndex = currentStepIndex(steps, progress, Boolean(profile));
+  const facts: Record<string, boolean> = {
+    contacts: contacts.some((c) => c.workspace_slug === workspaceSlug),
+    budgetItems: budgetItems.some((b) => b.workspace_slug === workspaceSlug),
+    vendors: vendors.some((v) => v.workspace_slug === workspaceSlug),
+    vendorsQuoted: vendors.some((v) => v.workspace_slug === workspaceSlug && Number(v.quoted_amount) > 0),
+    tasks: tasks.some((t) => t.workspace_slug === workspaceSlug),
+    websiteInfo: Boolean(workspace?.location || workspace?.profile?.welcome_message),
+  };
+  const currentIndex = currentStepIndex(steps, progress, Boolean(profile), facts);
   const currentStep = currentIndex >= 0 ? steps[currentIndex] : undefined;
   const chipText = !profile ? 'Qui êtes-vous ? Je vous guide' : currentStep ? `Étape ${currentIndex + 1}/${steps.length} · ${currentStep.title}` : null;
   const syncNote = user
     ? (accountSynced ? 'Parcours sauvegardé sur votre compte : vous le retrouverez sur vos autres appareils.' : 'Synchronisation de votre parcours avec votre compte…')
     : 'Parcours conservé sur cet appareil — connectez-vous pour le retrouver sur tous vos appareils.';
+  const [bubble, setBubble] = useState<string | null>(null);
+  const [alert, setAlert] = useState<{ key: string; text: string } | null>(null);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const prevStepRef = useRef<number | null>(null);
+  useEffect(() => {
+    try { localStorage.setItem(GUIDE_ALERTS_KEY, JSON.stringify(seenAlerts)); } catch { /* navigation privée */ }
+  }, [seenAlerts]);
+  useEffect(() => {
+    if (!profile) { prevStepRef.current = null; return; }
+    const previous = prevStepRef.current;
+    prevStepRef.current = currentIndex;
+    if (previous !== null && currentIndex > previous) {
+      const next = currentIndex >= 0 ? steps[currentIndex] : undefined;
+      const text = next ? `Étape terminée ✓ Suivant : ${next.title}` : 'Parcours terminé ✓ La rosace reste avec vous.';
+      setBubble(text);
+      if (accessibility.voiceGuide) speak(text);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentIndex, profile]);
+  useEffect(() => {
+    if (!bubble) return;
+    const timer = window.setTimeout(() => setBubble(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [bubble]);
+  // Alertes douces : un fait réel, une fois, près de la rosace — jamais d’interruption.
+  useEffect(() => {
+    if (!profile || !workspace) return;
+    const candidates: { key: string; text: string }[] = [];
+    const over = budgetItems.filter((b) => b.workspace_slug === workspaceSlug && Number(b.committed) > Number(b.planned));
+    if (over.length) candidates.push({ key: `budget-over:${over[0].id}`, text: `${over.length} poste(s) au-dessus de l’enveloppe — on commence par « ${over[0].label} » ?` });
+    const today = new Date().toISOString().slice(0, 10);
+    const overdue = tasks.filter((t) => t.workspace_slug === workspaceSlug && t.status !== 'done' && t.due_date && t.due_date < today);
+    if (overdue.length) candidates.push({ key: `task-overdue:${overdue[0].id}`, text: `« ${overdue[0].title} » est en retard — je vous la montre ?` });
+    const pendingCount = contacts.filter((c) => c.workspace_slug === workspaceSlug && c.attendance === 'pending').length;
+    const days = workspace.event_date ? Math.ceil((new Date(`${workspace.event_date}T12:00:00`).getTime() - Date.now()) / 86400000) : null;
+    if (pendingCount > 0 && days !== null && days >= 0 && days <= 30) candidates.push({ key: `rsvp-j30:${pendingCount}`, text: `J-${days} : ${pendingCount} réponse(s) en attente — je prépare la relance ?` });
+    const fresh = candidates.find((c) => !seenAlerts.includes(c.key));
+    if (fresh) setAlert((prev) => (prev?.key === fresh.key ? prev : fresh));
+  }, [profile, workspace, workspaceSlug, budgetItems, tasks, contacts, seenAlerts]);
+  const dismissAlert = () => { if (alert) setSeenAlerts((prev) => [...prev, alert.key]); setAlert(null); };
+  const bubbleText = bubble ?? alert?.text ?? null;
+  const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
+  const lastAimeMessage = [...messages].reverse().find((m) => m.role === 'aime');
+  const recapText = `Vous en êtes à : ${currentStep ? `étape ${currentIndex + 1}/${steps.length} — ${currentStep.title}` : 'parcours terminé'}.${lastUserMessage ? ` Votre dernière question : « ${lastUserMessage.content.slice(0, 120)} »` : ''}${lastAimeMessage ? ` Ma dernière réponse commençait par : « ${lastAimeMessage.content.slice(0, 120)}… »` : ''}`;
   return <>
     {inDial && activeGuide && <AimeGuide key={activeGuide} topic={activeGuide} reducedMotion={accessibility.reduceMotion} onStop={() => setActiveGuide(null)} />}
     <div data-aime-ignore className="pointer-events-none fixed right-3 z-[75] flex flex-col items-end gap-2 sm:right-5 bottom-4 sm:bottom-5">
@@ -415,6 +490,7 @@ export function AimeAssistant() {
                       <p className="aime-journey-text">{step.text}</p>
                       <div className="aime-journey-actions">
                         {(step.href || step.guideTopic) && <button type="button" className="aime-journey-go" onClick={() => goToStep(step)}>{step.cta ?? 'Me montrer le geste'}</button>}
+                        {step.prompt && <button type="button" className="aime-journey-ask" onClick={() => void sendAimeMessage(step.prompt!)}>Demander : « {step.prompt} »</button>}
                         <button type="button" className="aime-journey-listen" onClick={() => speak(`${step.title}. ${step.text}`)} aria-label="Écouter cette étape"><Volume2 size={12} /> Écouter</button>
                       </div>
                     </>}
@@ -423,6 +499,20 @@ export function AimeAssistant() {
               })}
             </ol>
             {!currentStep && <p className="aime-journey-done">Vous connaissez le cadran : restez-y, je continue de vous suivre à chaque clic et je réponds à vos questions.</p>}
+            <div className="aime-journey-actions">
+              <button type="button" className="aime-journey-go" onClick={() => void sendAimeMessage('Fais-moi mon brief : où en suis-je ?')}>Mon brief</button>
+              <button type="button" className="aime-journey-listen" onClick={() => setRecapOpen((o) => !o)}>Reprendre où j’en étais</button>
+            </div>
+            {recapOpen && <p className="aime-journey-text" role="status">{recapText}</p>}
+            {profile === 'couple' && dataSource === 'personal' && workspace && (!workspace.location || !workspace.event_date) && (
+              <form className="aime-journey-prefill" onSubmit={savePlace}>
+                <p><strong>Deux choses pour votre espace</strong> — enregistrées seulement si vous validez :</p>
+                <label>Date du mariage<input type="date" value={prefillDate} onChange={(e) => setPrefillDate(e.target.value)} /></label>
+                <label>Lieu<input type="text" value={prefillLieu} onChange={(e) => setPrefillLieu(e.target.value)} placeholder="Ex. Château…, mairie de…" maxLength={120} /></label>
+                <button type="submit" className="aime-journey-go" disabled={prefillBusy}>{prefillBusy ? 'Enregistrement…' : 'Enregistrer dans mon espace'}</button>
+                {prefillMsg && <small role="status">{prefillMsg}</small>}
+              </form>
+            )}
             <div className="aime-journey-foot"><button type="button" onClick={resetJourney}>Recommencer le parcours / changer de profil</button></div>
           </>}
           <span className="aime-journey-note">{syncNote}</span>
@@ -432,6 +522,7 @@ export function AimeAssistant() {
         <AimeComposer guide />
         {inDial && <div className="aime-guide-info"><button type="button" onClick={() => { setAimeOpen(false); window.dispatchEvent(new Event('aime:cadran-info')); }}>Informations et raccourcis clavier</button></div>}
       </section> : !activeGuide && <>
+        {bubbleText && <div className={`aime-journey-bubble${bubble ? ' is-step' : ''}`} role="status"><button type="button" onClick={() => setAimeOpen(true)}>{bubbleText}</button>{alert && !bubble && <button type="button" className="aime-journey-bubble-x" aria-label="Ignorer cette alerte" onClick={dismissAlert}><X size={12} /></button>}</div>}
         {chipText && <button type="button" className="aime-journey-chip" onClick={() => setAimeOpen(true)} aria-label={`${chipText} — ouvrir le guide`}>{chipText}</button>}
         <button type="button" className="aime-guide-launcher" onClick={() => setAimeOpen(true)} aria-label="Ouvrir AIME, guide du cadran" title="Ouvrir AIME">{!profile && <span className="aime-journey-dot" aria-hidden="true" />}<AimeRosace size={34} /></button>
       </>}

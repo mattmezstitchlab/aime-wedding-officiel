@@ -429,3 +429,34 @@ aucun changement de schéma ni de serveur : il vit dans la colonne
 Vérifications : `test:guide` étendu (validation + fusion des instantanés),
 `test:cadran` étendu (présence de la synchro), `test:hero`, `test:server`
 76/76, `test:finance` 30/30, radial-depth, build et `ci:verify` OK.
+
+## 13. Addendum du 2027-01-02 — tout le lot rosace (§11 enrichi)
+
+Mise en œuvre complète des pistes P0+P1+P2 discutées avec le propriétaire :
+
+- P0 : questions suggérées visibles dans le panneau rosace (limitées à 2 en
+  mode guide) + question prête à poser par étape du parcours ; bulle de
+  franchissement près de la rosace (« Étape terminée ✓… », lue à voix haute
+  si le guide vocal est actif) ; contextes de page pour toutes les pages
+  éditoriales (`PageGuide`, conseils adaptés Financing/Mémoire/Ensemble/
+  Confidentialité…) ; 4 gestes guidés ajoutés (couronne de simulation,
+  pointage d’arrivée — l’action obtient son marqueur de guide — application
+  d’un brouillon, fil d’Ariane).
+- P1 : étapes vérifiées par les faits réels de l’espace (contacts saisis,
+  postes budget, prestataires/devis, tâches, infos invités) en plus des
+  gestes ; formulaire date/lieu dans le parcours du couple, enregistré dans
+  l’espace personnel uniquement sur validation explicite du bouton ; intent
+  « Mon brief » (J-x, marge, RSVP, prochaine tâche) et intent « relance »
+  (brouillon prêt à copier, aucun envoi automatique) côté serveur AIME.
+- P2 : alertes douces de la rosace, une fois par fait (poste au-dessus de
+  l’enveloppe, tâche en retard, J-30 avec réponses en attente), fermables et
+  mémorisées sur l’appareil, seulement après choix du profil ; vue invité
+  numérotée jusqu’à l’envoi (« 3. Envoyez ») et contexte signalé à la rosace ;
+  secours OTP (lien expiré expliqué par la rosace dès l’arrivée sur la page) ;
+  « Reprendre où j’en étais » (étape courante + dernier échange) dans le
+  panneau.
+
+Aucune IA externe, aucun nouvel endpoint, aucune écriture sans confirmation.
+Vérifications : `test:guide` et `test:cadran` étendus, `test:hero`,
+`test:server` 76/76 (intents brief/relance inclus), `test:finance` 30/30,
+radial-depth, build et `ci:verify` OK.

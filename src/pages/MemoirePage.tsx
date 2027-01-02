@@ -3,10 +3,12 @@ import { ArrowLeft } from 'lucide-react';
 import { Footer } from '../components/landing/Footer';
 import { Navbar } from '../components/landing/Navbar';
 import { cadranHref } from '../lib/safeNext';
+import { PageGuide } from '../components/PageGuide';
 
 export function MemoirePage() {
   return (
     <div className="min-h-screen bg-white text-[#1d1d1f]">
+      <PageGuide label="Mémoire" contextKey="page-memoire" detail="L’album appartient à l’espace, ce n’est pas un mur public" appId="album" />
       <Navbar />
       <main className="pt-11">
         <div className="universe-hero relative isolate flex items-end overflow-hidden bg-[#16191e] text-white">

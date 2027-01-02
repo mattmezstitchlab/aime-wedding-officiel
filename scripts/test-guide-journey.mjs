@@ -55,4 +55,14 @@ assert.equal(mergeJourneySnapshots(remoteSnap, localSnap), remoteSnap, 'local pl
 const tieWinner = mergeJourneySnapshots(localSnap, { ...localSnap, profile: 'invite' });
 assert.equal(tieWinner.profile, 'invite', 'égalité de date : le compte fait foi');
 
+// Faits réels de l’espace : l’étape se coche sans clic quand la donnée existe.
+const coupleSteps = journeyForProfile('couple');
+assert.ok(isStepDone(coupleSteps[2], EMPTY_GUIDE_PROGRESS, true, { contacts: true }), 'invités saisis = étape outil faite');
+assert.ok(!isStepDone(coupleSteps[2], EMPTY_GUIDE_PROGRESS, true, {}), 'sans contacts ni clic : étape ouverte');
+assert.ok(isStepDone(coupleSteps[5], EMPTY_GUIDE_PROGRESS, true, { budgetItems: true }), 'postes budget = étape finale faite');
+assert.equal(currentStepIndex(coupleSteps, EMPTY_GUIDE_PROGRESS, true, { contacts: true, budgetItems: true }), 1, 'sans visite du cadran, l’étape cadran reste à faire');
+assert.equal(currentStepIndex(coupleSteps, { ...EMPTY_GUIDE_PROGRESS, visitedCadran: true }, true, { contacts: true, budgetItems: true }), 3, 'les faits font avancer le parcours');
+assert.ok(journeyForProfile('invite').every((st) => !st.href || st.href.startsWith('/cadran')), 'liens internes');
+assert.ok(journeyForProfile('couple')[4].prompt?.includes('financement'), 'question prête pour Simuler');
+
 console.log('OK parcours guidé: 4 profils, prochaines étapes détectées signal par signal, liens internes au cadran.');

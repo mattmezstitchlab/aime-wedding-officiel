@@ -6,7 +6,8 @@ import { downloadIcs, frDate } from '../lib/format';
 import { fieldClass } from './ui/Modal';
 
 export function PublicInviteView({ slug, onClose, embedded = false }: { slug: string; onClose?: () => void; embedded?: boolean }) {
-  const { refresh, notify } = useWorkspace();
+  const { refresh, notify, reportContext } = useWorkspace();
+  useEffect(() => { reportContext('Vue invité — répondre sans compte', 'public-invite', '1 Trouvez votre nom · 2 Votre réponse · 3 Envoyez'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
@@ -390,6 +391,7 @@ export function PublicInviteView({ slug, onClose, embedded = false }: { slug: st
                             </>
                           )}
 
+                          <p className="text-[15px] font-semibold text-[#1d1d1f]">3. Envoyez — rien d’autre à faire</p>
                           <button
                             type="submit"
                             disabled={submitting}

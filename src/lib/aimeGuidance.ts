@@ -35,7 +35,7 @@ export function getContextualGuidance(input: GuidanceInput): string {
   if (appId === 'causality' || /propager|causalité/.test(lower)) {
     return `Vous avez cliqué sur « ${label} ». Changez un seul champ maître à gauche : à droite, je montre exactement quels outils vont se mettre à jour — sans aucune ressaisie.`;
   }
-  if (appId === 'budget' || /budget|crédit|simulation|mensualité|poste|dépense/.test(lower)) {
+  if (appId === 'budget' || /budget|crédit|financement|simulation|mensualité|poste|dépense/.test(lower)) {
     const over = budgetItems.filter((b) => Number(b.committed) > Number(b.planned));
     return `Vous êtes sur « ${label} ». ${eur(committed)} engagés et ${eur(paid)} réglés sur une enveloppe de ${eur(total)}. ${over.length ? `${over.length} poste(s) dépassent leur enveloppe : commençons par « ${over[0].label} ».` : `Il reste ${eur(margin)} non engagés.`} Touchez un montant pour l’ajuster : la simulation financière indicative suit, sans souscription.`;
   }
@@ -60,7 +60,22 @@ export function getContextualGuidance(input: GuidanceInput): string {
   if (appId === 'website' || /site public/.test(lower)) {
     return `Vous apercevez « ${label} ». Modifiez le message d’accueil, le dress code ou les infos d’accès : la page publique et la vue RSVP affichent la nouvelle version dès l’enregistrement.`;
   }
-  if (appId === 'album' || /album|photo/.test(lower)) {
+  if (/expir|lien magique|code de vérification|otp/.test(lower)) {
+    return `Vous êtes face à un lien ou un code expiré — rien n’est perdu. Tout en bas du formulaire ci-dessous, demandez un nouveau code : il arrive par e-mail en quelques minutes (pensez aux spams). Recopiez les 6 chiffres ici même, dans les 10 minutes. Je reste là si ça coince.`;
+  }
+  if (/particip|expérimentation publique|contribution/.test(lower)) {
+    return `Vous découvrez l’expérimentation publique (1er au 17 janvier 2027). Le plus simple pour commencer : ouvrez le cadran en démo — tout est fictif, rien n’est enregistré. Dites-moi ensuite ce que vous voulez essayer.`;
+  }
+  if (/architecture/.test(lower)) {
+    return `Vous regardez comment AIME est construit : chaque espace est isolé, le cadran est au centre, la mémoire reste dans l’espace. Posez-moi une question précise, je vous montre le fonctionnement concerné.`;
+  }
+  if (/confidentialité|conditions d’utilisation|données personnelles/.test(lower)) {
+    return `Vous lisez les règles du jeu : vos données restent dans votre espace personnel, rien n’est publié, et la suppression de compte est possible depuis l’espace personnel. Une question sur un point précis ?`;
+  }
+  if (/ensemble|récit commun/.test(lower)) {
+    return `Vous êtes dans le récit commun : comment plusieurs générations vivent un même événement. La démonstration ici est celle du mariage — le cadran reste la porte d’entrée.`;
+  }
+  if (appId === 'album' || /album|photo|mémoire/.test(lower)) {
     return `Vous avez ouvert « ${label} ». Ajoutez une photo depuis votre appareil : elle est stockée de façon persistante et apparaît aussitôt dans l’album partagé et sur le mur public.`;
   }
 
@@ -80,5 +95,5 @@ export function getSuggestedPrompts(label: string, appId?: string): string[] {
   if (appId === 'planning' || /planning|tâche/i.test(label)) {
     return ['Quelles sont les prochaines priorités ?', 'Ajoute une tâche relancer les invités vendredi', 'Avancement du rétroplanning'];
   }
-  return ['Que dois-je faire en priorité ?', 'Où en est le budget ?', 'Comment fonctionne le mode Universel ?'];
+  return ['Fais-moi mon brief : où en suis-je ?', 'Que dois-je faire en priorité ?', 'Où en est le budget ?'];
 }

@@ -48,6 +48,10 @@ export interface JourneyStep {
   cta?: string;
   appId?: string;
   guideTopic?: string;
+  /** Question prête à poser à AIME pour cette étape (envoyée telle quelle, jamais d’envoi automatique ailleurs). */
+  prompt?: string;
+  /** Fait réel de l’espace qui peut cocher l’étape sans clic : la rosace vérifie les données, pas seulement les gestes. */
+  dataKey?: string;
 }
 
 const PROFILE_STEP: JourneyStep = {
@@ -64,6 +68,7 @@ const CADRAN_STEP: JourneyStep = {
   text: 'Tout se passe ici, autour de la rosace. La petite rosace en bas à droite me ramène à vous à chaque étape : vous ne pouvez pas vous perdre.',
   href: '/cadran',
   cta: 'Ouvrir le cadran',
+  prompt: 'Explique-moi le cadran en une phrase',
 };
 
 const GESTE_STEP: JourneyStep = {
@@ -72,6 +77,7 @@ const GESTE_STEP: JourneyStep = {
   title: 'Suivez le geste guidé',
   text: 'Je montre le geste pas à pas, la rosace se déplace avec vous. C’est votre toucher qui agit — le guide ne modifie rien tout seul.',
   guideTopic: 'explore',
+  prompt: 'Comment placer un invité ?',
 };
 
 const SIMULER_STEP: JourneyStep = {
@@ -81,6 +87,7 @@ const SIMULER_STEP: JourneyStep = {
   text: 'Un brouillon local et réversible, conservé dans cet onglet : tournez la couronne, voyez les impacts, puis appliquez ou annulez.',
   href: '/cadran?mode=simuler&tool=3',
   cta: 'Essayer Simuler',
+  prompt: 'Simule un financement indicatif sur la base du projet',
 };
 
 const JOUR_STEP: JourneyStep = {
@@ -90,6 +97,7 @@ const JOUR_STEP: JourneyStep = {
   text: 'Les horaires du programme réel remplacent les outils : une phase, un instrument, une table, un invité — toujours le chemin sous les yeux.',
   href: '/cadran?mode=jour',
   cta: 'Ouvrir le jour J',
+  prompt: 'Que se passe-t-il pendant le jour J ?',
 };
 
 const QUESTION_STEP: JourneyStep = {
@@ -109,45 +117,45 @@ export function finalAppForProfile(profile: GuideProfile): string | null {
 }
 
 export function journeyForProfile(profile: GuideProfile): JourneyStep[] {
-  const toolStep = (id: string, title: string, text: string, href: string, appId: string): JourneyStep =>
-    ({ id, kind: 'outil', title, text, href, cta: 'Y aller', appId });
+  const toolStep = (id: string, title: string, text: string, href: string, appId: string, prompt?: string, dataKey?: string): JourneyStep =>
+    ({ id, kind: 'outil', title, text, href, cta: 'Y aller', appId, prompt, dataKey });
 
   switch (profile) {
     case 'couple':
       return [
         PROFILE_STEP,
         CADRAN_STEP,
-        toolStep('outil-invites', 'Ouvrez vos invités', 'Un pictogramme ouvre son panneau dans le cadran : groupes, confirmations, relances — sans quitter la rosace.', '/cadran?mode=bureau&tool=1&app=contacts', 'contacts'),
+        toolStep('outil-invites', 'Ouvrez vos invités', 'Un pictogramme ouvre son panneau dans le cadran : groupes, confirmations, relances — sans quitter la rosace.', '/cadran?mode=bureau&tool=1&app=contacts', 'contacts', 'Qui n’a pas répondu ?', 'contacts'),
         GESTE_STEP,
         SIMULER_STEP,
-        { id: 'final-budget', kind: 'final', title: 'Ouvrez le budget pour de vrai', text: 'Vos postes, vos engagements, votre marge — toujours dans le même panneau, jamais ailleurs.', href: '/cadran?mode=bureau&tool=3&app=budget', cta: 'Ouvrir le budget', appId: 'budget' },
+        { id: 'final-budget', kind: 'final', title: 'Ouvrez le budget pour de vrai', text: 'Vos postes, vos engagements, votre marge — toujours dans le même panneau, jamais ailleurs.', href: '/cadran?mode=bureau&tool=3&app=budget', cta: 'Ouvrir le budget', appId: 'budget', prompt: 'Où en est le budget ?', dataKey: 'budgetItems' },
         QUESTION_STEP,
       ];
     case 'invite':
       return [
         PROFILE_STEP,
         CADRAN_STEP,
-        toolStep('outil-invitation', 'Retrouvez l’accueil des invités', 'Ici vivent les groupes et la réponse RSVP : sans compte, depuis le lien que vous avez reçu sur votre téléphone.', '/cadran?mode=bureau&tool=1&app=contacts', 'contacts'),
+        toolStep('outil-invitation', 'Retrouvez l’accueil des invités', 'Ici vivent les groupes et la réponse RSVP : sans compte, depuis le lien que vous avez reçu sur votre téléphone.', '/cadran?mode=bureau&tool=1&app=contacts', 'contacts', 'Comment répondre sans compte ?', 'contacts'),
         GESTE_STEP,
         JOUR_STEP,
-        { id: 'final-pratique', kind: 'final', title: 'Relisez les informations pratiques', text: 'Message d’accueil, lieu, horaires : la page des invités, dans le cadran, sans chercher ailleurs.', href: '/cadran?mode=bureau&app=website', cta: 'Voir les infos pratiques', appId: 'website' },
+        { id: 'final-pratique', kind: 'final', title: 'Relisez les informations pratiques', text: 'Message d’accueil, lieu, horaires : la page des invités, dans le cadran, sans chercher ailleurs.', href: '/cadran?mode=bureau&app=website', cta: 'Voir les infos pratiques', appId: 'website', prompt: 'Quelles sont les informations pratiques du mariage ?', dataKey: 'websiteInfo' },
         QUESTION_STEP,
       ];
     case 'prestataire':
       return [
         PROFILE_STEP,
         CADRAN_STEP,
-        toolStep('outil-prestations', 'Ouvrez vos prestations', 'Vos fiches et vos réservations, dans le panneau du cadran, avec le brief toujours à jour.', '/cadran?mode=bureau&tool=5&app=vendors', 'vendors'),
+        toolStep('outil-prestations', 'Ouvrez vos prestations', 'Vos fiches et vos réservations, dans le panneau du cadran, avec le brief toujours à jour.', '/cadran?mode=bureau&tool=5&app=vendors', 'vendors', 'Quels prestataires sont réservés ?', 'vendors'),
         GESTE_STEP,
         JOUR_STEP,
-        { id: 'final-contrats', kind: 'final', title: 'Relisez vos contrats', text: 'Devis, engagements et documents — dans le même panneau, au même endroit que le reste.', href: '/cadran?mode=bureau&tool=6&app=contracts', cta: 'Ouvrir les contrats', appId: 'contracts' },
+        { id: 'final-contrats', kind: 'final', title: 'Relisez vos contrats', text: 'Devis, engagements et documents — dans le même panneau, au même endroit que le reste.', href: '/cadran?mode=bureau&tool=6&app=contracts', cta: 'Ouvrir les contrats', appId: 'contracts', prompt: 'Comment envoyer un brief à jour ?', dataKey: 'vendorsQuoted' },
         QUESTION_STEP,
       ];
     case 'decouverte':
       return [
         PROFILE_STEP,
         CADRAN_STEP,
-        toolStep('outil-calendrier', 'Ouvrez le calendrier', 'Les étapes du projet, une par une : touchez un statut pour la faire avancer, le cadran suit.', '/cadran?mode=bureau&tool=0&app=planning', 'planning'),
+        toolStep('outil-calendrier', 'Ouvrez le calendrier', 'Les étapes du projet, une par une : touchez un statut pour la faire avancer, le cadran suit.', '/cadran?mode=bureau&tool=0&app=planning', 'planning', 'Quelles sont les prochaines priorités ?', 'tasks'),
         GESTE_STEP,
         SIMULER_STEP,
         JOUR_STEP,
@@ -156,7 +164,8 @@ export function journeyForProfile(profile: GuideProfile): JourneyStep[] {
   }
 }
 
-export function isStepDone(step: JourneyStep, progress: GuideProgress, profileSet: boolean): boolean {
+export function isStepDone(step: JourneyStep, progress: GuideProgress, profileSet: boolean, facts?: Record<string, boolean>): boolean {
+  if (step.dataKey && facts?.[step.dataKey]) return true;
   switch (step.kind) {
     case 'profil': return profileSet;
     case 'cadran': return progress.visitedCadran;
@@ -170,8 +179,8 @@ export function isStepDone(step: JourneyStep, progress: GuideProgress, profileSe
 }
 
 /** Index de la prochaine étape à faire, ou -1 quand le parcours est terminé. */
-export function currentStepIndex(steps: JourneyStep[], progress: GuideProgress, profileSet: boolean): number {
-  return steps.findIndex((step) => !isStepDone(step, progress, profileSet));
+export function currentStepIndex(steps: JourneyStep[], progress: GuideProgress, profileSet: boolean, facts?: Record<string, boolean>): number {
+  return steps.findIndex((step) => !isStepDone(step, progress, profileSet, facts));
 }
 
 /** Instantané synchronisable du parcours (local + compte connecté, dans les préférences du profil). */

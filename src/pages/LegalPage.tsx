@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Loader2, Trash2 } from 'lucide-react';
 import { LegalPrivacyContent } from '../components/launch/LegalPrivacyContent';
 import { apiFetch } from '../contexts/WorkspaceContext';
+import { PageGuide } from '../components/PageGuide';
 
 function DeletionRequestForm() {
   const [email, setEmail] = useState('');
@@ -65,6 +66,7 @@ function DeletionRequestForm() {
 export function LegalPage() {
   return (
     <div className="min-h-screen bg-white px-4 py-10 sm:px-6 sm:py-16">
+      <PageGuide label="Confidentialité" contextKey="page-legal" detail="Vos données restent dans votre espace" />
       <div className="mx-auto max-w-3xl">
         <a href="/" className="inline-flex items-center gap-2 text-[14px] font-medium text-[#0071e3] hover:underline">
           <ArrowLeft size={16} /> Retour à la page publique AIME®

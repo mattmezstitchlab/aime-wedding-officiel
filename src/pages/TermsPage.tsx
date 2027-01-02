@@ -1,9 +1,11 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { PageGuide } from '../components/PageGuide';
 
 export function TermsPage() {
   return (
     <div className="min-h-screen bg-white px-4 py-10 sm:px-6 sm:py-16">
+      <PageGuide label="Conditions d’utilisation" contextKey="page-terms" detail="Caractère expérimental du service AIME" />
       <div className="mx-auto max-w-3xl">
         <a href="/" className="inline-flex items-center gap-2 text-[14px] font-medium text-[#0071e3] hover:underline">
           <ArrowLeft size={16} /> Retour à AIME® Wedding

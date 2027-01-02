@@ -3,12 +3,14 @@ import { ExternalLink, Keyboard, Mic2, Users } from 'lucide-react';
 import { EditorialPageShell } from '../components/landing/EditorialPageShell';
 import { AccessibilityPanel } from '../components/apps/AccessibilityPanel';
 import { useWorkspace } from '../contexts/WorkspaceContext';
+import { PageGuide } from '../components/PageGuide';
 
 export function AccessibilityPage() {
   const { openPublicInvite } = useWorkspace();
 
   return (
     <EditorialPageShell section="inclusion">
+      <PageGuide label="Accessibilité" contextKey="page-accessibility" detail="Texte plus grand, contraste, voix, mouvement réduit" appId="accessibility" />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="rounded-[28px] bg-[#f5f5f7] p-3 sm:p-6">
           <AccessibilityPanel />
