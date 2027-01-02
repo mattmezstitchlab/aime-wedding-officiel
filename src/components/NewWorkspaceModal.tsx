@@ -6,7 +6,7 @@ import { useWorkspace } from '../contexts/WorkspaceContext';
 import { useLaunch } from '../contexts/LaunchContext';
 import { Modal, FieldError, fieldClass, labelClass } from './ui/Modal';
 import { spaceCreatorHref } from '../lib/safeNext';
-import { UNIVERS, universeById, type UniverseId } from '../lib/universes';
+import { universeById, type UniverseId } from '../lib/universes';
 
 function initialDate() {
   const date = new Date();
@@ -14,17 +14,12 @@ function initialDate() {
   return date.toISOString().slice(0, 10);
 }
 
-function WorkspaceDraft({
-  initialUniverse,
-  onClose,
-}: {
-  initialUniverse: UniverseId;
-  onClose: () => void;
-}) {
+function WorkspaceDraft({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { createWorkspace } = useWorkspace();
-  const [universeId, setUniverseId] = useState<UniverseId>(initialUniverse);
+  // Vitrine mariage seul : l’espace créé est toujours un espace mariage.
+  const universeId: UniverseId = 'mariage';
   const universe = universeById(universeId);
   const [name, setName] = useState('');
   const [eventDate, setEventDate] = useState(initialDate);
@@ -35,14 +30,6 @@ function WorkspaceDraft({
   const [role, setRole] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const chooseUniverse = (id: UniverseId) => {
-    const chosen = universeById(id);
-    setUniverseId(id);
-    setHeadcount(chosen.defaults.headcount);
-    setBudget(chosen.defaults.budget);
-    setRole('');
-  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,20 +70,6 @@ function WorkspaceDraft({
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Univers de l’espace">
-        {UNIVERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={universeId === item.id}
-            onClick={() => chooseUniverse(item.id)}
-            className={`rounded-2xl border-2 p-3 text-left ${universeId === item.id ? 'border-[#0071e3] bg-[#f5f9ff]' : 'border-black/10 bg-white'}`}
-          >
-            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#1d1d1f]">{item.label}</p>
-            <p className="text-[12px] text-[#6e6e73]">{item.verb}</p>
-          </button>
-        ))}
-      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
@@ -144,13 +117,12 @@ function WorkspaceDraft({
 }
 
 export function NewWorkspaceModal() {
-  const { newWorkspaceModalOpen, setNewWorkspaceModalOpen, creatorUniverse, mode: currentMode } = useWorkspace();
+  const { newWorkspaceModalOpen, setNewWorkspaceModalOpen } = useWorkspace();
   const { launch } = useLaunch();
   const weddingsEnabled = launch.features.weddings;
-  const initialUniverse = creatorUniverse ?? (currentMode === 'universal' ? 'entreprise' : 'mariage');
 
   return (
-    <Modal open={newWorkspaceModalOpen} onClose={() => setNewWorkspaceModalOpen(false)} title="Créer votre espace" subtitle="L’univers est présélectionné. Le rôle choisi n’accorde aucun droit d’administration." wide>
+    <Modal open={newWorkspaceModalOpen} onClose={() => setNewWorkspaceModalOpen(false)} title="Créer votre espace mariage" subtitle="Votre espace mariage, dans le cadran AIME®. Le rôle choisi n’accorde aucun droit d’administration." wide>
       {!weddingsEnabled ? (
         <div className="rounded-2xl bg-[#f5f5f7] p-6 text-[14.5px] leading-relaxed text-[#424245]" data-testid="weddings-disabled-modal">
           <p className="text-[16px] font-semibold text-[#1d1d1f]">Création d’espaces actuellement indisponible.</p>
@@ -159,7 +131,7 @@ export function NewWorkspaceModal() {
           <button type="button" onClick={() => setNewWorkspaceModalOpen(false)} className="apple-pill mt-5 px-5 py-2.5 text-[14px]">Fermer et explorer la démonstration</button>
         </div>
       ) : newWorkspaceModalOpen ? (
-        <WorkspaceDraft key={initialUniverse} initialUniverse={initialUniverse} onClose={() => setNewWorkspaceModalOpen(false)} />
+        <WorkspaceDraft onClose={() => setNewWorkspaceModalOpen(false)} />
       ) : null}
     </Modal>
   );

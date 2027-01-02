@@ -7,7 +7,7 @@ import { fieldClass, labelClass } from '../components/ui/Modal';
 import { useNavigate } from 'react-router-dom';
 import { ProfileAvatar } from '../components/ui/ProfileAvatar';
 import { safeInternalNext } from '../lib/safeNext';
-import { isUniverseId, universeById } from '../lib/universes';
+import { VITRINE_UNIVERSES, isUniverseId, universeById } from '../lib/universes';
 
 interface ProfilePayload {
   profile: {
@@ -41,7 +41,7 @@ export function PersonalSpacePage() {
   const nextParam = new URLSearchParams(window.location.search).get('next') || (window.location.hostname === 'cadran.lemondeaime.com' ? '/cadran' : null);
   const pendingUniverse = new URLSearchParams(window.location.search).get('univers');
   const pendingCreate = new URLSearchParams(window.location.search).get('creer') === '1';
-  const universeHint = isUniverseId(pendingUniverse) ? universeById(pendingUniverse) : null;
+  const universeHint = isUniverseId(pendingUniverse) && VITRINE_UNIVERSES.includes(pendingUniverse) ? universeById(pendingUniverse) : null;
   const initialHashRef = useRef(typeof window !== 'undefined' ? window.location.hash : '');
   const magicHashHandledRef = useRef(false);
   const afterVerifyRedirectRef = useRef(false);

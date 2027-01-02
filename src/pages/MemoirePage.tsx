@@ -33,7 +33,7 @@ export function MemoirePage() {
           </article>
         </section>
         <div className="mx-auto flex max-w-5xl flex-wrap gap-4 px-6 pb-20">
-          <a href="/famille" className="apple-pill px-5 py-3 text-[15px]">Entrer par la famille</a>
+          <a href="/mariage" className="apple-pill px-5 py-3 text-[15px]">Entrer par le mariage</a>
           <a href={cadranHref()} className="rounded-full bg-[#f5f5f7] px-5 py-3 text-[15px] font-semibold">Ouvrir le cadran</a>
           <a href="/" className="inline-flex items-center gap-2 px-2 text-[15px] text-[#0064C8]"><ArrowLeft size={16} aria-hidden="true" /> Accueil</a>
         </div>

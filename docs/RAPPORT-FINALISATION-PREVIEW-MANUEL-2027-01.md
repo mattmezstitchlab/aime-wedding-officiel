@@ -235,3 +235,34 @@ Build Vite + TypeScript OK, `ci:verify` OK, `test:hero` OK (7 résolutions,
 nouveaux textes), `test:server` 76/76, `test:finance` 30/30, cockpit 12/12,
 admin-access et radial-depth OK. La prévisualisation de branche sert bien les
 modules corrigés (0 pastille, phrases et eyebrows présents).
+
+## 7. Addendum du 2027-01-02 — vitrine « Mariage seul »
+
+Décision du propriétaire : le site ne fera que le mariage. Application
+**vitrine uniquement, moteur et données intacts** :
+
+- Nouvelle constante unique `VITRINE_UNIVERSES = ['mariage']` (+ `VITRINE_DEFS`)
+  dans `src/lib/universes.ts`. Navigation principale, menu mobile, recherche
+  ⌘K, portes de l’accueil, pied de page et navigation d’Architecture ne
+  proposent que le mariage ; la grille de portes devient une grande porte
+  centrée reprenant le titre et l’intro de la page Mariage.
+- Création d’espace verrouillée sur le mariage : sélecteur d’univers retiré de
+  `NewWorkspaceModal`, défauts mariage, `spaceCreatorHref` ne présélectionne
+  que les univers en vitrine (idem pour l’indice d’univers sur
+  `/espace-personnel`), lien « Entrer par la famille » de Mémoire ramené au
+  mariage.
+- Ensemble : les pastilles des univers sont retirées et le cockpit collectif
+  est verrouillé sur l’exemple mariage (`locked`) ; le récit reste commun.
+- Architecture reformulée pour le mariage (« Un mariage. Un seul moteur. »).
+
+Volontairement inchangés : les définitions Famille/Association/Entreprise dans
+`UNIVERS`, leurs routes (qui répondent toujours pour les liens et espaces
+existants, sans être liées depuis la vitrine), le moteur commun, le cadran et
+ses libellés par espace, Supabase/RLS/OTP et les tests qui couvrent les
+données des quatre univers. Rouvrir un univers en vitrine = l’ajouter à
+`VITRINE_UNIVERSES`.
+
+Vérifications : build production OK, `ci:verify` OK, `test:hero` OK,
+`test:server` 76/76, `test:finance` 30/30, cockpit 12/12, admin-access et
+radial-depth OK ; aucun nouvel écart ESLint dans les fichiers touchés
+(les 5 signalements restants y sont préexistants).

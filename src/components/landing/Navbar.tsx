@@ -4,7 +4,7 @@ import { Accessibility, ArrowUpRight, ChevronRight, Menu, Search, X } from 'luci
 import { useAuth } from '../../contexts/AuthContext';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { cadranHref, spaceCreatorHref } from '../../lib/safeNext';
-import { TRANSVERSAL, UNIVERS } from '../../lib/universes';
+import { TRANSVERSAL, VITRINE_DEFS } from '../../lib/universes';
 import type { AppId } from '../../types';
 
 export function UnMark({ size = 22, className = '' }: { size?: number; className?: string }) {
@@ -44,7 +44,7 @@ export function Navbar() {
 
   const searchItems = useMemo(() => {
     const base = [
-      ...UNIVERS.map((universe) => ({
+      ...VITRINE_DEFS.map((universe) => ({
         label: universe.label,
         desc: `${universe.verb} — ${universe.promise}`,
         run: () => { navigate(universe.href); },
@@ -84,7 +84,7 @@ export function Navbar() {
           </a>
 
           <nav className="hidden items-center gap-4 xl:gap-5 lg:flex" aria-label="Navigation principale" data-testid="primary-nav">
-            {UNIVERS.map((universe) => (
+            {VITRINE_DEFS.map((universe) => (
               <a key={universe.id} href={universe.href} className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#1d1d1f] hover:text-[#0071e3]">
                 {universe.label}
               </a>
@@ -149,7 +149,7 @@ export function Navbar() {
         {mobileOpen && (
           <div className="absolute top-11 right-0 left-0 max-h-[calc(100svh-44px)] overflow-y-auto border-b border-black/10 bg-white px-6 py-5 shadow-xl lg:hidden" style={{ backgroundColor: '#FFFFFF' }}>
             <nav className="flex flex-col gap-1" aria-label="Navigation mobile">
-              {UNIVERS.map((universe) => (
+              {VITRINE_DEFS.map((universe) => (
                 <a key={universe.id} href={universe.href} onClick={closeMobile} className="rounded-xl px-2 py-2.5 text-[17px] font-semibold uppercase tracking-[0.08em] text-[#1d1d1f] hover:bg-[#f5f5f7]">
                   {universe.label}
                   <span className="mt-0.5 block text-[13px] font-normal normal-case tracking-normal text-[#6e6e73]">{universe.verb}</span>
