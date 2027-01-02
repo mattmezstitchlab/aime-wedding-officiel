@@ -17,6 +17,8 @@ assert.ok(!heroSection.includes('bottom-5'), 'ancienne position des pastilles en
 
 // 2. Aucun filtre/voile sur la vidéo ; texte borné au-dessus des commandes, safe-area incluse.
 assert.ok(!heroSection.includes('bg-black/35'), 'voile du hero encore présent (filtre)');
+assert.ok(!heroSection.includes('text-shadow') && !heroSection.includes('textShadow') && !heroSection.includes('hero-overlay-text-shadow'), 'ombre de texte réintroduite dans le hero');
+assert.ok(!heroVideos.includes('text-shadow') && !heroVideos.includes('textShadow') && !heroVideos.includes('hero-overlay-text-shadow'), 'ombre de texte réintroduite dans les volets vidéo');
 assert.ok(!heroSection.includes('bottom-[calc(7rem+env(safe-area-inset-bottom))]'), 'ancien voile borné encore présent');
 assert.ok(heroSection.includes('m-auto w-full'), 'bloc de texte sans marges automatiques (déborde vers le haut)');
 assert.ok(heroSection.includes('top-16'), 'zone de texte sans réserve haute sous la barre fixe');

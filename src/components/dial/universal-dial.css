@@ -295,7 +295,6 @@
   letter-spacing: 0.005em;
   font-size: clamp(11.5px, 3.15cqw, 14.5px);
   color: var(--ud-ink) !important;
-  text-shadow: 0 0 5px #fffefa, 0 0 9px #fffefa, 0 1px 3px #fffefa;
   pointer-events: none;
   padding: 2px 1px;
 }
@@ -848,7 +847,6 @@ html.a11y-reduce-motion .un-dial *::after {
 }
 .un-dial.ud-heritage .un-dial-caption {
   color: #f5f4f8 !important;
-  text-shadow: none;
 }
 .un-dial.ud-heritage .un-dial-core {
   --ud-ink: #f5f4f8;

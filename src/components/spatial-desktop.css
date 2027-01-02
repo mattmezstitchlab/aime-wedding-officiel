@@ -1,6 +1,6 @@
 .spatial-viewport{position:absolute;inset:0 0 96px;z-index:11;overflow:auto;overscroll-behavior:contain}
 .spatial-inner{width:min(100%,1650px);margin:auto;padding:clamp(16px,2.4vw,36px) clamp(16px,3.2vw,48px) 20px;user-select:text}
-.spatial-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;color:#fff;text-shadow:0 1px 5px #18396038;margin-bottom:25px}
+.spatial-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;color:#fff;margin-bottom:25px}
 .spatial-hero h1{font-size:clamp(29px,3.5vw,47px);font-weight:680;line-height:1.04;letter-spacing:-.035em;margin:0}
 .spatial-hero p{font-size:clamp(15px,1.55vw,21px);line-height:1.4;margin-top:8px;font-weight:450}
 .spatial-countdown{font-size:clamp(32px,4.2vw,58px);line-height:1;letter-spacing:-.045em;white-space:nowrap;font-weight:650}
@@ -54,7 +54,7 @@
 .spatial-nav button{padding:9px 6px;font-size:clamp(13px,1.25vw,17px);color:#24262a;flex:none;border-radius:6px;cursor:pointer}
 .spatial-nav button[aria-current="page"]{font-weight:600}
 .spatial-nav button:hover{background:#f0f3f6}
-.spatial-tool-title{color:#fff;font-size:clamp(27px,3.4vw,44px);font-weight:650;letter-spacing:-.035em;line-height:1.15;text-shadow:0 1px 5px #18396038}
+.spatial-tool-title{color:#fff;font-size:clamp(27px,3.4vw,44px);font-weight:650;letter-spacing:-.035em;line-height:1.15}
 .spatial-tool-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
 .spatial-back{background:#fff;color:#202124;border-radius:14px;padding:10px 15px;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:14px;cursor:pointer}
 .spatial-tool-body{max-width:1280px;margin:auto}
@@ -93,7 +93,7 @@
 @media(max-width:350px){.ud-app-content .aime-collection-grid{grid-template-columns:1fr}}
 .unified-overview .spatial-card{background:#1c1b22;color:#f5f4f8;border:1px solid #34323c;border-radius:18px;box-shadow:none}
 .unified-overview .spatial-card:is(button):hover{background:#24232b;border-color:#8b72ff;box-shadow:none}
-.unified-overview .spatial-hero{color:#f5f4f8;text-shadow:none}
+.unified-overview .spatial-hero{color:#f5f4f8}
 .unified-overview .spatial-hero p,.unified-overview .spatial-kpi>span,.unified-overview .spatial-kpi>small,.unified-overview .spatial-guests>p,.unified-overview .spatial-legend dt,.unified-overview .spatial-donut-center small,.unified-overview .spatial-milestone,.unified-overview .spatial-milestone small{color:#bcb9c7}
 .unified-overview .spatial-track,.unified-overview .spatial-milestone:not(:last-child)::after,.unified-overview .spatial-milestone i{background:#393741}
 .unified-overview .spatial-milestone.current i,.unified-overview .spatial-guide-icon{background:#8b72ff}
