@@ -16,6 +16,7 @@
     "test:finance": "node --experimental-transform-types --experimental-specifier-resolution=node scripts/verify-finance.mjs",
     "test:hero": "node scripts/verify-hero-layout.mjs",
     "test:cadran": "node scripts/verify-cadran.mjs",
+    "test:guide": "node scripts/test-guide-journey.mjs",
     "build:vite-only": "tsc -b && vite build",
     "verify:rls-live": "node scripts/verify-live-rls.mjs"
   },

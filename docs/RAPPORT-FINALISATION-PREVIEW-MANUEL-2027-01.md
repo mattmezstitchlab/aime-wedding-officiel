@@ -368,3 +368,36 @@ production et `ci:verify` OK. ESLint des fichiers touchés : seuls les
 signalements préexistants du dépôt subsistent (58 problèmes avant, 63 après
 sur les 4 fichiers principaux : les hooks ajoutés suivent les motifs déjà
 présents dans ces fichiers).
+
+## 11. Addendum du 2027-01-02 — la rosace guide chaque étape, selon qui vous êtes
+
+Demande du propriétaire : si chaque moindre étape était guidée, impossible
+d’être perdu — dès le début, la rosace suivrait l’utilisateur sur tout le
+site, en demandant d’abord qui il est, puis en guidant en fonction.
+
+- Premier passage : la rosace en bas à droite porte un point d’appel et,
+  ouverte, pose la question « qui êtes-vous ? » (4 profils : je prépare un
+  mariage / je suis invité(e) / je suis prestataire / je découvre). Le choix
+  est conservé dans le navigateur.
+- Parcours par profil (`src/lib/guideJourney.ts`, pur et testé) : 6-7
+  micro-étapes ordonnées — entrer dans le cadran, ouvrir un premier
+  pictogramme adapté au profil, suivre le geste guidé, essayer Simuler ou le
+  jour J, ouvrir l’outil final du profil (budget, infos invités, contrats),
+  poser une question. Chaque étape dit où l’on est, quoi faire, et propose
+  le bouton qui y mène (lien profond du cadran, ou geste guidé lancé depuis
+  n’importe quelle page : la rosace navigue puis montre).
+- Suivi automatique : les étapes se cochent toutes seules dès que le signal
+  réel arrive (visite du cadran, panneau d’outil ouvert via le contexte
+  AIME, mode Simuler/Jour J du cadran, geste lancé, première question
+  posée). La prochaine étape est toujours visible dans le panneau et dans
+  l’étiquette près de la rosace (« Étape 2/7 · Entrez dans le cadran »).
+  Bouton « Écouter » par étape (voix existante), et « Recommencer / changer
+  de profil » pour repartir de zéro. Aucune donnée ne quitte le navigateur.
+- Le geste guidé reste l’existant (survol animé, geste réel requis) ; le
+  nouveau parcours l’intègre comme une étape parmi d’autres et le rend
+  lançable depuis toutes les pages, pas seulement le cadran.
+
+Vérifications : nouveau `test:guide` (4 profils, progression signal par
+signal, liens internes au cadran) OK ; `test:cadran`, `test:hero`,
+`test:server` 76/76, `test:finance` 30/30, radial-depth, build et
+`ci:verify` OK.
