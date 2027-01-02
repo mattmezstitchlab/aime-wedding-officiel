@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const compiled = await build({ entryPoints: ['src/lib/guideJourney.ts'], bundle: true, format: 'esm', platform: 'node', write: false });
-const { GUIDE_PROFILES, EMPTY_GUIDE_PROGRESS, finalAppForProfile, isGuideProfile, journeyForProfile, isStepDone, currentStepIndex } =
+const { GUIDE_PROFILES, EMPTY_GUIDE_PROGRESS, finalAppForProfile, isGuideProfile, journeyForProfile, isStepDone, currentStepIndex, parseJourneySnapshot, mergeJourneySnapshots } =
   await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 
 assert.equal(GUIDE_PROFILES.length, 4);
@@ -41,5 +41,18 @@ for (const [i, flag] of flags.entries()) {
 }
 assert.equal(currentStepIndex(couple, progress, true), -1, 'parcours couple terminé');
 assert.ok(couple.every((s) => isStepDone(s, progress, true)));
+
+// Instantanés synchronisables : validation stricte et fusion par date.
+assert.equal(parseJourneySnapshot(null), null);
+assert.equal(parseJourneySnapshot('x'), null);
+assert.equal(parseJourneySnapshot({ profile: 'pirate', progress: {}, updatedAt: 1 }), null);
+const clean = parseJourneySnapshot({ profile: 'invite', progress: { visitedCadran: true, inconnu: true }, updatedAt: 42 });
+assert.deepEqual(clean, { profile: 'invite', progress: { ...EMPTY_GUIDE_PROGRESS, visitedCadran: true }, updatedAt: 42 });
+const localSnap = { profile: 'couple', progress: { ...EMPTY_GUIDE_PROGRESS }, updatedAt: 100 };
+const remoteSnap = { profile: 'prestataire', progress: { ...EMPTY_GUIDE_PROGRESS, visitedCadran: true }, updatedAt: 200 };
+assert.equal(mergeJourneySnapshots(localSnap, remoteSnap), remoteSnap, 'le plus récent gagne');
+assert.equal(mergeJourneySnapshots(remoteSnap, localSnap), remoteSnap, 'local plus récent conservé');
+const tieWinner = mergeJourneySnapshots(localSnap, { ...localSnap, profile: 'invite' });
+assert.equal(tieWinner.profile, 'invite', 'égalité de date : le compte fait foi');
 
 console.log('OK parcours guidé: 4 profils, prochaines étapes détectées signal par signal, liens internes au cadran.');

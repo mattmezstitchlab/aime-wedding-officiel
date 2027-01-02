@@ -173,3 +173,35 @@ export function isStepDone(step: JourneyStep, progress: GuideProgress, profileSe
 export function currentStepIndex(steps: JourneyStep[], progress: GuideProgress, profileSet: boolean): number {
   return steps.findIndex((step) => !isStepDone(step, progress, profileSet));
 }
+
+/** Instantané synchronisable du parcours (local + compte connecté, dans les préférences du profil). */
+export interface JourneySnapshot {
+  profile: GuideProfile | null;
+  progress: GuideProgress;
+  updatedAt: number;
+}
+
+export function parseJourneySnapshot(raw: unknown): JourneySnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  if (!(o.profile === null || isGuideProfile(o.profile as string))) return null;
+  const p = (o.progress && typeof o.progress === 'object' ? o.progress : {}) as Record<string, unknown>;
+  return {
+    profile: o.profile as GuideProfile | null,
+    progress: {
+      visitedCadran: p.visitedCadran === true,
+      toolOpened: p.toolOpened === true,
+      guideRan: p.guideRan === true,
+      simulated: p.simulated === true,
+      dayOpened: p.dayOpened === true,
+      questionAsked: p.questionAsked === true,
+      finalOpened: p.finalOpened === true,
+    },
+    updatedAt: typeof o.updatedAt === 'number' && Number.isFinite(o.updatedAt) ? o.updatedAt : 0,
+  };
+}
+
+/** Le plus récent gagne ; à égalité, le compte connecté fait foi. */
+export function mergeJourneySnapshots(local: JourneySnapshot, remote: JourneySnapshot): JourneySnapshot {
+  return remote.updatedAt >= local.updatedAt ? remote : local;
+}
