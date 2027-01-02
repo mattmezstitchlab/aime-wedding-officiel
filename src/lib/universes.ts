@@ -196,6 +196,16 @@ export const UNIVERS: UniverseDef[] = [
   },
 ];
 
+/**
+ * Vitrine publique actuelle : le mariage seul (décision propriétaire, 2027-01-02).
+ * Les définitions des autres univers restent dans UNIVERS et leurs routes
+ * continuent de répondre (liens existants, espaces déjà créés) ; seuls la
+ * navigation, les portes, la recherche et la création d’espace suivent cette
+ * liste. Rouvrir un univers = l’ajouter ici.
+ */
+export const VITRINE_UNIVERSES: UniverseId[] = ['mariage'];
+export const VITRINE_DEFS: UniverseDef[] = UNIVERS.filter((item) => VITRINE_UNIVERSES.includes(item.id));
+
 export const isUniverseId = (value: unknown): value is UniverseId =>
   typeof value === 'string' && (UNIVERSE_IDS as readonly string[]).includes(value);
 

@@ -3,6 +3,7 @@ import { useWorkspace } from '../../contexts/WorkspaceContext';
 import { useLaunch } from '../../contexts/LaunchContext';
 import { Modal } from '../ui/Modal';
 import { cadranHref } from '../../lib/safeNext';
+import { VITRINE_DEFS } from '../../lib/universes';
 
 export function Footer() {
   const { cockpit } = useLaunch();
@@ -22,10 +23,9 @@ export function Footer() {
           <div>
             <p className="mb-2.5 font-semibold text-[#1d1d1f]">Découvrir</p>
             <ul className="space-y-2">
-              <li><a href="/mariage" className="hover:underline">Mariage</a></li>
-              <li><a href="/famille" className="hover:underline">Famille</a></li>
-              <li><a href="/association" className="hover:underline">Association</a></li>
-              <li><a href="/entreprise" className="hover:underline">Entreprise</a></li>
+              {VITRINE_DEFS.map((universe) => (
+                <li key={universe.id}><a href={universe.href} className="hover:underline">{universe.label}</a></li>
+              ))}
               <li><a href={cadranHref()} className="hover:underline">Le cadran</a></li>
               {cockpit.sections.ensemble && <li><a href="/ensemble" className="hover:underline">Manifeste Ensemble</a></li>}
               <li><a href="/disponibilites" className="hover:underline">Disponibilités</a></li>

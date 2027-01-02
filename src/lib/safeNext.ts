@@ -1,4 +1,4 @@
-import { isUniverseId } from './universes.ts';
+import { VITRINE_UNIVERSES, isUniverseId } from './universes.ts';
 
 const PATHS = new Set([
   '/',
@@ -73,6 +73,7 @@ export function resolveCadranHref(href: string): string {
 export function spaceCreatorHref(universe?: string | null) {
   const query = new URLSearchParams();
   query.set('creer', '1');
-  if (isUniverseId(universe)) query.set('univers', universe);
+  // Vitrine mariage seul : l’univers demandé n’est présélectionné que s’il est en vitrine.
+  if (isUniverseId(universe) && VITRINE_UNIVERSES.includes(universe)) query.set('univers', universe);
   return `/espace-personnel?${query.toString()}`;
 }
