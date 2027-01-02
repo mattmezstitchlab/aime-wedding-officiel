@@ -10,6 +10,9 @@ const personal = read('src/pages/PersonalSpacePage.tsx');
 const assistant = read('src/components/AimeAssistant.tsx');
 const journey = read('src/lib/guideJourney.ts');
 const css = read('src/components/ui/profile-avatar.css');
+const assistantFull = read('src/components/AimeAssistant.tsx');
+const aimeApi = read('api/aime.js');
+const guide = read('src/components/AimeGuide.tsx');
 
 const failures = [];
 const check = (label, ok) => { if (!ok) failures.push(label); };
@@ -37,6 +40,13 @@ check('parcours guidé synchronisé au compte (preferences.guideJourney)', assis
 check('fusion par date local/compte', journey.includes('mergeJourneySnapshots') && assistant.includes('mergeJourneySnapshots(journeyRef.current, remote)'));
 check('aucun mélange entre comptes sur le même navigateur', assistant.includes("previousOwner !== 'anon'"));
 check('parcours anonyme conservé hors compte', assistant.includes('Parcours conservé sur cet appareil'));
+check('suggestions visibles dans le panneau rosace', assistantFull.includes('suggestedPrompts.slice(0, 2)'));
+check('bulle de franchissement + alertes douces', assistantFull.includes('Étape terminée ✓') && assistantFull.includes('aime-journey-bubble'));
+check('étapes vérifiées par les données réelles', assistantFull.includes("contacts: contacts.some") && journey.includes('dataKey'));
+check('date/lieu enregistrés seulement sur validation explicite', assistantFull.includes('Enregistrer dans mon espace') && assistantFull.includes("updateWorkspace(patch, 'aime-guide')"));
+check('brief et relance côté serveur sans envoi automatique', aimeApi.includes('mon brief') && aimeApi.includes('je n’envoie rien moi-même'));
+check('nouveaux gestes guidés (couronne, arrivée, appliquer, ariane)', guide.includes('couronne') && guide.includes('arrivee') && guide.includes('appliquer') && guide.includes('ariane'));
+check('contextes de page pour la rosace', read('src/components/PageGuide.tsx').includes('reportContext'));
 
 if (failures.length) {
   console.error('FAIL cadran:');

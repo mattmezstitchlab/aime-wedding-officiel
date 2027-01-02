@@ -46,3 +46,14 @@
 .aime-journey-done{color:#8fe6c3;font-size:11.5px;line-height:1.45;margin:8px 0 0}
 .aime-journey-foot{margin-top:8px;text-align:right}
 .aime-journey-foot button{color:#b9b6c4;font-size:11px;text-decoration:underline}
+.aime-journey-bubble{pointer-events:auto;display:flex;align-items:center;gap:4px;max-width:270px;background:#1a191f;color:#d5e9ff;border:1px solid #a6cfff;border-radius:16px;padding:7px 8px 7px 12px;font-family:Outfit,sans-serif;font-size:11.5px;font-weight:600;line-height:1.4;box-shadow:0 10px 28px #0008}
+.aime-journey-bubble.is-step{border-color:#8fe6c3;color:#d9f7ea}
+.aime-journey-bubble>button:first-child{text-align:left}
+.aime-journey-bubble-x{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#222129;color:#d5d3dd}
+.aime-journey-ask{border:1px solid #59536e;color:#d5e9ff;border-radius:999px;padding:5px 10px;font-family:Outfit,sans-serif;font-size:11px;font-weight:600;text-align:left}
+.aime-journey-ask:hover{border-color:#a6cfff}
+.aime-journey-prefill{margin-top:10px;background:#222129;border:1px solid #59536e;border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;gap:7px}
+.aime-journey-prefill p{margin:0;font-size:12px;line-height:1.45;color:#f5f4f8}
+.aime-journey-prefill label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:#d5d3dd}
+.aime-journey-prefill input{background:#131217;border:1px solid #464450;border-radius:9px;color:#fff;padding:7px 9px;font:inherit;font-size:12.5px;color-scheme:dark}
+.aime-journey-prefill small{color:#8fe6c3;font-size:11px;line-height:1.4}

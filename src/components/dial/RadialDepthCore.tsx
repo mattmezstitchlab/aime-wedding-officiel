@@ -61,7 +61,7 @@ export function GuestDepthCore({ guest, scope, blocked, arrived, onToggleArrival
     <div className="ud-unit">{tableLabel(tableOf(guest),mode)} · {RSVP[guest.attendance]||'Réponse inconnue'}{guest.plus_one?' · +1':''}</div>
     {(feedback || (arrived&&time) || blocked) && <span className="ud-action-feedback" role="status">{blocked?'Brouillon en attente':feedback||'Arrivé · local'}</span>}
     <DepthEdit label="Modifier l’invité" disabled={!ready()} onClick={start}/>
-    {time&&<><button type="button" className="ud-pill ud-dark ud-mini" disabled={!ready()} onClick={onToggleArrival} title="Pointage local, non enregistré sur le serveur">{arrived?'Annuler arrivée':'Confirmer arrivée'}</button><span className="ud-local-label">Pointage local</span></>}
+    {time&&<><button type="button" className="ud-pill ud-dark ud-mini" data-guide-action="arrival" disabled={!ready()} onClick={onToggleArrival} title="Pointage local, non enregistré sur le serveur">{arrived?'Annuler arrivée':'Confirmer arrivée'}</button><span className="ud-local-label">Pointage local</span></>}
     <DepthBack onClick={onBack}/>
   </div>;
 }

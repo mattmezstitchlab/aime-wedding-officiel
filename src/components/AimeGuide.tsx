@@ -12,10 +12,11 @@ export function AimeRosace({size=36}:{size?:number}) {
   </svg>;
 }
 
-export type GuideId='explore'|'placement'|'simulation'|'day'|'music'|'edit';
+export type GuideId='explore'|'placement'|'simulation'|'day'|'music'|'edit'|'couronne'|'arrivee'|'appliquer'|'ariane';
 export const guideTopics: {id:GuideId;label:string}[]=[
   {id:'explore',label:'Découvrir le cadran'},{id:'placement',label:'Placer un invité'},{id:'simulation',label:'Simuler une décision'},
-  {id:'day',label:'Naviguer dans le jour J'},{id:'music',label:'Consulter une playlist'},{id:'edit',label:'Modifier cet élément'}
+  {id:'day',label:'Naviguer dans le jour J'},{id:'music',label:'Consulter une playlist'},{id:'edit',label:'Modifier cet élément'},
+  {id:'couronne',label:'Simuler à la couronne'},{id:'arrivee',label:'Pointer une arrivée'},{id:'appliquer',label:'Appliquer un brouillon'},{id:'ariane',label:'Remonter avec le fil d’Ariane'}
 ];
 type Step={selector:string;message:string;dragTo?:string;optional?:boolean};
 const mode=(m:string)=>`[data-guide-mode-button="${m}"]`;
@@ -46,7 +47,24 @@ const flows:Record<GuideId,Step[]>={
     {selector:node('tool-8'),message:'Ouvrez Musique pour retrouver la playlist.'},
     {selector:node('track-'),message:'Choisissez une pochette pour consulter un titre.',optional:true},
     {selector:action('edit'),message:'Le crayon à 12 heures ouvre la modification du titre.',optional:true}],
-  edit:[{selector:action('edit'),message:'Touchez le crayon à 12 heures. Vous pourrez modifier ou annuler sans quitter le cadran.'}]
+  edit:[{selector:action('edit'),message:'Touchez le crayon à 12 heures. Vous pourrez modifier ou annuler sans quitter le cadran.'}],
+  couronne:[
+    {selector:mode('simuler'),message:'Ouvrez Simuler : le centre devient une couronne de réglage.'},
+    {selector:action('increase'),message:'Tournez la couronne (ou +) : chaque cran ajuste le réglage du centre. Le brouillon reste local.'},
+    {selector:action('edit'),message:'Le crayon à 12 heures ouvre la saisie exacte de la valeur, sans quitter le cadran.',optional:true}],
+  arrivee:[
+    {selector:mode('jour'),message:'Ouvrez Jour J : les phases du programme réel remplacent les instruments.'},
+    {selector:node('phase-'),message:'Touchez l’heure en cours : ses instruments utiles apparaissent.',optional:true},
+    {selector:node('tool-1'),message:'Ouvrez Invités pour retrouver les personnes de cette phase.',optional:true},
+    {selector:node('guest-'),message:'Choisissez une personne. Sa fiche apparaît au centre.',optional:true},
+    {selector:action('arrival'),message:'« Confirmer arrivée » pointe la personne — en mémoire de session uniquement, rien n’est envoyé au serveur.',optional:true}],
+  appliquer:[
+    {selector:mode('simuler'),message:'Ouvrez Simuler pour préparer un brouillon.'},
+    {selector:action('increase'),message:'Ajustez une valeur : le centre devient « Brouillon non appliqué ».',optional:true},
+    {selector:'[data-testid="dial-apply"]',message:'« Appliquer » enregistre l’effectif après relecture du projet. Si le bouton est grisé, annulez le brouillon : rien n’a été modifié.',optional:true}],
+  ariane:[
+    {selector:node('tool-1'),message:'Ouvrez un instrument, puis descendez dans ses éléments (groupes, personnes).',optional:true},
+    {selector:action('back'),message:'La flèche à 6 heures remonte d’un niveau ; répétez pour revenir aux instruments, sans quitter le cadran.',optional:true}]
 };
 type Rect={x:number;y:number;w:number;h:number};
 const rectOf=(el:Element):Rect=>{const r=el.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height};};

@@ -4,11 +4,13 @@ import { AimeRosace } from '../components/AimeGuide';
 import { CollectiveCockpit } from '../components/landing/CollectiveCockpit';
 import { CollectiveProposal } from '../components/landing/CollectiveProposal';
 import { EditorialPageShell } from '../components/landing/EditorialPageShell';
+import { PageGuide } from '../components/PageGuide';
 
 export function EnsemblePage() {
   // Vitrine mariage seul : le récit reste commun, la démonstration est celle du mariage.
   return (
     <EditorialPageShell section="ensemble">
+      <PageGuide label="Ensemble — le récit commun" contextKey="page-ensemble" detail="Le cockpit collectif, raconté par le mariage" />
       <p className="mx-auto max-w-6xl px-5 pt-6 text-[15px] leading-relaxed text-[#515159] sm:px-8">Ensemble est le récit commun. Ici, c’est le mariage qui sert d’exemple ; la porte d’entrée est la page Mariage.</p>
       <CollectiveCockpit universe="wedding" onChange={() => undefined} locked />
       <section className="bg-[#f5f5f7]">

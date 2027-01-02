@@ -4,6 +4,7 @@ import { Footer } from '../components/landing/Footer';
 import { Navbar } from '../components/landing/Navbar';
 import { VITRINE_DEFS } from '../lib/universes';
 import { cadranHref } from '../lib/safeNext';
+import { PageGuide } from '../components/PageGuide';
 
 const LAYERS = [
   ['Authentification', 'Le même compte, par e-mail, pour chaque mariage.'],
@@ -17,6 +18,7 @@ const LAYERS = [
 export function ArchitecturePage() {
   return (
     <div className="min-h-screen bg-white text-[#1d1d1f]">
+      <PageGuide label="Architecture AIME" contextKey="page-architecture" detail="Espaces isolés, cadran, budget, mémoire" />
       <Navbar />
       <main className="pt-11">
         <header className="mx-auto max-w-3xl px-6 py-20 sm:py-28">

@@ -82,6 +82,7 @@ export function PersonalSpacePage() {
           ? 'Ce lien magique a expiré ou a déjà été utilisé. Demandez-en un nouveau ci-dessous.'
           : `Connexion par lien impossible (${decoded || err || errCode}). Demandez un nouveau lien magique.`,
       );
+      reportContext('Lien magique expiré', 'otp-expired', 'Demander un nouveau code ci-dessous, puis recopier les 6 chiffres dans les 10 minutes');
       window.history.replaceState({}, document.title, window.location.pathname + (nextParam ? `?next=${encodeURIComponent(nextParam)}` : ''));
       initialHashRef.current = '';
     }

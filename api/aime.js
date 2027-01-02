@@ -92,6 +92,32 @@ function buildReply(message, context, data, options = {}) {
   }
 
   // Budget
+  // Brief en une phrase : la synthèse du moment, depuis les données réelles.
+  if (/mon brief|fais-moi mon brief|où en suis|ou en suis-je|où j'en suis/.test(text)) {
+    const nextTask = tasks.filter((t) => t.status !== 'done').sort((a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')))[0];
+    return {
+      content: `Votre brief — ${daysLeft !== null ? `J-${daysLeft} avant le ${frDate(workspace?.event_date)}` : 'date à définir'}. Budget : ${eur(remainingBudget)} non engagés sur ${eur(budgetTotal)}. Invités : ${confirmed.length} confirmé(s), ${pending.length} en attente.${nextTask ? ` Prochaine tâche : « ${nextTask.title} » (${frDate(nextTask.due_date)}).` : ''} Vous étiez sur : ${ctxLabel}.`,
+      actions: [
+        { label: 'Voir le budget', kind: 'open_app', target: 'budget' },
+        { label: 'Voir le planning', kind: 'open_app', target: 'planning' },
+      ],
+      meta: null,
+    };
+  }
+
+  // Relance des sans-réponse : un brouillon prêt à copier, aucun envoi automatique.
+  if (/relance|relancer/.test(text)) {
+    if (!pending.length) {
+      return { content: 'Bonne nouvelle : personne n’est en attente de réponse dans votre espace. Rien à relancer.', actions: [{ label: 'Voir les invités', kind: 'open_app', target: 'contacts' }], meta: null };
+    }
+    const names = pending.slice(0, 3).map((c) => c.name).join(', ');
+    return {
+      content: `Il reste ${pending.length} réponse(s) en attente (${names}${pending.length > 3 ? '…' : ''}). Voici un brouillon prêt à copier — je n’envoie rien moi-même :\n« Bonjour, nous préparons notre mariage du ${frDate(workspace?.event_date)}${workspace?.location ? ` à ${workspace.location}` : ''} et nous n’avons pas encore votre réponse. Pouvez-vous nous dire si vous serez des nôtres ? Merci beaucoup ! »`,
+      actions: [{ label: 'Voir les invités', kind: 'open_app', target: 'contacts' }],
+      meta: null,
+    };
+  }
+
   if (/budget|dépass|depass|postes?\b|enveloppe|dépense|depense|économ|econom|argent|prix|coût|cout|reste/.test(text)) {
     const over = budgetItems.filter((b) => num(b.committed) > num(b.planned));
     const flex = [...budgetItems]
