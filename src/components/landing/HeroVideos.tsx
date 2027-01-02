@@ -30,6 +30,7 @@ const DEFAULT_POSTER = '/images/hero-wedding.webp';
 
 // Ordre impératif des vidéos : Attire Muse -> Portrait Photographer -> Ceremony Vows.
 // Textes des trois volets fixés par le propriétaire (2027-01-02) : Comprendre, Relier, Agir.
+// eslint-disable-next-line react-refresh/only-export-components -- manifeste de repli partage avec HeroSection
 export const FALLBACK_MANIFEST: HeroVideoManifest = {
   mode: 'local',
   localFilesAvailable: true,
@@ -264,7 +265,6 @@ export function HeroVideos({ showSlideCopy = true, onActiveSlideChange }: { show
         .hero-video-fixed-stage { height: calc(100vh - 44px); height: calc(100svh - 44px); min-height: 480px; }
         .hero-caption-fade { animation: heroCapFade 560ms ease-out both; }
         @keyframes heroCapFade { from { opacity: 0; } to { opacity: 1; } }
-        .hero-overlay-text-shadow { text-shadow: 0 2px 24px rgba(0,0,0,0.6), 0 1px 5px rgba(0,0,0,0.55); }
       `}</style>
 
       {/* UN SEUL conteneur vidéo pleine largeur et pleine hauteur d’écran — vidéos en plein cadre, sans bloc blanc ni visuel fixe */}
@@ -347,11 +347,11 @@ export function HeroVideos({ showSlideCopy = true, onActiveSlideChange }: { show
                   data-testid={isActive ? 'hero-slide-caption' : 'hero-slide-caption-layer'}
                   style={{ backgroundColor: 'transparent' }}
                 >
-                  {slide.eyebrow&&<p className="hero-overlay-text-shadow mb-2 text-[12px] font-semibold uppercase tracking-[0.22em] text-white/90">{slide.eyebrow}</p>}
-                  <h2 className="hero-overlay-text-shadow sf-title text-[25px] leading-tight text-white sm:text-[38px] lg:text-[46px]">{slide.title}</h2>
-                  <p className="hero-overlay-text-shadow mt-3 text-[15px] font-medium leading-relaxed text-white sm:text-[20px]">{slide.subtitle}</p>
+                  {slide.eyebrow&&<p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.22em] text-white/90">{slide.eyebrow}</p>}
+                  <h2 className="sf-title text-[25px] leading-tight text-white sm:text-[38px] lg:text-[46px]">{slide.title}</h2>
+                  <p className="mt-3 text-[15px] font-medium leading-relaxed text-white sm:text-[20px]">{slide.subtitle}</p>
                   {!hasVid && (
-                    <p className="hero-overlay-text-shadow mt-2 text-[12px] text-white/85" data-testid={isActive ? 'hero-photo-mode-label' : undefined}>Photographie d’illustration — vidéo de ce volet en attente</p>
+                    <p className="mt-2 text-[12px] text-white/85" data-testid={isActive ? 'hero-photo-mode-label' : undefined}>Photographie d’illustration — vidéo de ce volet en attente</p>
                   )}
                 </div>
               </div>

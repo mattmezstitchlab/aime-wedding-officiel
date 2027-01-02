@@ -26,7 +26,7 @@ export function UniversePage({ id }: { id: UniverseId }) {
             className="absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition: universe.focus }}
           />
-          <div className="relative mx-auto w-full max-w-[1240px] px-6 pb-12 pt-28 sm:px-10 sm:py-16" style={{ textShadow: '0 2px 18px rgba(0,0,0,0.45), 0 1px 4px rgba(0,0,0,0.45)' }}>
+          <div className="relative mx-auto w-full max-w-[1240px] px-6 pb-12 pt-28 sm:px-10 sm:py-16">
             <p className="text-[13px] font-semibold uppercase tracking-[.16em]">{universe.label} · {universe.verb}</p>
             <h1 className="sf-headline mt-4 max-w-[16ch] text-balance text-[clamp(2.5rem,5.4vw,4.8rem)]">{universe.title}</h1>
             <p className="mt-5 max-w-[34rem] text-pretty text-[17px] leading-relaxed sm:text-[19px]">{universe.promise}</p>

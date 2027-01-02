@@ -298,3 +298,26 @@ débordement vers le bas, 7 résolutions) OK ; build production OK ;
 `ci:verify` OK ; `test:server` 76/76 ; `test:finance` 30/30 ; cockpit 12/12 ;
 ESLint propre sur les fichiers touchés ; CSS compilé sans `editorial-shade`
 et bundle sans l’ancien voile du Hero.
+
+## 9. Addendum du 2027-01-02 — aucune ombre sur les textes, partout
+
+Décision du propriétaire sur capture : les ombres portées sur les textes ne
+sont pas esthétiques et doivent disparaître partout (elles compensaient la
+suppression des filtres du §8). Retrait complet :
+
+- Hero : classe `hero-overlay-text-shadow` supprimée des textes (eyebrow,
+  phrase, sous-titre, compte à rebours) et sa règle CSS retirée du bloc de
+  style de `HeroVideos` ; captions des volets nettoyées de même.
+- Pages : styles inline `textShadow` retirés du hero d’`EditorialPageShell`,
+  de la page Mariage, de Mémoire et de la porte d’accueil.
+- Cadran : halo `text-shadow` des légendes d’instruments retiré (couleurs
+  inchangées) ; bureau classique spatial : ombres des textes sur fond photo
+  retirées.
+- Résultat : **zéro** `text-shadow`/`textShadow` dans `src/` et dans le
+  bundle compilé. Les ombres de boîtes (boutons, cartes, modales) ne sont pas
+  concernées et restent inchangées.
+
+Garde-fou : `test:hero` vérifie désormais l’absence de toute ombre de texte
+dans le Hero. Build production, `ci:verify`, `test:server` (76/76),
+`test:finance` (30/30), cockpit (12/12) et radial-depth rejoués OK ; ESLint
+des fichiers touchés revenu à ses seuls signalements préexistants.
