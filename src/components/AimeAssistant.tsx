@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, Check, Eraser, Mic, MicOff, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useWorkspace } from '../contexts/WorkspaceContext';
+import { apiFetch, useWorkspace } from '../contexts/WorkspaceContext';
+import { useAuth } from '../contexts/AuthContext';
 import { eur } from '../lib/format';
 import { AimeGuide, AimeRosace, guideTopics, type GuideId } from './AimeGuide';
-import { GUIDE_PROFILES, EMPTY_GUIDE_PROGRESS, currentStepIndex, finalAppForProfile, isGuideProfile, isStepDone, journeyForProfile, type GuideProgress, type GuideProfile, type JourneyStep } from '../lib/guideJourney';
+import { GUIDE_PROFILES, EMPTY_GUIDE_PROGRESS, currentStepIndex, finalAppForProfile, isGuideProfile, isStepDone, journeyForProfile, mergeJourneySnapshots, parseJourneySnapshot, type GuideProgress, type GuideProfile, type JourneySnapshot, type JourneyStep } from '../lib/guideJourney';
 
 export function AimeOrbVisual({ size = 34 }: { size?: number; active?: boolean }) {
   return <AimeRosace size={size}/>;
@@ -221,39 +222,57 @@ export function AimeComposer({ autoFocus = false, guide = false }: { autoFocus?:
   );
 }
 
-const GUIDE_PROFILE_KEY = 'aime-guide-profile:v1';
-const GUIDE_PROGRESS_KEY = 'aime-guide-progress:v1';
-function loadGuideProfile(): GuideProfile | null {
-  try { const v = localStorage.getItem(GUIDE_PROFILE_KEY); return isGuideProfile(v) ? v : null; } catch { return null; }
-}
-function loadGuideProgress(): GuideProgress {
+const GUIDE_JOURNEY_KEY = 'aime-guide-journey:v1';
+const LEGACY_PROFILE_KEY = 'aime-guide-profile:v1';
+const LEGACY_PROGRESS_KEY = 'aime-guide-progress:v1';
+interface StoredJourney extends JourneySnapshot { owner: string }
+function loadStoredJourney(): StoredJourney {
   try {
-    const raw = localStorage.getItem(GUIDE_PROGRESS_KEY);
-    if (!raw) return EMPTY_GUIDE_PROGRESS;
-    return { ...EMPTY_GUIDE_PROGRESS, ...(JSON.parse(raw) as Partial<GuideProgress>) };
-  } catch { return EMPTY_GUIDE_PROGRESS; }
+    const raw = localStorage.getItem(GUIDE_JOURNEY_KEY);
+    if (raw) {
+      const parsed = parseJourneySnapshot(JSON.parse(raw));
+      const owner = (JSON.parse(raw) as { owner?: unknown }).owner;
+      if (parsed) return { ...parsed, owner: typeof owner === 'string' && owner ? owner : 'anon' };
+    }
+  } catch { /* stockage illisible : on repart de zéro */ }
+  try {
+    const legacyProfile = localStorage.getItem(LEGACY_PROFILE_KEY);
+    const legacyProgress = parseJourneySnapshot({ profile: null, progress: JSON.parse(localStorage.getItem(LEGACY_PROGRESS_KEY) || '{}'), updatedAt: 0 });
+    return { profile: isGuideProfile(legacyProfile) ? legacyProfile : null, progress: legacyProgress?.progress || EMPTY_GUIDE_PROGRESS, updatedAt: 0, owner: 'anon' };
+  } catch { return { profile: null, progress: EMPTY_GUIDE_PROGRESS, updatedAt: 0, owner: 'anon' }; }
 }
 
 export function AimeAssistant() {
   const { aimeOpen, setAimeOpen, aimeContext, clearAimeMessages, accessibility, workspaceSlug, messages, speak } = useWorkspace();
+  const { user, session, loading: authLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const inDial = location.pathname === '/cadran';
   const [topic, setTopic] = useState<GuideId>('explore');
   const [activeGuide, setActiveGuide] = useState<GuideId | null>(null);
   const [pendingGuide, setPendingGuide] = useState<GuideId | null>(null);
-  const [profile, setProfile] = useState<GuideProfile | null>(loadGuideProfile);
-  const [progress, setProgress] = useState<GuideProgress>(loadGuideProgress);
+  const [profile, setProfile] = useState<GuideProfile | null>(() => loadStoredJourney().profile);
+  const [progress, setProgress] = useState<GuideProgress>(() => loadStoredJourney().progress);
+  const [journeyUpdatedAt, setJourneyUpdatedAt] = useState<number>(() => loadStoredJourney().updatedAt);
+  const [accountSynced, setAccountSynced] = useState(false);
+  const journeyOwnerRef = useRef(loadStoredJourney().owner);
+  const journeyRef = useRef<JourneySnapshot>({ profile, progress, updatedAt: journeyUpdatedAt });
+  journeyRef.current = { profile, progress, updatedAt: journeyUpdatedAt };
+  const serverPrefsRef = useRef<Record<string, unknown>>({});
+  const syncUserRef = useRef<string | null>(null);
+  const lastSyncedJsonRef = useRef('');
   useEffect(() => { setActiveGuide(null); }, [location.pathname, workspaceSlug]);
   useEffect(() => { if (aimeOpen) setActiveGuide(null); }, [aimeOpen]);
   useEffect(() => {
     if (pendingGuide && location.pathname === '/cadran') { setActiveGuide(pendingGuide); setPendingGuide(null); }
   }, [pendingGuide, location.pathname]);
 
-  const mark = (patch: Partial<GuideProgress>) => setProgress((prev) => {
-    const changed = Object.entries(patch).some(([k, v]) => v === true && !prev[k as keyof GuideProgress]);
-    return changed ? { ...prev, ...patch } : prev;
-  });
+  const mark = (patch: Partial<GuideProgress>) => {
+    const changed = Object.entries(patch).some(([k, v]) => v === true && !progress[k as keyof GuideProgress]);
+    if (!changed) return;
+    setProgress({ ...progress, ...patch });
+    setJourneyUpdatedAt(Date.now());
+  };
   useEffect(() => { if (location.pathname === '/cadran') mark({ visitedCadran: true }); }, [location.pathname]);
   // La rosace suit la personne : chaque signal réel de son contexte fait avancer le parcours.
   useEffect(() => {
@@ -269,17 +288,79 @@ export function AimeAssistant() {
   }, [aimeContext, profile]);
   useEffect(() => { if (messages.some((m) => m.role === 'user')) mark({ questionAsked: true }); }, [messages]);
   useEffect(() => {
-    try { localStorage.setItem(GUIDE_PROGRESS_KEY, JSON.stringify(progress)); } catch { /* navigation privée : le parcours reste en mémoire de l’onglet */ }
-  }, [progress]);
+    try {
+      localStorage.setItem(GUIDE_JOURNEY_KEY, JSON.stringify({ owner: journeyOwnerRef.current, profile, progress, updatedAt: journeyUpdatedAt }));
+      localStorage.removeItem(LEGACY_PROFILE_KEY);
+      localStorage.removeItem(LEGACY_PROGRESS_KEY);
+    } catch { /* navigation privée : le parcours reste en mémoire de l’onglet */ }
+  }, [profile, progress, journeyUpdatedAt]);
+
+  // Changement de compte sur ce navigateur : on ne mélange jamais deux comptes.
+  // En revanche, un parcours commencé en visiteur anonyme se fusionne au compte à la connexion.
+  useEffect(() => {
+    if (authLoading) return;
+    const owner = user?.id ?? 'anon';
+    const previousOwner = journeyOwnerRef.current;
+    if (previousOwner === owner) return;
+    journeyOwnerRef.current = owner;
+    syncUserRef.current = null;
+    lastSyncedJsonRef.current = '';
+    setAccountSynced(false);
+    if (previousOwner !== 'anon') {
+      setProfile(null);
+      setProgress(EMPTY_GUIDE_PROGRESS);
+      setJourneyUpdatedAt(0);
+    }
+  }, [authLoading, user?.id]);
+
+  // Arrivée du compte : lire son parcours sauvegardé (préférences du profil), fusionner par date.
+  useEffect(() => {
+    if (authLoading || !user || !session?.access_token || syncUserRef.current === user.id) return;
+    syncUserRef.current = user.id;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiFetch('/api/personal-profile', { headers: { Authorization: `Bearer ${session.access_token}` } }, { retries: 0 }) as { profile?: { preferences?: Record<string, unknown> } };
+        if (cancelled) return;
+        serverPrefsRef.current = res.profile?.preferences && typeof res.profile.preferences === 'object' ? res.profile.preferences : {};
+        const remote = parseJourneySnapshot(serverPrefsRef.current.guideJourney);
+        if (remote) {
+          lastSyncedJsonRef.current = JSON.stringify(remote);
+          const winner = mergeJourneySnapshots(journeyRef.current, remote);
+          if (winner === remote) { setProfile(remote.profile); setProgress(remote.progress); setJourneyUpdatedAt(remote.updatedAt); }
+        }
+        setAccountSynced(true);
+      } catch { /* hors ligne ou inscriptions verrouillées : le parcours reste local, sans erreur affichée */ }
+    })();
+    return () => { cancelled = true; };
+  }, [authLoading, user?.id, session?.access_token]);
+
+  // Chaque progression est renvoyée au compte (Fusion avec les autres préférences, jamais d’écrasement).
+  useEffect(() => {
+    if (authLoading || !user || !session?.access_token || !accountSynced || journeyUpdatedAt === 0) return;
+    const snapshot: JourneySnapshot = { profile, progress, updatedAt: journeyUpdatedAt };
+    const json = JSON.stringify(snapshot);
+    if (json === lastSyncedJsonRef.current) return;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await apiFetch('/api/personal-profile', { method: 'PUT', headers: { Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ preferences: { ...serverPrefsRef.current, guideJourney: snapshot } }) }, { retries: 0 }) as { profile?: { preferences?: Record<string, unknown> } };
+          if (res.profile?.preferences) serverPrefsRef.current = res.profile.preferences;
+          lastSyncedJsonRef.current = json;
+        } catch { /* réseau : le prochain changement réessaiera */ }
+      })();
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [authLoading, user?.id, session?.access_token, accountSynced, profile, progress, journeyUpdatedAt]);
 
   const chooseProfile = (id: GuideProfile) => {
     setProfile(id);
-    try { localStorage.setItem(GUIDE_PROFILE_KEY, id); } catch { /* navigation privée : choix gardé pour l’onglet */ }
+    setJourneyUpdatedAt(Date.now());
   };
   const resetJourney = () => {
     setProfile(null);
     setProgress(EMPTY_GUIDE_PROGRESS);
-    try { localStorage.removeItem(GUIDE_PROFILE_KEY); localStorage.removeItem(GUIDE_PROGRESS_KEY); } catch { /* navigation privée */ }
+    setJourneyUpdatedAt(Date.now());
   };
   const launchGuide = (id: GuideId) => {
     mark({ guideRan: true });
@@ -304,6 +385,9 @@ export function AimeAssistant() {
   const currentIndex = currentStepIndex(steps, progress, Boolean(profile));
   const currentStep = currentIndex >= 0 ? steps[currentIndex] : undefined;
   const chipText = !profile ? 'Qui êtes-vous ? Je vous guide' : currentStep ? `Étape ${currentIndex + 1}/${steps.length} · ${currentStep.title}` : null;
+  const syncNote = user
+    ? (accountSynced ? 'Parcours sauvegardé sur votre compte : vous le retrouverez sur vos autres appareils.' : 'Synchronisation de votre parcours avec votre compte…')
+    : 'Parcours conservé sur cet appareil — connectez-vous pour le retrouver sur tous vos appareils.';
   return <>
     {inDial && activeGuide && <AimeGuide key={activeGuide} topic={activeGuide} reducedMotion={accessibility.reduceMotion} onStop={() => setActiveGuide(null)} />}
     <div data-aime-ignore className="pointer-events-none fixed right-3 z-[75] flex flex-col items-end gap-2 sm:right-5 bottom-4 sm:bottom-5">
@@ -341,6 +425,7 @@ export function AimeAssistant() {
             {!currentStep && <p className="aime-journey-done">Vous connaissez le cadran : restez-y, je continue de vous suivre à chaque clic et je réponds à vos questions.</p>}
             <div className="aime-journey-foot"><button type="button" onClick={resetJourney}>Recommencer le parcours / changer de profil</button></div>
           </>}
+          <span className="aime-journey-note">{syncNote}</span>
         </section>
         {inDial && <div className="aime-guide-topics"><select aria-label="Choisir un geste à découvrir" value={topic} onChange={e => setTopic(e.target.value as GuideId)}>{guideTopics.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}</select><button type="button" onClick={showGuide}>Me montrer</button></div>}
         <AimeMessageList guide />

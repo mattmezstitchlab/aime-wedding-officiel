@@ -7,6 +7,8 @@ const cadranPage = read('src/pages/CadranPage.tsx');
 const dial = read('src/components/dial/UniversalDial.tsx');
 const workspaceCtx = read('src/contexts/WorkspaceContext.tsx');
 const personal = read('src/pages/PersonalSpacePage.tsx');
+const assistant = read('src/components/AimeAssistant.tsx');
+const journey = read('src/lib/guideJourney.ts');
 const css = read('src/components/ui/profile-avatar.css');
 
 const failures = [];
@@ -31,6 +33,10 @@ check('seuls causality/aime gardent /bureau?app= dans le contexte', workspaceCtx
 check('espace personnel arrive sur le cadran par défaut', personal.includes("return safeInternalNext(nextParam) || '/cadran';") && personal.includes("navigate('/cadran');"));
 check('démo de l’espace personnel ouvre le cadran public', personal.includes("navigate('/cadran?view=public');"));
 check('ancien bureau renommé en vue fenêtres', cadranPage.includes('Bureau classique — vue fenêtres') && !cadranPage.includes('Ancien bureau'));
+check('parcours guidé synchronisé au compte (preferences.guideJourney)', assistant.includes("apiFetch('/api/personal-profile'") && assistant.includes('guideJourney: snapshot'));
+check('fusion par date local/compte', journey.includes('mergeJourneySnapshots') && assistant.includes('mergeJourneySnapshots(journeyRef.current, remote)'));
+check('aucun mélange entre comptes sur le même navigateur', assistant.includes("previousOwner !== 'anon'"));
+check('parcours anonyme conservé hors compte', assistant.includes('Parcours conservé sur cet appareil'));
 
 if (failures.length) {
   console.error('FAIL cadran:');

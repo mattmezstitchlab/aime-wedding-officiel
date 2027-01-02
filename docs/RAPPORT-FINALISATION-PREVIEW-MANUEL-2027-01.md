@@ -401,3 +401,31 @@ Vérifications : nouveau `test:guide` (4 profils, progression signal par
 signal, liens internes au cadran) OK ; `test:cadran`, `test:hero`,
 `test:server` 76/76, `test:finance` 30/30, radial-depth, build et
 `ci:verify` OK.
+
+## 12. Addendum du 2027-01-02 — parcours guidé sauvegardé sur le compte
+
+Le parcours du §11 se synchronise désormais avec le compte connecté, sans
+aucun changement de schéma ni de serveur : il vit dans la colonne
+`preferences` déjà sauvegardée du profil personnel
+(`/api/personal-profile`), sous la clé `guideJourney`, fusionnée avec — jamais
+à la place de — les autres préférences.
+
+- À la connexion, le parcours du compte est lu et fusionné avec celui de
+  l’appareil par date de dernière modification (helpers purs testés dans
+  `guideJourney.ts`) ; chaque progression est ensuite renvoyée au compte
+  (envoi différé court, uniquement après une lecture réussie des préférences
+  existantes).
+- Parcours commencé en visiteur anonyme : il se fusionne au compte à la
+  première connexion s’il est plus récent.
+- Deux comptes sur le même navigateur ne se mélangent jamais : le local est
+  étiqueté par propriétaire, tout changement de compte (ou déconnexion)
+  repart de zéro côté appareil, puis le parcours du nouveau compte prend le
+  relais.
+- Hors ligne ou inscriptions verrouillées : le parcours reste local, aucune
+  erreur n’est affichée ; la note du panneau distingue les deux cas
+  (« sauvegardé sur votre compte » / « conservé sur cet appareil »).
+- « Recommencer le parcours » se propage aussi au compte.
+
+Vérifications : `test:guide` étendu (validation + fusion des instantanés),
+`test:cadran` étendu (présence de la synchro), `test:hero`, `test:server`
+76/76, `test:finance` 30/30, radial-depth, build et `ci:verify` OK.
