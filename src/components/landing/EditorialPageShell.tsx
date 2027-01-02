@@ -15,8 +15,7 @@ export function EditorialPageShell({ section, children }: { section: Editorial['
       <main className="pt-11">
         <div className="editorial-frame relative isolate flex items-end overflow-hidden bg-[#16191e] text-white sm:items-center">
           <EditorialImage page={page} hero />
-          <div className="editorial-shade absolute inset-0" />
-          <div className="relative mx-auto w-full max-w-[1240px] px-6 pb-10 pt-32 sm:px-10 sm:py-14">
+          <div className="relative mx-auto w-full max-w-[1240px] px-6 pb-10 pt-32 sm:px-10 sm:py-14" style={{ textShadow: '0 2px 18px rgba(0,0,0,0.45), 0 1px 4px rgba(0,0,0,0.45)' }}>
             <p className="text-[13px] font-semibold uppercase tracking-[.16em]">{page.eyebrow}</p>
             <h1 className="sf-headline mt-4 max-w-[14ch] text-balance text-[clamp(2.4rem,5vw,4.6rem)]">{page.title}</h1>
             <p className="mt-5 max-w-[29rem] text-pretty leading-relaxed sm:text-[18px]">{page.intro}</p>

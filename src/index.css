@@ -365,11 +365,6 @@ body, button, input, select, textarea, optgroup, table, code, pre, kbd, samp {
 
 .editorial-frame { min-height: clamp(32rem, 66svh, 52rem); }
 .universe-hero { min-height: calc(100svh - 44px); }
-.editorial-shade { background: linear-gradient(90deg, rgb(5 10 18 / .81), rgb(5 10 18 / .58) 38%, transparent 80%); }
-@media (max-width: 760px) {
-  .editorial-shade { background: linear-gradient(0deg, rgb(5 10 18 / .93), rgb(5 10 18 / .63) 55%, transparent 100%); }
-}
-.a11y-high-contrast .editorial-shade { background: rgb(0 0 0 / .8); }
 @media (min-width: 761px) {
   .editorial-frame h1 { max-width: 12ch; }
 }

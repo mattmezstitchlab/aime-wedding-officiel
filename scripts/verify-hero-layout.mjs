@@ -15,8 +15,10 @@ assert.ok(!heroSection.includes('hero-universes'), 'pastilles des univers encore
 assert.ok(!heroSection.includes("from '../../lib/universes'"), 'HeroSection importe encore les univers');
 assert.ok(!heroSection.includes('bottom-5'), 'ancienne position des pastilles encore présente');
 
-// 2. Voile et texte bornés au-dessus des commandes vidéo, safe-area incluse.
-assert.ok(heroSection.includes('bottom-[calc(7rem+env(safe-area-inset-bottom))]'), 'voile non borné au-dessus des commandes');
+// 2. Aucun filtre/voile sur la vidéo ; texte borné au-dessus des commandes, safe-area incluse.
+assert.ok(!heroSection.includes('bg-black/35'), 'voile du hero encore présent (filtre)');
+assert.ok(!heroSection.includes('bottom-[calc(7rem+env(safe-area-inset-bottom))]'), 'ancien voile borné encore présent');
+assert.ok(heroSection.includes('m-auto w-full'), 'bloc de texte sans marges automatiques (déborde vers le haut)');
 assert.ok(heroSection.includes('top-16'), 'zone de texte sans réserve haute sous la barre fixe');
 assert.ok(heroSection.includes('bottom-[calc(8rem+env(safe-area-inset-bottom))]'), 'zone de texte sans réserve basse commandes');
 assert.ok(!heroSection.includes('overflow-hidden'), 'le bloc de texte ne doit pas être coupé (overflow-hidden)');
@@ -55,10 +57,10 @@ assert.deepEqual(manifest.videos.map((v) => v.expectedBytes), [2571980, 2552433,
 
 // 5. Modèle géométrique (px, safe-area iPhone de 34px incluse au pire cas).
 //    Stage = max(viewport − 44, 480). Commandes = 24 (pt-6) + 4 (barre) + 12 (gap)
-//    + 40 (boutons) + max(16, inset). Voile : bas à 112+inset. Texte : haut 64,
-//    bas à 128+inset. Le dépassement éventuel du bloc de texte se répartit dans
-//    les réserves libres : 20px au-dessus (64−44) et 48px au-dessous
-//    ((128+inset) − commandes) plutôt que sur les boutons.
+//    + 40 (boutons) + max(16, inset). Aucun voile. Texte : haut 64 (barre fixe 44
+//    + marge), bas à 128+inset, bloc en marges automatiques. En cas de dépassement,
+//    le bloc reste au haut de la zone et déborde vers le bas, dans la réserve libre
+//    ((128+inset) − hauteur des commandes) sans jamais toucher les boutons.
 const NAV = 44;
 function check(label, viewportW, viewportH, textNeed, inset) {
   const stage = Math.max(viewportH - NAV, 480);
@@ -68,10 +70,12 @@ function check(label, viewportW, viewportH, textNeed, inset) {
   const zoneTop = 64;
   const zoneBottomReserve = 128 + inset;
   const zone = stage - zoneTop - zoneBottomReserve;
-  const spill = Math.max(0, textNeed - zone) / 2;
-  assert.ok(spill <= 20, `${label} : le titre remonterait sous la barre fixe (${Math.round(spill)}px)`);
-  assert.ok(spill <= zoneBottomReserve - controlsTop + 20, `${label} : le texte descendrait sur les commandes`);
-  console.log(`  ${label} ${viewportW}x${viewportH} stage=${stage}px zone=${zone}px bloc≈${textNeed}px dépassement latéral=${Math.round(spill)}px OK`);
+  // Marges automatiques du bloc : s\'il dépasse la zone, il reste collé au haut
+  // de la zone (jamais sous la barre fixe) et déborde vers le bas seulement,
+  // dans la réserve libre au-dessus des commandes vidéo.
+  const spill = Math.max(0, textNeed - zone);
+  assert.ok(spill <= zoneBottomReserve - controlsTop, `${label} : le texte descendrait sur les commandes (${Math.round(spill)}px)`);
+  console.log(`  ${label} ${viewportW}x${viewportH} stage=${stage}px zone=${zone}px bloc≈${textNeed}px dépassement bas=${Math.round(spill)}px OK`);
 }
 // Hauteurs de bloc estimées au pire cas (titres clamp + compte à rebours + CTA).
 check('mobile 320', 320, 568, 330, 34);
