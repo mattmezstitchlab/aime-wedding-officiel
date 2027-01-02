@@ -57,6 +57,14 @@ export function cadranHref(): string {
   return '/cadran';
 }
 
+/** Accueil du site : domaine principal en production, racine de l’hôte courant en prévisualisation. */
+export function siteHomeHref(): string {
+  if (typeof window !== 'undefined' && PRODUCTION_HOSTS.has(window.location.hostname)) {
+    return 'https://lemondeaime.com/';
+  }
+  return '/';
+}
+
 /** Ramène l’URL historique de la configuration du cockpit vers la destination adaptée à l’hôte. */
 export function resolveCadranHref(href: string): string {
   return href === CADRAN_SUBDOMAIN_URL ? cadranHref() : href;

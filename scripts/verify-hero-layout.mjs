@@ -39,10 +39,19 @@ for (const file of ['/videos/hero-1.mp4', '/videos/hero-2.mp4', '/videos/hero-3.
 }
 const titles = [...heroVideos.matchAll(/^[ \t]+title: '([^']+)'/gm)].map((m) => m[1]).slice(0, 3);
 assert.deepEqual(titles, [
-  'Trois années de recherche.',
-  'Dix-sept jours pour expérimenter ensemble.',
-  'Du 1er au 17 janvier 2027.',
+  'Et si aimer commençait par comprendre ?',
+  'Et si chaque intention pouvait devenir un projet partagé ?',
+  'Et si la technologie nous aidait à faire vivre l’essentiel ?',
 ], 'ordre/textes des trois vidéos modifiés');
+const eyebrows = [...heroVideos.matchAll(/^[ \t]+eyebrow: '([^']+)'/gm)].map((m) => m[1]);
+assert.deepEqual(eyebrows, ['Comprendre', 'Relier', 'Agir'], 'eyebrows des trois volets modifiés');
+assert.ok(heroVideos.includes('onActiveSlideChange'), 'HeroVideos ne remonte plus le volet actif');
+assert.ok(heroSection.includes('activeSlide.title'), 'surimpression centrale non branchée sur le volet actif');
+assert.ok(!heroSection.includes('{h.title}'), 'ancien titre unique du cockpit encore affiché');
+const manifest = JSON.parse(readFileSync(new URL('../public/videos/manifest.json', import.meta.url), 'utf8'));
+assert.deepEqual(manifest.videos.map((v) => v.eyebrow), ['Comprendre', 'Relier', 'Agir'], 'eyebrows du manifeste modifiés');
+assert.deepEqual(manifest.videos.map((v) => v.title), titles, 'titres du manifeste différents du repli');
+assert.deepEqual(manifest.videos.map((v) => v.expectedBytes), [2571980, 2552433, 2626127], 'fichiers vidéo du manifeste modifiés');
 
 // 5. Modèle géométrique (px, safe-area iPhone de 34px incluse au pire cas).
 //    Stage = max(viewport − 44, 480). Commandes = 24 (pt-6) + 4 (barre) + 12 (gap)
@@ -65,12 +74,12 @@ function check(label, viewportW, viewportH, textNeed, inset) {
   console.log(`  ${label} ${viewportW}x${viewportH} stage=${stage}px zone=${zone}px bloc≈${textNeed}px dépassement latéral=${Math.round(spill)}px OK`);
 }
 // Hauteurs de bloc estimées au pire cas (titres clamp + compte à rebours + CTA).
-check('mobile 320', 320, 568, 310, 34);
-check('mobile 390', 390, 844, 285, 34);
-check('tablette 768', 768, 1024, 295, 0);
-check('tablette paysage 1024', 1024, 768, 310, 0);
-check('desktop 1440', 1440, 900, 360, 0);
-check('desktop 1920', 1920, 1080, 360, 0);
-check('mobile paysage 844x390', 844, 390, 290, 0);
+check('mobile 320', 320, 568, 330, 34);
+check('mobile 390', 390, 844, 325, 34);
+check('tablette 768', 768, 1024, 310, 0);
+check('tablette paysage 1024', 1024, 768, 330, 0);
+check('desktop 1440', 1440, 900, 440, 0);
+check('desktop 1920', 1920, 1080, 440, 0);
+check('mobile paysage 844x390', 844, 390, 320, 0);
 
 console.log('Hero layout: vérifications source + géométrie OK (7 résolutions)');

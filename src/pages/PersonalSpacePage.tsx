@@ -127,6 +127,7 @@ export function PersonalSpacePage() {
         enterPersonalWorkspace(prof.personalWorkspaceSlug);
         if (pendingCreate) {
           setRedirecting(false);
+          window.history.replaceState({}, '', '/espace-personnel');
           openWorkspaceCreator(universeHint?.id ?? null);
           return;
         }
@@ -267,6 +268,8 @@ export function PersonalSpacePage() {
         await signOut();
         enterLocalDemo();
         navigate('/', { replace: true });
+      } else {
+        setProfileError('La suppression n’a pas été confirmée par le serveur. Votre compte est toujours actif : réessayez ou écrivez-nous depuis la page confidentialité.');
       }
     } catch (e) {
       setProfileError(e instanceof Error ? e.message : 'Suppression impossible.');

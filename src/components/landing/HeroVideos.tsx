@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 
-interface HeroSlideEntry {
+export interface HeroSlideEntry {
   id: string;
   originalName?: string;
   label?: string;
@@ -12,6 +12,8 @@ interface HeroSlideEntry {
   localReady?: boolean;
   verifiedBytes?: number;
   posterExtractedFromVideo?: boolean;
+  /** Mot d’appui du volet (Comprendre, Relier, Agir), affiché au-dessus de la phrase. */
+  eyebrow?: string;
   title: string;
   subtitle: string;
 }
@@ -26,8 +28,9 @@ interface HeroVideoManifest {
 const SLOW_RATE = 0.5;
 const DEFAULT_POSTER = '/images/hero-wedding.webp';
 
-// Ordre et textes impératifs : Attire Muse -> Portrait Photographer -> Ceremony Vows.
-const FALLBACK_MANIFEST: HeroVideoManifest = {
+// Ordre impératif des vidéos : Attire Muse -> Portrait Photographer -> Ceremony Vows.
+// Textes des trois volets fixés par le propriétaire (2027-01-02) : Comprendre, Relier, Agir.
+export const FALLBACK_MANIFEST: HeroVideoManifest = {
   mode: 'local',
   localFilesAvailable: true,
   localFilesVerified: true,
@@ -42,8 +45,9 @@ const FALLBACK_MANIFEST: HeroVideoManifest = {
       localReady: true,
       verifiedBytes: 2571980,
       posterExtractedFromVideo: true,
-      title: 'Trois années de recherche.',
-      subtitle: 'Et si aimer commençait par comprendre ?',
+      eyebrow: 'Comprendre',
+      title: 'Et si aimer commençait par comprendre ?',
+      subtitle: 'Comprendre les personnes, leurs histoires, leurs besoins et ce qui les relie.',
     },
     {
       id: '1lBejkctoewKfCz0thPWMqC9vW28in90v',
@@ -55,8 +59,9 @@ const FALLBACK_MANIFEST: HeroVideoManifest = {
       localReady: true,
       verifiedBytes: 2552433,
       posterExtractedFromVideo: true,
-      title: 'Dix-sept jours pour expérimenter ensemble.',
-      subtitle: 'Une aventure qui commence avec vous.',
+      eyebrow: 'Relier',
+      title: 'Et si chaque intention pouvait devenir un projet partagé ?',
+      subtitle: 'Relier les personnes, les compétences et les idées pour construire ensemble.',
     },
     {
       id: '1c1lIXUrnYrDB8fJh6QTxMvTLSB-WFggd',
@@ -68,13 +73,14 @@ const FALLBACK_MANIFEST: HeroVideoManifest = {
       localReady: true,
       verifiedBytes: 2626127,
       posterExtractedFromVideo: true,
-      title: 'Du 1er au 17 janvier 2027.',
-      subtitle: 'AIME® Wedding — Expérimentation publique.',
+      eyebrow: 'Agir',
+      title: 'Et si la technologie nous aidait à faire vivre l’essentiel ?',
+      subtitle: 'Transformer les intentions en actions concrètes, coordonnées et accessibles.',
     },
   ],
 };
 
-export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean } = {}) {
+export function HeroVideos({ showSlideCopy = true, onActiveSlideChange }: { showSlideCopy?: boolean; onActiveSlideChange?: (slide: HeroSlideEntry, index: number) => void } = {}) {
   const { accessibility } = useWorkspace();
   const [manifest, setManifest] = useState<HeroVideoManifest>(FALLBACK_MANIFEST);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -145,6 +151,13 @@ export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean }
 
   const slides = manifest.videos.slice(0, 3);
   const activeHasVideo = Boolean(slides[activeIndex] && slideHasVideo(slides[activeIndex], activeIndex));
+
+  // Remonte le volet actif au parent (surimpression centrale du Hero : eyebrow, phrase, sous-titre).
+  useEffect(() => {
+    const slide = slides[activeIndex];
+    if (slide) onActiveSlideChange?.(slide, activeIndex);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex, manifest]);
 
   const goToSlide = useCallback((target: number, reason: 'ended' | 'manual' | 'control') => {
     const n = ((target % 3) + 3) % 3;
@@ -334,6 +347,7 @@ export function HeroVideos({ showSlideCopy = true }: { showSlideCopy?: boolean }
                   data-testid={isActive ? 'hero-slide-caption' : 'hero-slide-caption-layer'}
                   style={{ backgroundColor: 'transparent' }}
                 >
+                  {slide.eyebrow&&<p className="hero-overlay-text-shadow mb-2 text-[12px] font-semibold uppercase tracking-[0.22em] text-white/90">{slide.eyebrow}</p>}
                   <h2 className="hero-overlay-text-shadow sf-title text-[25px] leading-tight text-white sm:text-[38px] lg:text-[46px]">{slide.title}</h2>
                   <p className="hero-overlay-text-shadow mt-3 text-[15px] font-medium leading-relaxed text-white sm:text-[20px]">{slide.subtitle}</p>
                   {!hasVid && (

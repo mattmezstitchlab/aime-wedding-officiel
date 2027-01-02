@@ -158,3 +158,80 @@ Supabase a seulement été consulté en lecture (aucune écriture effectuée).
 
 Aucune fusion dans `main`, aucun déploiement de production : PR de travail
 vers `preview-manuel` uniquement, dans l’attente de la validation finale.
+
+## 6. Addendum du 2027-01-02 — retour propriétaire : pastilles, 3 phrases, espaces/comptes
+
+### Pastilles encore visibles sur l’aperçu déployé
+La capture du propriétaire montre les pastilles d’origine : c’est le site
+**déployé depuis `preview-manuel`**, qui ne contient pas encore la PR. La
+prévisualisation de la branche de travail a été revérifiée module par module :
+aucune pastille `hero-universes` n’est servie (0 occurrence), les commandes
+video sont libres. Après merge dans `preview-manuel`, un rechargement forcé
+de l’aperçu déployé affichera la même correction (aucun déploiement de
+production n’est déclenché par le merge : le workflow reste manuel).
+
+### Les 3 phrases du Hero intégrées
+Textes imposés par le propriétaire, dans l’ordre des vidéos :
+
+1. **Comprendre** — « Et si aimer commençait par comprendre ? » —
+   *Comprendre les personnes, leurs histoires, leurs besoins et ce qui les relie.*
+2. **Relier** — « Et si chaque intention pouvait devenir un projet partagé ? » —
+   *Relier les personnes, les compétences et les idées pour construire ensemble.*
+3. **Agir** — « Et si la technologie nous aidait à faire vivre l’essentiel ? » —
+   *Transformer les intentions en actions concrètes, coordonnées et accessibles.*
+
+Implémentation : champ `eyebrow` ajouté aux volets, manifeste de repli
+(`HeroVideos`) et `public/videos/manifest.json` synchronisés (fichiers vidéo,
+tailles et affiches inchangés). La surimpression centrale du Hero affiche
+désormais eyebrow + phrase + sous-titre du **volet actif** (remonté par
+`HeroVideos` via `onActiveSlideChange`), avec fondu à chaque changement ;
+compte à rebours et CTA du cockpit restent en dessous, inchangés. Le titre et
+le sous-titre uniques du cockpit ne pilotant plus cet affichage, leurs champs
+sont retirés du panneau d’administration (aperçu remplacé par les trois
+phrases) afin de ne laisser aucun réglage sans effet ; les valeurs stockées
+restent compatibles. Géométrie revérifiée au script (`test:hero`) avec les
+nouveaux blocs de texte, plus hauts : espacements resserrés sur mobile,
+dépassement latéral maximal 16 px à 320 px, absorbé par les réserves.
+
+### Espaces et comptes vérifiés avant merge
+
+Code (parcours complet relu) : e-mail unique → `POST /api/auth-otp` en mode
+`auto` (le serveur décide seul de la création, double verrou
+`features.signups` + `signups_verified`) → lien magique ou code 6 chiffres
+(`verifyOtp`) → profil et espace personnel créés par `/api/personal-profile`
+→ bureau personnel ou, si `?creer=1`, modale de création d’espace avec
+l’univers présélectionné → `/cadran`. Le cadran personnel ne charge que
+l’espace renvoyé par le serveur (jamais un slug d’URL), la déconnexion purge
+le contexte personnel, la suppression de compte exige la confirmation
+`SUPPRIMER`.
+
+Corrections de code issues de cette revue :
+
+- le lien « Accueil » de l’en-tête du cadran pointait en dur vers le domaine
+  de production ; il suit désormais l’hôte courant (production inchangée) ;
+- après un lien magique arrivant avec `?creer=1`, l’URL est nettoyée comme
+  dans le parcours par code (la modale ne se rouvre plus à chaque rechargement) ;
+- si le serveur ne confirme pas la suppression de compte, un message explicite
+  s’affiche au lieu d’un silence.
+
+Contrôle Supabase en lecture seule (projet de production du dépôt, aucune
+écriture) : `signups`, `weddings` et `invitations` sont à `false`,
+`signups_verified` à `false` (inscriptions fermées, comme exigé) ; RLS
+activée sur les 18 tables publiques ; 3 espaces, 3 profils, 3 appartenances,
+1 administrateur ; e-mail activé, inscription publique désactivée côté
+tableau de bord, OTP 600 s / 6 chiffres, modèle de lien magique contenant
+lien **et** code, SMTP transactionnel configuré. Aucun réglage n’a été modifié.
+
+À aligner par le propriétaire **dans le tableau de bord Supabase avant
+toute ouverture des inscriptions** (volontairement non fait ici, consigne
+infra) : activer « Allow new users to sign up » en même temps que le
+basculeur du cockpit, et ajouter `https://lemondeaime.com/espace-personnel`
+(ainsi que l’URL de prévisualisation utilisée) à la liste des redirections
+autorisées — la liste actuelle couvre `aime-launch.pages.dev` et le
+sous-domaine cadran ; la connexion par code fonctionne indépendamment.
+
+### Tests après addendum
+Build Vite + TypeScript OK, `ci:verify` OK, `test:hero` OK (7 résolutions,
+nouveaux textes), `test:server` 76/76, `test:finance` 30/30, cockpit 12/12,
+admin-access et radial-depth OK. La prévisualisation de branche sert bien les
+modules corrigés (0 pastille, phrases et eyebrows présents).
