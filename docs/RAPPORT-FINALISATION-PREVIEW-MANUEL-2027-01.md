@@ -266,3 +266,35 @@ Vérifications : build production OK, `ci:verify` OK, `test:hero` OK,
 `test:server` 76/76, `test:finance` 30/30, cockpit 12/12, admin-access et
 radial-depth OK ; aucun nouvel écart ESLint dans les fichiers touchés
 (les 5 signalements restants y sont préexistants).
+
+## 8. Addendum du 2027-01-02 — suppression des filtres (voiles photo)
+
+Retour propriétaire sur l’aperçu : il reste une bande visible en bas du Hero
+(bord net du voile) et la demande est de supprimer les filtres, sur le Hero
+**et sur les autres pages**.
+
+- **Hero** : le voile `bg-black/35` borné est supprimé entièrement. Il n’y a
+  plus aucun assombrissement sur la vidéo ; la bande horizontale en bas du
+  Hero disparaît avec lui. La lisibilité repose sur l’ombre portée déjà
+  présente sur l’eyebrow, le titre et le sous-titre, étendue au compte à rebours.
+- **Pages éditoriales et univers** : les voiles dégradés `editorial-shade`
+  sont retirés de `EditorialPageShell` (Architecture, Intelligence, Budget,
+  Accessibilité, Participer, Ensemble), de la page Mariage et de Mémoire ;
+  les règles CSS associées sont supprimées. Une ombre portée équivalente est
+  posée sur le bloc texte de chaque hero pour garder le texte lisible sans filtre.
+- **Porte Mariage de l’accueil** : le dégradé noir sous le texte de la carte
+  est retiré, remplacé par une ombre portée sur le texte.
+- **Haut du Hero durci** : le bloc de texte passe en marges automatiques dans
+  sa zone bornée — centré quand il tient, collé au haut de la zone quand il
+  dépasse. Sur les écrans courts, l’excédent part vers le bas (dans la réserve
+  au-dessus des commandes) au lieu de passer sous la barre de navigation fixe,
+  comme le montrait la capture.
+- Non concernés (ce ne sont pas des filtres photo) : les fonds assombris des
+  modales, de la recherche et du bureau classique, qui restent le mécanisme
+  de mise au premier plan de ces interfaces.
+
+Vérifications : `test:hero` mis à jour (absence de voile, modèle de
+débordement vers le bas, 7 résolutions) OK ; build production OK ;
+`ci:verify` OK ; `test:server` 76/76 ; `test:finance` 30/30 ; cockpit 12/12 ;
+ESLint propre sur les fichiers touchés ; CSS compilé sans `editorial-shade`
+et bundle sans l’ancien voile du Hero.

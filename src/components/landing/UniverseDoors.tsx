@@ -20,8 +20,7 @@ export function UniverseDoors() {
         {VITRINE_DEFS.map((universe) => (
           <a key={universe.id} href={universe.href} className="group relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-[28px] bg-[#16191e] text-white">
             <img src={universe.image} alt={universe.imageAlt} className="absolute inset-0 h-full w-full object-cover motion-safe:transition motion-safe:duration-700 motion-safe:group-hover:scale-[1.03]" style={{ objectPosition: universe.focus }} />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/10" />
-            <div className="relative p-6">
+            <div className="relative p-6" style={{ textShadow: '0 2px 16px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.5)' }}>
               <p className="text-[12px] font-semibold uppercase tracking-[0.16em]">{universe.verb}</p>
               <h3 className="sf-headline mt-2 text-[34px]">{universe.label}</h3>
               <p className="mt-2 text-[15px] leading-snug text-white/90">{universe.promise}</p>

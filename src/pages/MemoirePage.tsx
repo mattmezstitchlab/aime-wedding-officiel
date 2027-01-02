@@ -11,8 +11,7 @@ export function MemoirePage() {
       <main className="pt-11">
         <div className="universe-hero relative isolate flex items-end overflow-hidden bg-[#16191e] text-white">
           <img src="/images/ensemble.webp" alt="Plusieurs générations partagent des photographies autour d’une table" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: '59% 40%' }} />
-          <div className="editorial-shade absolute inset-0" />
-          <div className="relative mx-auto w-full max-w-[1100px] px-6 py-28 sm:px-10">
+          <div className="relative mx-auto w-full max-w-[1100px] px-6 py-28 sm:px-10" style={{ textShadow: '0 2px 18px rgba(0,0,0,0.45), 0 1px 4px rgba(0,0,0,0.45)' }}>
             <p className="text-[13px] font-semibold uppercase tracking-[.16em]">Mémoire</p>
             <h1 className="sf-headline mt-4 max-w-[14ch] text-5xl sm:text-6xl">Ce qui doit rester, reste dans l’espace.</h1>
             <p className="mt-5 max-w-xl text-[18px] leading-relaxed">Photographies, récits et historique ne sont pas un mur public. Ils appartiennent à l’espace qui les a reçus.</p>
