@@ -769,21 +769,21 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const requestOpenApp = useCallback(
     (appId: AppId) => {
+      // Le cadran est le cœur unique du site : chaque outil s’ouvre dans son panneau radial.
+      // Seules Causalité et l’assistant, sans panneau dans le cadran, gardent la vue fenêtres classique.
       if (location.pathname === '/cadran' && appId !== 'causality') {
         window.dispatchEvent(new CustomEvent('aime:dial-app', {detail:{id:appId}}));
         return;
       }
-      setPendingApp({ appId, nonce: Date.now() + Math.random() });
-      if (location.pathname !== '/bureau' && location.pathname !== '/') {
+      if (appId === 'causality' || appId === 'aime') {
+        setPendingApp({ appId, nonce: Date.now() + Math.random() });
         navigate(`/bureau?app=${appId}`);
         return;
       }
-      if (location.pathname === '/') {
-        const tool:Partial<Record<AppId,number>>={planning:0,contacts:1,seating:2,budget:3,vendors:5,contracts:6,logistics:7,album:10};
-        if(tool[appId]!==undefined)navigate('/cadran?tool='+tool[appId]);
-        else if(appId==='overview')navigate('/cadran?surface=overview');
-        else navigate('/bureau?app='+appId);
-      }
+      const tool:Partial<Record<AppId,number>>={planning:0,contacts:1,seating:2,budget:3,vendors:5,contracts:6,logistics:7,album:10};
+      if (appId === 'overview') { navigate('/cadran?surface=overview'); return; }
+      if (tool[appId] !== undefined) navigate(`/cadran?mode=bureau&tool=${tool[appId]}&app=${appId}`);
+      else navigate(`/cadran?mode=bureau&app=${appId}`);
     },
     [location.pathname, navigate, accessibility.reduceMotion]
   );

@@ -65,7 +65,7 @@ export function PersonalSpacePage() {
   const targetAfterAuth = useCallback((slug: string) => {
     if (pendingCreate) return `/espace-personnel?creer=1${universeHint ? `&univers=${universeHint.id}` : ''}`;
     if (nextParam === '/cadran') return '/cadran';
-    return safeInternalNext(nextParam) || `/bureau?espace=${encodeURIComponent(slug)}`;
+    return safeInternalNext(nextParam) || '/cadran';
   }, [nextParam, pendingCreate, universeHint]);
 
   // Gérer les liens magiques expirés / refusés renvoyés dans l’URL par Supabase Auth
@@ -113,7 +113,7 @@ export function PersonalSpacePage() {
     }
   }, []);
 
-  // Arrivée par lien magique (fragment #access_token=...) : profil auto-créé puis redirection vers le bureau personnel
+  // Arrivée par lien magique (fragment #access_token=...) : profil auto-créé puis redirection vers le cadran personnel
   useEffect(() => {
     if (authLoading || !user || !session?.access_token || magicHashHandledRef.current) return;
     if (!initialHashRef.current.includes('access_token=')) return;
@@ -198,7 +198,7 @@ export function PersonalSpacePage() {
       const token = res.accessToken || session?.access_token;
       if (!token) { setError('Session non établie par le serveur. Demandez un nouveau code.'); return; }
       setRedirecting(true);
-      // Création automatique du profil (et de l’espace personnel) puis redirection directe vers le bureau personnel
+      // Création automatique du profil (et de l’espace personnel) puis redirection directe vers le cadran personnel
       const prof = await fetchProfile(token);
       applyProfile(prof);
       enterPersonalWorkspace(prof.personalWorkspaceSlug);
@@ -228,7 +228,7 @@ export function PersonalSpacePage() {
       return;
     }
     enterPersonalWorkspace(slug);
-    navigate(`/bureau?espace=${encodeURIComponent(slug)}`);
+    navigate('/cadran');
   };
 
   const saveProfilePrefs = async () => {
@@ -290,19 +290,19 @@ export function PersonalSpacePage() {
             {signupsOpen ? 'Création de compte par e-mail ouverte' : 'Création de nouveaux comptes désactivée pendant validation'}
           </span>
         </div>
-        <h1 className="sf-headline mt-3 text-[38px] text-[#1d1d1f] sm:text-[54px]">Accéder à mon bureau personnel.</h1>
+        <h1 className="sf-headline mt-3 text-[38px] text-[#1d1d1f] sm:text-[54px]">Accéder à mon cadran personnel.</h1>
         {universeHint && (
           <p className="mt-4 max-w-2xl rounded-2xl bg-[#f5f5f7] px-5 py-4 text-[15px] leading-relaxed text-[#1d1d1f]" data-testid="pending-universe">
             Univers présélectionné : <strong>{universeHint.label}</strong> — {universeHint.verb}. Après le profil, vous nommerez l’espace. La place choisie n’accorde aucun droit d’administration.
           </p>
         )}
         <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#6e6e73]">
-          Une seule adresse e-mail suffit : recevez un lien magique et un code temporaire, sans mot de passe. Le bureau de démonstration fictif Camille &amp; Gabriel reste ouvert sans compte.
+          Une seule adresse e-mail suffit : recevez un lien magique et un code temporaire, sans mot de passe. Le cadran de démonstration fictif Camille &amp; Gabriel reste ouvert sans compte.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-[#f5f5f7] p-5">
           <p className="text-[13.5px] text-[#424245]">Envie d’essayer sans e-mail ? Le mariage fictif local est toujours disponible.</p>
-          <button type="button" onClick={() => { enterLocalDemo(); navigate('/bureau'); }} className="rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#1d1d1f] ring-1 ring-black/10" data-testid="personal-goto-demo">
+          <button type="button" onClick={() => { enterLocalDemo(); navigate('/cadran?view=public'); }} className="rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#1d1d1f] ring-1 ring-black/10" data-testid="personal-goto-demo">
             Ouvrir la démonstration
           </button>
         </div>
@@ -312,7 +312,7 @@ export function PersonalSpacePage() {
             <div className="flex items-center gap-2 py-6 text-[14px] text-[#6e6e73]"><Loader2 size={16} className="animate-spin" /> Vérification de session…</div>
           ) : redirecting ? (
             <div className="flex items-center gap-2 py-8 text-[14px] text-[#6e6e73]" data-testid="auth-redirecting">
-              <Loader2 size={18} className="animate-spin text-[#0071e3]" /> Création du profil et ouverture de votre bureau personnel…
+              <Loader2 size={18} className="animate-spin text-[#0071e3]" /> Création du profil et ouverture de votre cadran personnel…
             </div>
           ) : user ? (
             <div data-testid="personal-account-space">
@@ -335,11 +335,11 @@ export function PersonalSpacePage() {
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#0071e3]/20 bg-[#f5f9ff] p-5">
                 <div>
-                  <h2 className="text-[17px] font-semibold text-[#1d1d1f]">Votre bureau personnel</h2>
+                  <h2 className="text-[17px] font-semibold text-[#1d1d1f]">Votre espace personnel</h2>
                   <p className="mt-1 text-[13px] text-[#424245]">Vos dossiers et données enregistrés vous sont retrouvés à chaque connexion.</p>
                 </div>
                 <button type="button" onClick={() => void openPersonalBureau()} className="apple-pill px-5 py-2.5 text-[14px]" data-testid="open-personal-bureau-btn">
-                  Accéder directement à mon bureau <ArrowRight size={15} className="ml-1.5 inline" />
+                  Accéder directement à mon cadran <ArrowRight size={15} className="ml-1.5 inline" />
                 </button>
               </div>
 
@@ -407,7 +407,7 @@ export function PersonalSpacePage() {
                   </button>
                   <p className="text-[12.5px] leading-relaxed text-[#6e6e73]">
                     {signupsOpen
-                      ? 'Création automatique du profil au premier code vérifié, puis ouverture directe de votre bureau personnel.'
+                      ? 'Création automatique du profil au premier code vérifié, puis ouverture directe de votre cadran personnel.'
                       : 'Les comptes déjà créés peuvent se connecter. La création de nouveaux comptes par le public est temporairement fermée tant que l’envoi et la réception réels des e-mails ne sont pas validés.'}
                   </p>
                 </form>
@@ -435,7 +435,7 @@ export function PersonalSpacePage() {
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button type="submit" disabled={busy || otpCode.trim().length < 4} className="apple-pill inline-flex items-center gap-2 px-6 py-3 text-[14px] disabled:opacity-60" data-testid="verify-otp-btn">
                       {busy ? <Loader2 size={15} className="animate-spin" /> : <KeyRound size={15} />}
-                      Vérifier et ouvrir mon bureau
+                      Vérifier et ouvrir mon cadran
                     </button>
                     <button type="button" onClick={() => void sendMagic()} disabled={busy || cooldown > 0} className="rounded-full bg-[#f5f5f7] px-4 py-2.5 text-[12.5px] font-semibold text-[#1d1d1f] disabled:opacity-50" data-testid="resend-magic-btn">
                       {cooldown > 0 ? `Renvoyer dans ${cooldown} s` : 'Renvoyer lien et code'}
