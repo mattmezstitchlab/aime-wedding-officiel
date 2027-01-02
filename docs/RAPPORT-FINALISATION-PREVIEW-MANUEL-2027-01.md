@@ -321,3 +321,50 @@ Garde-fou : `test:hero` vérifie désormais l’absence de toute ombre de texte
 dans le Hero. Build production, `ci:verify`, `test:server` (76/76),
 `test:finance` (30/30), cockpit (12/12) et radial-depth rejoués OK ; ESLint
 des fichiers touchés revenu à ses seuls signalements préexistants.
+
+## 10. Addendum du 2027-01-02 — cadran réparé et cœur unique du site
+
+Demande du propriétaire : « répare tout, et à la base je voulais qu’il y ait
+que le cadran — améliore-le pour qu’il soit l’unique cœur du site ». Le cadran
+devient la page d’atterrissage par défaut après connexion et la destination
+de toutes les demandes d’ouverture d’outil, hors les deux applications sans
+panneau radial (Causalité, assistant AIME) qui gardent la vue fenêtres.
+
+- Dialogue unique : les 7 `window.confirm` natifs de la page cadran sont
+  remplacés par `CadranDialog` (même dialogue que le guide) — piège de focus,
+  Échap, clic sur le fond, retour de focus, bouton sûr par défaut
+  (« Rester sur le cadran »). Le menu compte passe d’un `<details>` à un
+  bouton `aria-expanded`. Zéro `window.confirm` dans `src/`.
+- Thème unique : la prop `theme` est supprimée du moteur ; le rendu
+  patrimonial est le seul montable (l’ancien rendu « classique » n’est plus
+  accessible depuis aucun écran). Le bouton du guide devient « Bureau
+  classique — vue fenêtres ».
+- Brouillon persistant : le brouillon de simulation est conservé dans la
+  session de l’onglet (`sessionStorage`, clé isolée par espace), restauré au
+  rechargement à l’identique, avec garde `beforeunload` tant qu’il n’est pas
+  appliqué. Il ne quitte jamais le navigateur.
+- Liens profonds unifiés : `/cadran?mode=bureau|simuler|jour&tool=0..11&app=<outil>`
+  (`?tool=` et `?surface=overview` historiques toujours acceptés). Le contexte
+  workspace navigue vers le cadran pour tout outil disposant d’un panneau ;
+  l’espace personnel arrive sur `/cadran` par défaut (démo : `?view=public`).
+- Accessibilité JS : les défilements et la lecture Jour J automatique
+  respectent `prefers-reduced-motion` (classe du site ou préférence système),
+  comme le CSS le faisait déjà ; l’aiguille saute directement à sa valeur.
+- Musique : l’instrument ouvre le vrai éditeur de playlist (titre, phase,
+  ordre) au lieu de la simulation de durée. Cagnotte, Messages et Sécurité
+  restent des simulations locales explicitement étiquetées : aucun paiement,
+  aucun envoi et aucun rôle ne sont feints.
+
+Non touchés : rosace et ses 144 graduations, ordre horaire des 12 instruments,
+isolation par slug serveur, bac à sable démo, Supabase/RLS/OTP, vitrine
+mariage seul, filtres photos et ombres de texte (§8-9). Le découpage interne
+du moteur (2 263 lignes) n’a pas été fait : risque visuel sans bénéfice
+utilisateur dans cette passe.
+
+Vérifications : nouveau `test:cadran` (dialogue unique, thème unique,
+persistance, liens profonds, reduced-motion) OK ; `test:hero` OK ;
+`test:server` 76/76 ; `test:finance` 30/30 ; radial-depth OK ; build
+production et `ci:verify` OK. ESLint des fichiers touchés : seuls les
+signalements préexistants du dépôt subsistent (58 problèmes avant, 63 après
+sur les 4 fichiers principaux : les hooks ajoutés suivent les motifs déjà
+présents dans ces fichiers).

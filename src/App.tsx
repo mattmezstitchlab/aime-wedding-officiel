@@ -75,7 +75,7 @@ function AppShell() {
     document.title = location.pathname === '/bureau'
       ? 'AIME® Wedding — Bureau classique'
       : location.pathname === '/cadran'
-      ? 'AIME® — Cadran expérimental'
+      ? 'AIME® — Mon cadran'
       : location.pathname === '/admin'
       ? 'AIME® — Administration privée'
       : location.pathname === '/connexion' || location.pathname === '/espace-personnel'

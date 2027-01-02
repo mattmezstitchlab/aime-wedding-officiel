@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AppId, Contact, PlaylistTrack, Vendor, Workspace, WorkspaceMode } from '../../types';
 import { fetchWorkspaceBundle, useWorkspace } from '../../contexts/WorkspaceContext';
 import { frDate } from '../../lib/format';
@@ -45,6 +45,12 @@ import { getAppLabel } from '../../lib/appCatalog';
 import './universal-dial.css';
 
 const DialToolContent = React.lazy(() => import('./DialToolContent').then(m => ({ default: m.DialToolContent })));
+
+// Réglage d’accessibilité du site (classe sur <html>) ou préférence système : aucun défilement ni lecture automatique animée.
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && (document.documentElement.classList.contains('a11y-reduce-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+const motionBehavior = (): ScrollBehavior => (prefersReducedMotion() ? 'auto' : 'smooth');
 
 function DialIcon({ name, size = 18, strokeWidth = 1.65, className = '' }: { name: string; size?: number; strokeWidth?: number; className?: string }) {
   const shapes: IconShape[] = DIAL_ICONS[name] || DIAL_ICONS.heart || [];
@@ -108,16 +114,18 @@ interface TouchTrack {
 const HERITAGE_WOVEN_RING = [[119,100,70,0.78],[118.58,103.95,70,0.83],[117.36,107.73,70,0.88],[115.37,111.17,70,0.9],[112.71,114.12,70,0.91],[109.5,116.45,70,0.89],[105.87,118.07,70,0.85],[101.99,118.9,70,0.8],[98.01,118.9,70,0.75],[94.13,118.07,70,0.7],[90.5,116.45,70,0.66],[87.29,114.12,70,0.64],[84.63,111.17,70,0.65],[82.64,107.73,70,0.67],[81.42,103.95,70,0.72],[81,100,70,0.77],[81.42,96.05,70,0.83],[82.64,92.27,70,0.88],[84.63,88.83,70,0.9],[87.29,85.88,70,0.91],[90.5,83.55,70,0.89],[94.13,81.93,70,0.85],[98.01,81.1,70,0.8],[101.99,81.1,70,0.75],[105.87,81.93,70,0.7],[109.5,83.55,70,0.66],[112.71,85.88,70,0.64],[115.37,88.83,70,0.65],[117.36,92.27,70,0.67],[118.58,96.05,70,0.72]] as const;
 
 interface UniversalDialProps {
-  theme?: 'classic' | 'heritage';
   openApp: (appId: AppId, customContext?: string) => void;
   onDraftChange?: (dirty: boolean) => void;
   initialTool?: number;
   initialOverview?: boolean;
+  initialMode?: DialMode;
+  initialApp?: AppId | null;
   actionScope?: ActionScope;
 }
 
-export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onDraftChange, initialTool = -1, initialOverview = false, actionScope }: UniversalDialProps) {
-  const heritage = theme === 'heritage';
+export function UniversalDial({ openApp: openExternalApp, onDraftChange, initialTool = -1, initialOverview = false, initialMode, initialApp, actionScope }: UniversalDialProps) {
+  // Le cadran est l’unique interface : le rendu patrimonial est le seul montable (l’ancien rendu « classique » n’est plus accessible depuis aucun écran).
+  const heritage = true;
   const [overview, setOverview] = useState(initialOverview);
   const {
     workspace, workspaceSlug, mode, budgetItems, contacts, tasks, vendors, media, loanScenarios, dataSource,
@@ -158,10 +166,39 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     dayTime: number;
   };
   const makeFreshMemory = (d: DialDraft): ProjectMemory => ({
-    draft: d, baseline: d, dialMode: 'bureau', selectedTool: initialTool >= 0 && initialTool < 12 ? initialTool : -1, simField: 'planned', stepIndex: 0, dayTime: d.programme[0]?.t ?? 540,
+    draft: d, baseline: d, dialMode: initialMode ?? 'bureau', selectedTool: initialTool >= 0 && initialTool < 12 ? initialTool : -1, simField: 'planned', stepIndex: 0, dayTime: d.programme[0]?.t ?? 540,
   });
+  const storageScope = actionScope?.kind === 'personal' ? 'personal:' + actionScope.slug : 'demo';
+  const draftStorageKey = useCallback((slug: string) => `aime-cadran-draft:v1:${storageScope}:${slug}`, [storageScope]);
+  const readStoredMemory = (fresh: DialDraft): ProjectMemory | null => {
+    try {
+      const raw = sessionStorage.getItem(draftStorageKey(workspaceSlug));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<ProjectMemory>;
+      if (!parsed || typeof parsed !== 'object' || !parsed.draft || !parsed.baseline || typeof parsed.draft.planned !== 'number' || !Array.isArray(parsed.draft.giftFunds) || !Array.isArray(parsed.draft.programme)) return null;
+      const mem = makeFreshMemory(fresh);
+      return {
+        draft: { ...fresh, ...parsed.draft },
+        baseline: { ...fresh, ...parsed.baseline },
+        dialMode: parsed.dialMode === 'simuler' || parsed.dialMode === 'jour' ? parsed.dialMode : 'bureau',
+        selectedTool: typeof parsed.selectedTool === 'number' && parsed.selectedTool >= -1 && parsed.selectedTool < 12 ? Math.floor(parsed.selectedTool) : mem.selectedTool,
+        simField: typeof parsed.simField === 'string' && parsed.simField ? parsed.simField : mem.simField,
+        stepIndex: typeof parsed.stepIndex === 'number' && Number.isFinite(parsed.stepIndex) ? parsed.stepIndex : 0,
+        dayTime: typeof parsed.dayTime === 'number' && Number.isFinite(parsed.dayTime) ? parsed.dayTime : mem.dayTime,
+      };
+    } catch { return null; }
+  };
+  const initialMemory = (fresh: DialDraft): ProjectMemory => {
+    const stored = readStoredMemory(fresh);
+    if (!stored) return makeFreshMemory(fresh);
+    return {
+      ...stored,
+      dialMode: initialMode ?? stored.dialMode,
+      selectedTool: initialTool >= 0 && initialTool < 12 ? initialTool : stored.selectedTool,
+    };
+  };
   const [session, setSession] = useState<{ slug: string; mem: ProjectMemory }>(() => ({
-    slug: readyWorkspace ? workspaceSlug : '', mem: makeFreshMemory(initialDraft),
+    slug: readyWorkspace ? workspaceSlug : '', mem: initialMemory(initialDraft),
   }));
   const { draft, baseline, dialMode, selectedTool, simField, stepIndex, dayTime } = session.mem;
   const [hoverTool, setHoverTool] = useState<number>(-1);
@@ -291,19 +328,19 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     if(!scopeReady||isDirty)return;
     if(!sideOpen)panelTriggerRef.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setDetailsOpen(false);setPanelApp({id:'seating'});setPlacementStatus('');
-    if(window.innerWidth<1160)window.requestAnimationFrame(()=>rootRef.current?.querySelector('.ud-side-panel')?.scrollIntoView({block:'start',behavior:'smooth'}));
+    if(window.innerWidth<1160)window.requestAnimationFrame(()=>rootRef.current?.querySelector('.ud-side-panel')?.scrollIntoView({block:'start',behavior:motionBehavior()}));
   };
   const openPlaylist=(id?:string)=>{
     if(!scopeReady||isDirty)return;
     if(!sideOpen)panelTriggerRef.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setDetailsOpen(false);setPanelApp({id:'music',trackId:id});
-    if(window.innerWidth<1160)window.requestAnimationFrame(()=>rootRef.current?.querySelector('.ud-side-panel')?.scrollIntoView({block:'start',behavior:'smooth'}));
+    if(window.innerWidth<1160)window.requestAnimationFrame(()=>rootRef.current?.querySelector('.ud-side-panel')?.scrollIntoView({block:'start',behavior:motionBehavior()}));
   };
   const readyInstrument=()=>scopeReady&&Boolean(actionScope&&actionScopeMatches(actionScope,workspaceSlug,readyWorkspace,dataSource))&&!workspaceLoading&&!workspaceError&&!isDirty;
   const selectPerson=(id:number)=>{
     if(!readyInstrument()||instrumentFlight.current||!depthData.contacts.some(c=>c.id===id))return;
     setPlacementSelected(id);setPlacementStatus('');
-    if(window.innerWidth<1160)rootRef.current?.querySelector('.un-dial-body')?.scrollTo({top:0,behavior:'smooth'});
+    if(window.innerWidth<1160)rootRef.current?.querySelector('.un-dial-body')?.scrollTo({top:0,behavior:motionBehavior()});
   };
   const placeGuest=async(id:number,target:number|'center')=>{
     if(!readyInstrument()||instrumentFlight.current)return;
@@ -320,7 +357,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
       if(instrumentIdentity.current!==identity||pathIdentity.current!==path)return;
       setPlacementSelected(null);setPlacementStatus(person.name+' · '+tableLabel(table,mode));
       if(placementRoot){setDepthPath(prev=>[...prev,{kind:'table',number:table}]);setDepthPage(0);}
-      if(window.innerWidth<1160)rootRef.current?.querySelector('.un-dial-body')?.scrollTo({top:0,behavior:'smooth'});
+      if(window.innerWidth<1160)rootRef.current?.querySelector('.un-dial-body')?.scrollTo({top:0,behavior:motionBehavior()});
     }catch(e){if(instrumentIdentity.current===identity)setPlacementStatus(e instanceof Error?e.message:'Placement impossible.');}
     finally{instrumentFlight.current=false;setInstrumentBusy(false);}
   };
@@ -374,7 +411,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
   const ringAngleRef = useRef(0);
   const [ringAngle, setRingAngle] = useState(0);
 
-  // Poursuite de la sélection et du brouillon par projet (en mémoire de composant, sans stockage local persistant).
+  // Poursuite de la sélection et du brouillon par projet (persistés dans la session de l’onglet, jamais dans un autre espace).
   const cacheRef = useRef<Map<string, ProjectMemory>>(new Map());
   useEffect(() => {
     if (!readyWorkspace || readyWorkspace.slug !== workspaceSlug) return;
@@ -388,7 +425,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
       loanRate: loanScenarios[0] ? Number(loanScenarios[0].annual_rate) : undefined,
       loanInsurance: loanScenarios[0] ? Number(loanScenarios[0].insurance_monthly) : undefined,
     });
-    setSession({ slug: workspaceSlug, mem: cached || makeFreshMemory(freshDraft) });
+    setSession({ slug: workspaceSlug, mem: cached || initialMemory(freshDraft) });
     setDepthPath(initialTool >= 0 && initialTool < 12 ? [{kind:'tool',index:initialTool}] : []);
     setDepthPage(0);
     setArrivalState({slug:'',scope:'',ids:new Set()});
@@ -409,6 +446,11 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
   }, [isDirty, panelApp]);
   useEffect(() => { onDraftChange?.(isDirty); }, [isDirty, onDraftChange]);
   useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
+  // Brouillon local persistant dans l’onglet : un rechargement le retrouve à l’identique ; il ne quitte jamais le navigateur ni l’espace concerné.
+  useEffect(() => {
+    if (!session.slug || session.slug !== workspaceSlug) return;
+    try { sessionStorage.setItem(draftStorageKey(session.slug), JSON.stringify(session.mem)); } catch { /* stockage plein ou indisponible : le brouillon reste en mémoire de l’onglet */ }
+  }, [session, workspaceSlug, draftStorageKey]);
   useEffect(() => {
     if (!readyWorkspace || session.slug !== workspaceSlug || isDirty || applying) return;
     const wh = Math.max(1, Math.round(Number(readyWorkspace.headcount || 1)));
@@ -477,7 +519,9 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
   // Lecture Jour J (10 minutes par pas)
   useEffect(() => {
     if (!playing || dialMode !== 'jour' || (depthActive && depthPath.length>0)) return;
+    if (prefersReducedMotion()) { setPlaying(false); return; }
     const id = window.setInterval(() => {
+      if (prefersReducedMotion()) { setPlaying(false); window.clearInterval(id); return; }
       setDayTime((t) => Math.min(1430, t + 10));
     }, 500);
     return () => window.clearInterval(id);
@@ -588,7 +632,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
 
   useEffect(() => {
     setRingAngle((prev) => {
-      const next = prev + mod(targetAngle - prev + 180, 360) - 180;
+      const next = prefersReducedMotion() ? targetAngle : prev + mod(targetAngle - prev + 180, 360) - 180;
       ringAngleRef.current = next;
       return next;
     });
@@ -637,6 +681,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
   const openSelectedTool = (index: number) => {
     const def = DIAL_TOOLS[index];
     if (!def) return;
+    if (index === 8) { openPlaylist(); return; }
     if (def.appId) openApp(def.appId, `Cadran : ${index}`);
     else openSimTool(index);
   };
@@ -1199,7 +1244,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
               <div className="ud-unit" style={{ fontSize: 'clamp(9px, 2.1cqw, 12px)', marginTop: '0.8cqw' }}>{DIAL_TOOLS[idx].appId ? 'Aperçu · clic pour ouvrir' : 'Aperçu · clic pour simuler ici'}</div>
             ) : (
               <button type="button" className="ud-pill ud-dark ud-mini" onClick={() => heritage ? openSelectedTool(idx) : activateTool(idx)}>
-                {DIAL_TOOLS[idx].appId ? (heritage ? 'Ouvrir l’outil' : 'Ouvrir') : 'Simuler'} <DialIcon name="arrow-right" size={12} />
+                {DIAL_TOOLS[idx].appId || idx === 8 ? 'Ouvrir l’outil' : 'Simuler'} <DialIcon name="arrow-right" size={12} />
               </button>
             )}
           </>
@@ -1925,6 +1970,7 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     const tool = DIAL_TOOLS.find(t => t.appId === id);
     if (dialMode === 'simuler' && tool) { closePanel(); openSimTool(tool.index); return; }
     if (isDirty) { openDetails(); setLocalNotice('Appliquez ou annulez le brouillon avant d’ouvrir cet outil.'); return; }
+    if (id === 'causality') { openExternalApp('causality'); return; }
     if (tool) {
       setDepthPath(dialMode === 'jour' && depthPhaseStep ? [depthPhaseStep, {kind:'tool',index:tool.index}] : [{kind:'tool',index:tool.index}]);
       setDepthPage(0);setSelectedTool(tool.index);setHoverTool(-1);setListOpen(false);setPlaying(false);
@@ -1951,6 +1997,15 @@ export function UniversalDial({ openApp: openExternalApp, theme = 'classic', onD
     window.addEventListener('aime:dial-app',onGuideApp);
     return ()=>window.removeEventListener('aime:dial-app',onGuideApp);
   });
+  // Lien profond unifié (?app=...) : l’outil demandé s’ouvre dans le panneau du cadran, une fois l’espace prêt.
+  const initialAppApplied = useRef(false);
+  useEffect(() => {
+    if (!initialApp || !scopeReady || initialAppApplied.current) return;
+    initialAppApplied.current = true;
+    if (initialApp === 'overview') { showOverview(); return; }
+    openDockApp(initialApp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialApp, scopeReady, workspaceSlug]);
   const hasContext = depthActive && (depthPath.length>0 || pageCount>1);
   // Positionnement exact des 12 boutons et de leurs libellés extérieurs (formules de la référence)
   const activeIdx = hoverTool >= 0 ? hoverTool : selectedTool;
